@@ -77,7 +77,7 @@ bash Install.command
 
 [Kurulum betiği](../../Install.command) paketteki tmux kaynağını denetler, kilitli Rust bağımlılıklarını indirir, ikisini birlikte derler ve `~/.local` altına kurar. Cargo ya da rustc bulunamazsa betik `$CARGO_HOME/bin` klasörüne (varsayılanı `~/.cargo/bin`) de bakar; bu yalnız kurulum süresince geçerlidir. macOS'ta kaynaktan derleme Homebrew'un durağan libevent arşivini kullanır; hazır paket çalışırken sistemin kitaplıklarını kullanır. Rust bağımlılıkları daha önce indirildiyse internetsiz kurmak için: `CARGO_NET_OFFLINE=true bash Install.command`. Hiçbir kabuk dosyası değiştirilmez.
 
-Başka bir sürümü bozmadan kurmak için yeni bir mutlak klasör verin, örneğin `bash Install.command "$HOME/.local/kovan-09"`. 0.9.0-alpha.21 kurulum betiği yarıda kalmış bir kopyalamayı sürdürebilir: aynı komutu yeniden çalıştırın. Hedefteki bir dosyanın bütün baytları oraya ait dosyanın başıyla aynıysa betik onu tamamlar; farklı her dosyayı, boş olanı da, geri çevirir. Hangi kopyayı çalıştırdığınızı `"$HOME/.local/kovan-09/bin/kovan" --version` gösterir.
+Başka bir sürümü bozmadan kurmak için yeni bir mutlak klasör verin, örneğin `bash Install.command "$HOME/.local/kovan-09"`. 0.9.0-alpha.22 kurulum betiği yarıda kalmış bir kopyalamayı sürdürebilir: aynı komutu yeniden çalıştırın. Hedefteki bir dosyanın bütün baytları oraya ait dosyanın başıyla aynıysa betik onu tamamlar; farklı her dosyayı, boş olanı da, geri çevirir. Hangi kopyayı çalıştırdığınızı `"$HOME/.local/kovan-09/bin/kovan" --version` gösterir.
 
 ## İmzayı denetleyin
 
@@ -102,7 +102,7 @@ Bir sürümün `install.sh` dosyası kurmadan önce aynı denetimi yapar. Kendin
 İşletim sistemi, işlemci ve çalışma kitaplıkları uymalı. Mac paketi Apple Silicon içindir. Yalnız macOS 26'da denendi; daha eski sürümlerde çalıştığı kanıtlanmadı. Arşivi ve ona ait SHA-256 dosyasını birlikte tutun; sağlama değerini güvendiğiniz bir kaynakla karşılaştırın. Sağlama değeri bozulmayı yakalar, yayımlayanı doğrulamaz.
 
 ```sh
-name="kovan-0.9.0-alpha.21-$(uname -s)-$(uname -m)"
+name="kovan-0.9.0-alpha.22-$(uname -s)-$(uname -m)"
 shasum -a 256 -c "$name.tar.gz.sha256" &&
   tar -xzf "$name.tar.gz" &&
   bash "$name/Install.command"
@@ -122,20 +122,20 @@ Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 içindir. KOVAN terminalde 
 
 ```sh
 mkdir -p ~/kovan-download && cd ~/kovan-download
-release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.21
-wget "$release/kovan_0.9.0-alpha.21-1_amd64.deb" \
-  "$release/kovan_0.9.0-alpha.21-1_amd64.deb.sha256" \
+release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.22
+wget "$release/kovan_0.9.0-alpha.22-1_amd64.deb" \
+  "$release/kovan_0.9.0-alpha.22-1_amd64.deb.sha256" \
   "$release/SHA256SUMS" "$release/SHA256SUMS.sig"
 ```
 
-Tarayıcıyla indirmek isterseniz dört dosya [alpha.21](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.21) sayfasında, **Assets** başlığının altındadır. Hepsini boş bir klasöre kaydedin ve o klasörde bir terminal açın.
+Tarayıcıyla indirmek isterseniz dört dosya [alpha.22](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.22) sayfasında, **Assets** başlığının altındadır. Hepsini boş bir klasöre kaydedin ve o klasörde bir terminal açın.
 
 **2. Denetleyin.** Aynı terminalde [İmzayı denetleyin](#i̇mzayı-denetleyin) bölümündeki satırları çalıştırın. Yalnızca `Good "kovan-release" signature` yazısını ve paketin yanında `OK` gördüyseniz devam edin.
 
 **3. Kurun.** `sudo` bilgisayarınızın parolasını sorar; siz yazarken ekranda bir şey görünmez.
 
 ```sh
-file=kovan_0.9.0-alpha.21-1_amd64.deb
+file=kovan_0.9.0-alpha.22-1_amd64.deb
 sha256sum -c "$file.sha256" &&
   sudo apt install "./$file"
 ```
@@ -146,7 +146,7 @@ APT’nin bitmesini bekleyin. `N: Download is performed unsandboxed` notu, APT�
 /usr/bin/kovan --version
 ```
 
-Sürüm satırı `kovan 0.9.0-alpha.21` ile başlamalıdır.
+Sürüm satırı `kovan 0.9.0-alpha.22` ile başlamalıdır.
 
 **4. Açın.** Bunun için hesap da ajan da gerekmez.
 
