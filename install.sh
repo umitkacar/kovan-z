@@ -45,8 +45,14 @@ install_immutable_source() (
     work=$(mktemp -d "${TMPDIR:-/tmp}/kovan-source.XXXXXXXX")
     cd "$work"
     printf 'Building the KOVAN source preview in %s\n' "$work"
-    curl --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 180 -fsSL \
-        "https://codeload.github.com/umitkacar/kovan-z/tar.gz/$revision" -o source.tar.gz
+    # The last line of a stopped installation says what stands, and what to do. An old copy of this script names a source that may be gone.
+    fetch() {
+        curl --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 180 -fsSL "$1" -o "$2" && return
+        echo "Cannot fetch $1" >&2
+        echo 'Nothing was installed. Try again later, or take the newest install.sh from the main branch.' >&2
+        exit 1
+    }
+    fetch "https://codeload.github.com/umitkacar/kovan-z/tar.gz/$revision" source.tar.gz
     gzip -dc source.tar.gz > source.tar
     sha256() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; }
     digest=$(sha256 < source.tar)
@@ -60,8 +66,7 @@ install_immutable_source() (
     # The tmux in this source carries a change of KOVAN's own. The build replays it on tmux' own archive and compares the two trees, so it needs
     # that archive. The pinned source names its address and its digest.
     base=$folder/vendor/tmux/KOVAN-BASE
-    curl --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 180 -fsSL \
-        "$(awk '$1 == "archive" {print $2}' "$base")" -o tmux.tar.gz
+    fetch "$(awk '$1 == "archive" {print $2}' "$base")" tmux.tar.gz
     digest=$(sha256 < tmux.tar.gz)
     if [ "${digest%% *}" != "$(awk '$1 == "sha256" {print $2}' "$base")" ]; then
         echo 'The downloaded tmux archive is not the pinned one. Nothing was installed.' >&2

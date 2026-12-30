@@ -50,6 +50,8 @@ while [[ \$# -gt 0 ]]; do
     shift
 done
 printf '%s\n' "\$url" >> '$root/asked'
+# "gone" holds the address that answers 404 in a trial.
+if [[ -s '$root/gone' && \$url == "\$(cat '$root/gone')" ]]; then echo 'curl: (56) The requested URL returned error: 404' >&2; exit 56; fi
 case \$url in
     'https://codeload.github.com/umitkacar/kovan-z/tar.gz/$revision') from='$root/source.tar.gz' ;;
     '$address') from='$root/tmux.tar.gz' ;;
@@ -73,6 +75,17 @@ elif [[ $way == command ]]; then
 else
     tar -xf "$root/source.tar" -C "$root/work"
     run=(bash "$root/work/kovan-z-$revision/Install.command")
+fi
+if [[ $way != checkout ]]; then
+    # Whoever kept an old copy, or has no line, reads in plain words that nothing was installed.
+    for gone in "https://codeload.github.com/umitkacar/kovan-z/tar.gz/$revision" "$address"; do
+        printf '%s' "$gone" > "$root/gone"
+        ! (cd "$root" && sh "$root/install.sh") > "$root/said" 2>&1 < /dev/null || fail "installed although $gone does not answer"
+        [[ $(tail -n 1 "$root/said") == *'Nothing was installed.'*'install.sh from the main branch'* ]] ||
+            fail "no plain word at the end: $(tail -n 1 "$root/said")"
+        [[ ! -e $root/home/.local/bin/kovan ]] || fail 'something was installed'
+    done
+    : > "$root/gone"
 fi
 if ! (cd "$root" && "${run[@]}") > "$root/said" 2>&1 < /dev/null; then
     tail -n 12 "$root/said" >&2
