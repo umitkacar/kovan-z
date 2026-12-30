@@ -2,7 +2,7 @@
 
 # Roadmap
 
-Released version 0.9.0-alpha.20 · 30 December 2026. The [backlog](BACKLOG.md) records what each trial covered.
+Released version 0.9.0-alpha.21 · 30 December 2026. The [backlog](BACKLOG.md) records what each trial covered.
 
 ## What works
 
@@ -11,7 +11,7 @@ Released version 0.9.0-alpha.20 · 30 December 2026. The [backlog](BACKLOG.md) r
 | Desktop | [Install from a release](distribution.md) on Ubuntu 24.04 x86-64 or macOS on Apple Silicon. [Seven fixes](BACKLOG.md#seven-user-reports) cover sidebars, shell names, setup and testing. |
 | Agents | [Launch and wait](workspace-recovery.md#know-whether-the-agent-has-begun) for an agent to begin. [Flow](flow.md) tracks receipt, start, questions and review separately. |
 | Review | [Open a pull request](cli.md#open-a-pull-request). An agent can [wait for comments](cli.md#comments-for-the-agent-that-opened-it) on a pull request it selects. |
-| Computers | [Switch over SSH](machines.md#navigate-across-machines). The desk reconnected after [eight Linux guest restarts](https://github.com/umitkacar/kovan-z/blob/0ff735563647177c27851131315900051e0df92f/docs/BACKLOG.md#L40). Input during a disconnect can be lost, or arrive when the line is back. |
+| Computers | [Switch over SSH](machines.md#navigate-across-machines). The desk reconnected after eight Linux guest restarts. Input during a disconnect can be lost, or arrive when the line is back. |
 | Recovery | [Restore a saved layout](workspace-recovery.md#after-a-crash) in fresh shells. You decide which agents to resume. |
 | Phone | A [physical iPhone trial](comparison.md#kovan-09--20) confirmed Allow, Deny and Stop once each in the separate app. |
 
@@ -32,7 +32,7 @@ Released version 0.9.0-alpha.20 · 30 December 2026. The [backlog](BACKLOG.md) r
 
 - **Open work** includes supervising tasks from the [machine rail](comparison.md#roadmap-to-lead) and installing by name through [Homebrew](distribution.md#which-path-should-i-use).
 - **Network.** The [application outage test](network-test.md#manual-application-outage) keeps SSH up. When the line to another computer goes silent, press nothing. Between two virtual Linux computers with 0.9.0-alpha.13 every packet was lost for 2 to 12 seconds: a key typed in the silence arrived when the line was back, 22 of 22 times, and answered the question that stood there by then. A KOVAN that refuses such a key is the next work. [Still to show](comparison.md#kovan-09--20) with a release: loss in one direction, a changed address, a Mac at one end and a real Wi-Fi.
-- **Other gaps.** The [published trials](comparison.md#where-kovan-leads-and-where-it-trails) leave Mac reboots and multiple Macs untested. The [phone record](https://github.com/umitkacar/kovan-z/blob/0ff735563647177c27851131315900051e0df92f/docs/BACKLOG.md#L32) confirms reading over mobile data. Typing there remains unconfirmed.
+- **Other gaps.** The [published trials](comparison.md#where-kovan-leads-and-where-it-trails) leave Mac reboots and multiple Macs untested. The phone record confirms reading over mobile data. Typing there remains unconfirmed.
 - **Performance** remains open. KOVAN led in none of the [three trials against Herdr](comparison.md#measured-side-by-side). Open comparisons include [SSH connection reuse](machines.md#one-connection-that-the-desk-keeps) and restoring from a single prompt under the [same protocol](competition.md#how-to-measure-a-lead).
 
 [Desktop comparison](competition.md) · [historical matrix](comparison-archive.md)

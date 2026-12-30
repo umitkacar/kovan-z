@@ -22,15 +22,15 @@
 | A12 | P2 | The [iPhone trial](comparison.md#kovan-09--20) covered decisions and reconnects. The [app](https://github.com/umitkacar/kovan-z-app) ships separately. |
 | U01 | P1 | [Keyboard and mouse checks](../tests/experience.py) distinguish the highlighted row from the pane receiving input. |
 
-After work starts, cancellation waits for a stop confirmation or a result. After five minutes without a reply, the [next tick](https://github.com/umitkacar/kovan-z/blob/0ff735563647177c27851131315900051e0df92f/src/mux/machines/flow.rs#L1839-L1860) marks the job cancelled, frees the slot and records one `unconfirmed_stop`. The worker may still be running. A late result stays with its original attempt.
+After work starts, cancellation waits for a stop confirmation or a result. After five minutes without a reply, the next tick marks the job cancelled, frees the slot and records one `unconfirmed_stop`. The worker may still be running. A late result stays with its original attempt.
 
 ## Evidence against the checks
 
-- **Delivery under contention** passed [100 local races](competition.md#local-contention-trial). [Lost-reply trials](https://github.com/umitkacar/kovan-z/blob/0ff735563647177c27851131315900051e0df92f/docs/BACKLOG.md#L38) included 125 requests from Mac to Linux, 60 in reverse and 100 between Linux hosts. No job was lost or started twice. One uninterrupted request timed out after seven seconds for unknown reasons. [Retrying the same ID](flow.md#see-who-waits-for-whom) left one job.
-- **Reconnection** worked in the [Linux application outage trial](competition.md#two-computer-trial) and across [three Linux server restarts under a Mac desk](https://github.com/umitkacar/kovan-z/blob/0ff735563647177c27851131315900051e0df92f/docs/BACKLOG.md#L40), even with reused pane numbers.
-- **[Eight Linux guest restarts](https://github.com/umitkacar/kovan-z/blob/0ff735563647177c27851131315900051e0df92f/docs/BACKLOG.md#L40)** on one physical host included four orderly reboots and four hard resets. The guest’s row returned within two seconds of the first successful login. The new pane received nothing before reselection. In six rounds, control messages reached a third guest once and in order. The [desk](machines.md#start-locally) does not report how much input was lost.
+- **Delivery under contention** passed [100 local races](competition.md#local-contention-trial). Lost-reply trials included 125 requests from Mac to Linux, 60 in reverse and 100 between Linux hosts. No job was lost or started twice. One uninterrupted request timed out after seven seconds for unknown reasons. [Retrying the same ID](flow.md#see-who-waits-for-whom) left one job.
+- **Reconnection** worked in the [Linux application outage trial](competition.md#two-computer-trial) and across three Linux server restarts under a Mac desk, even with reused pane numbers.
+- **Eight Linux guest restarts** on one physical host included four orderly reboots and four hard resets. The guest’s row returned within two seconds of the first successful login. The new pane received nothing before reselection. In six rounds, control messages reached a third guest once and in order. The [desk](machines.md#start-locally) does not report how much input was lost.
 - **Recovery after a [server kill](comparison.md#roadmap-to-lead)** rebuilt 40 Linux workspaces. 38 layouts matched exactly. Two lacked one sidebar each. One six-pane Mac workspace was rebuilt. Resuming a real agent after a computer reboot remains untested.
-- **[Phone trials](https://github.com/umitkacar/kovan-z/blob/0ff735563647177c27851131315900051e0df92f/docs/BACKLOG.md#L32)** confirmed typing on a home network and reading over mobile data. An [iPhone 12 Pro](comparison.md#kovan-09--20) ran Allow, Deny and Stop once each.
+- **Phone trials** confirmed typing on a home network and reading over mobile data. An [iPhone 12 Pro](comparison.md#kovan-09--20) ran Allow, Deny and Stop once each.
 
 ## Seven user reports
 

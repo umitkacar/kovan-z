@@ -44,7 +44,7 @@ Sorduğunda Enter'a basın.
 
 ## Tek komutla kurun
 
-Kurulum betiği 0.9.0-alpha.20 sürümünün kaynağını [13eda6a6 kaydından](https://github.com/umitkacar/kovan-z/commit/13eda6a6b7a05968eccaa2c80446909c8d6f1a24) indirir, arşivin SHA-256 değerini denetler ve `~/.local` altına kurar. Derleme araçları gerekir. Betik depodan indirilip çalıştırıldığı için isterseniz önce [kendisini](../../install.sh) okuyun. Kabuk ayarlarınızı değiştirmez ve ilgisiz bir kurulumun üstüne yazmaz.
+Kurulum betiği 0.9.0-alpha.21 sürümünün kaynağını [936f0779 kaydından](https://github.com/umitkacar/kovan-z/commit/936f0779f341aed5481358d835caa3531b10372e) indirir, arşivin SHA-256 değerini denetler ve `~/.local` altına kurar. Derleme araçları gerekir. Betik depodan indirilip çalıştırıldığı için isterseniz önce [kendisini](../../install.sh) okuyun. Kabuk ayarlarınızı değiştirmez ve ilgisiz bir kurulumun üstüne yazmaz.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
