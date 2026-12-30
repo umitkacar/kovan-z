@@ -16,6 +16,7 @@ import pty
 import re
 import select
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -223,6 +224,36 @@ def case(name, pause, whole):
         got = view.heard()[len(LINE) + len(PASTE) + 2:]
         if got or not view.refused():
             failures.append(f"{name}: a key from before the question: {got!r} arrived, {view.refused()} refusals")
+    finally:
+        view.end()
+
+
+def slow(name):
+    """The computer has no time for tmux while somebody types. The keys came in time, and it is not their fault that they lie in KOVAN's line."""
+    view = View(name, sys.executable, "-I", str(root / "program.py"), str(root / name.replace(" ", "-")), "0.05", "whole")
+    server = int(subprocess.run([*view.tmux, "display-message", "-p", "#{pid}"], env=env, capture_output=True, text=True, check=True).stdout)
+
+    def held(keys, before=lambda: None):
+        before()
+        os.kill(server, signal.SIGSTOP)
+        try:
+            for letter in keys:
+                view.send(bytes([letter]))
+                time.sleep(0.06)
+            time.sleep(1.4)
+        finally:
+            os.kill(server, signal.SIGCONT)
+        time.sleep(1)
+
+    try:
+        held(b"right")
+        if view.heard() != b"right" or view.refused():
+            failures.append(f"{name}: a word while tmux gets no time: {view.heard()!r}, {view.refused()} refusals")
+            return
+        # The same with a question that comes meanwhile. The word was not for that.
+        held(b"1", (view.place / "ask").touch)
+        if view.heard() != b"right" or not view.refused():
+            failures.append(f"{name}: a key from before a question that came meanwhile: {view.heard()[5:]!r} arrived, {view.refused()} refusals")
     finally:
         view.end()
 
@@ -464,6 +495,7 @@ shells = [(name, path, *words) for name, *words in (("bash", "--norc", "--noprof
 for one in shells:
     shell(*one)
 waiting()
+slow("slow tmux")
 flood()
 another_size()
 if failures:

@@ -360,6 +360,8 @@ pub(super) enum Timing {
     Live,
     // Only a short suffix already read with the closing paste delimiter.
     Suffix(u64),
+    /// It came at this time and lay in our own line until now.
+    Laid(u64),
     // Admitted at the opening delimiter, with the same question throughout.
     PasteContinuation,
 }
@@ -369,6 +371,9 @@ pub(super) fn stale() -> io::Error {
 }
 
 impl InputReceipt {
+    /// So long a key can lie in our line, in milliseconds, and still go by the picture that was seen when it came.
+    const LAIN: u64 = 2_000;
+
     pub(super) fn with(mut self, timing: Timing) -> Self {
         self.timing = timing;
         self
@@ -385,11 +390,15 @@ impl InputReceipt {
     pub(super) fn is_young(&self, now: u64) -> bool {
         let at = match self.timing {
             Timing::Live => now,
-            Timing::Suffix(at) => at,
+            Timing::Suffix(at) | Timing::Laid(at) => at,
             Timing::PasteContinuation => return true,
         };
+        let most = match self.timing {
+            Timing::Laid(_) => Self::LAIN,
+            _ => 10_000,
+        };
         self.issued > 0
-            && now.checked_sub(at).is_some_and(|age| age < 10_000)
+            && now.checked_sub(at).is_some_and(|age| age < most)
             && at
                 .checked_sub(self.issued)
                 .is_some_and(|ms| ms < self.lifetime)
@@ -535,6 +544,23 @@ impl InputReceipts {
         self.locked && good && {
             self.locked = false;
             true
+        }
+    }
+
+    /// The receipt for what came at `came` and is taken up now. On a computer that gives us little time a key lies here for a while, and that
+    /// does not make it late: where the picture asked nothing its age ends with the coming of the key. At a question the time goes on, for the
+    /// same one can be asked twice. Whoever sends still compares what is asked then.
+    pub(super) fn typed(&self, came: Option<u64>, now: u64) -> io::Result<InputReceipt> {
+        let laid = came.filter(|_| {
+            let seen = self.seen.as_ref();
+            seen.is_some_and(|r| matches!(r.target, Target::Ordinary))
+        });
+        match laid {
+            Some(came) if !self.locked => {
+                let seen = self.seen.clone().ok_or_else(stale)?;
+                seen.with(Timing::Laid(came)).check_age(now)
+            }
+            _ => self.current(now),
         }
     }
 
@@ -1328,6 +1354,40 @@ mod tests {
         assert_eq!(r.issue(&frame, true, 1500, claude).unwrap(), Some(3));
         r.accept(3, 2520);
         assert!(r.current(2520).is_err());
+    }
+
+    #[test]
+    fn a_key_that_lay_in_our_line_is_as_old_as_its_coming_and_only_where_nothing_was_asked() {
+        let ask = asked("cat notes.txt", &[">Yes", "No"]);
+        let seen = |text: &str| {
+            let mut r = InputReceipts::default();
+            r.issue(&at(2, (80, 25), 0, text), true, 100, claude)
+                .unwrap();
+            r.accept(1, 120);
+            r
+        };
+        let calm = seen(CALM);
+        assert!(calm.current(1500).is_err());
+        assert!(calm.typed(None, 1500).is_err());
+        assert!(calm.typed(Some(1000), 1500).is_ok());
+        // Too late when it came, and too long in the line.
+        assert!(calm.typed(Some(1100), 1100).is_err());
+        assert!(calm.typed(Some(1000), 2999).is_ok());
+        assert!(calm.typed(Some(1000), 3000).is_err());
+        // It grows no younger on the way to the program.
+        let receipt = calm.typed(Some(1000), 1500).unwrap();
+        assert!(receipt.is_young(2999) && !receipt.is_young(3000));
+        // Nothing was asked when it was typed, and now something is.
+        let (log, now) = (RefCell::new(Sent::default()), at(3, (80, 25), 0, &ask));
+        assert!(receipt
+            .moved_to(&now, claude, claude_box, &log, b"1")
+            .is_none());
+        let asking = seen(&ask);
+        assert!(asking.typed(Some(1000), 1099).is_ok());
+        assert!(asking.typed(Some(1000), 1500).is_err());
+        let mut refused = seen(CALM);
+        refused.locked = true;
+        assert!(refused.typed(Some(130), 140).is_err());
     }
 
     #[test]

@@ -2472,17 +2472,24 @@ impl OwnWindow<'_> {
                 (_, Some(left)) => wait.min(left),
                 _ => wait,
             };
-            match typed.next(timeout) {
-                Ok(typed::Batch {
-                    kind: Kind::FrameAck(n),
-                    ..
-                }) => {
-                    let now = Instant::now();
-                    let received = pace.receipt(n, now);
-                    if self.fresh_input && !unseen {
-                        receipts.accept(n, hook::since_boot());
-                    }
-                    if !received || unseen || pace.hold(now).is_some() {
+            let mut came = typed.next(timeout);
+            // All the receipts that lie here are taken at once. Each look asks for one more, so with one for each look the line would never
+            // grow shorter again, and the keys lie behind them.
+            let mut received = None;
+            while let Ok(typed::Batch {
+                kind: Kind::FrameAck(n),
+                ..
+            }) = came
+            {
+                received = Some(pace.receipt(n, Instant::now()));
+                if self.fresh_input && !unseen {
+                    receipts.accept(n, typed.arrived.unwrap_or_else(hook::since_boot));
+                }
+                came = typed.next(Duration::ZERO);
+            }
+            match came {
+                Err(RecvTimeoutError::Timeout) if received.is_some() => {
+                    if received == Some(false) || unseen || pace.hold(Instant::now()).is_some() {
                         continue;
                     }
                     // The last read may itself be old. Take a new one before painting.
@@ -2651,7 +2658,7 @@ impl OwnWindow<'_> {
                                         && batch.bytes.len() <= 32
                                         && !batch.open
                                 })
-                                .or_else(|| receipts.current(hook::since_boot()).ok())
+                                .or_else(|| receipts.typed(typed.arrived, hook::since_boot()).ok())
                                 // The rest of a text that got its marks from us is no key, whatever it looks like.
                                 .filter(|_| !given || batch.wants_marks(given).is_none())
                         };
