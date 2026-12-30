@@ -101,6 +101,16 @@ impl Batch {
             && self.bytes.iter().all(|b| matches!(b, 0x03 | 0x1c | 0x1a))
     }
 
+    /// Letters and Backspace, whole and typed by a hand. No Enter, no arrow, no other key that does something by itself.
+    pub(super) fn plain(&self) -> bool {
+        self.kind == Kind::Keys
+            && !self.bytes.is_empty()
+            && std::str::from_utf8(&self.bytes).is_ok_and(|text| {
+                let typed = |c: char| !c.is_control() || matches!(c, '\u{8}' | '\u{7f}');
+                text.chars().all(typed)
+            })
+    }
+
     /// Whether this was made under another paste mode than the one of the pane now.
     pub(super) fn outdated(&self, marks_wanted: bool) -> bool {
         match self.kind {
@@ -814,6 +824,11 @@ impl Typed {
         } else {
             self.ready.push_front(batch);
         }
+    }
+
+    /// Lays the batch that was taken last back to its place. It has been judged, and nothing of it is looked at anew.
+    pub(super) fn back(&mut self, batch: Batch) {
+        self.ready.push_front(batch);
     }
 
     /// Keeps the first bytes of a batch without marks. The others come next, as if they had been read later.

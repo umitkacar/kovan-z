@@ -404,6 +404,10 @@ impl InputReceipt {
                 .is_some_and(|ms| ms < self.lifetime)
     }
 
+    pub(super) fn is_calm(&self) -> bool {
+        matches!(self.target, Target::Ordinary)
+    }
+
     /// A smaller picture can cut off the question that has come meanwhile.
     fn cut_by(&self, frame: &Frame) -> bool {
         let size = frame.size();

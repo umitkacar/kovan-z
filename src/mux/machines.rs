@@ -1150,6 +1150,8 @@ const LONGEST: Duration = Duration::from_millis(400);
 /// How long a key is offered again while the program writes between our look and the sending.
 /// It bounds when another try is begun after a refusal, not when the last one ends: each try asks the age and the question anew.
 const OFFERED: Duration = Duration::from_millis(300);
+/// So many bytes of letters go to a program at once when they have waited here. No agent takes so few for a paste.
+const TOGETHER: usize = 64;
 /// How long we remember whether an agent stands in a pane that a view follows.
 const ASKED_AGAIN: Duration = Duration::from_millis(500);
 /// So long a key waits while nobody can say who stands in front. A program has stopped or ended there, and its shell comes back to the
@@ -2672,6 +2674,32 @@ impl OwnWindow<'_> {
                                 // The rest of a text that got its marks from us is no key, whatever it looks like.
                                 .filter(|_| !given || batch.wants_marks(given).is_none())
                         };
+                        // Beside a program that draws without a pause each sending is a race. With one for each letter a slow view falls
+                        // behind the hand, further with every key. So the letters that wait here go together, by the receipt of the first
+                        // and oldest. Each has to have a good one of its own that asked nothing: what was typed at a question waits.
+                        let calm = !*pasting && receipt.as_ref().is_some_and(InputReceipt::is_calm);
+                        while calm && batch.plain() && batch.bytes.len() < TOGETHER {
+                            match typed.next(Duration::ZERO) {
+                                Ok(typed::Batch {
+                                    kind: Kind::FrameAck(n),
+                                    ..
+                                }) => {
+                                    pace.receipt(n, Instant::now());
+                                    receipts
+                                        .accept(n, typed.arrived.unwrap_or_else(hook::since_boot));
+                                }
+                                Ok(next) => {
+                                    let own = receipts.typed(typed.arrived, hook::since_boot());
+                                    if next.plain() && own.is_ok_and(|r| r.is_calm()) {
+                                        batch.bytes.extend(next.bytes);
+                                    } else {
+                                        typed.back(next);
+                                        break;
+                                    }
+                                }
+                                Err(_) => break,
+                            }
+                        }
                         let sent = self.offer(
                             &batch,
                             *pasting,

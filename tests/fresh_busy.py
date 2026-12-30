@@ -539,6 +539,7 @@ for one in shells:
     shell(*one)
 waiting()
 slow("slow tmux")
+halting("halting tmux", 0.1, 0.5)
 halting("halting tmux and a question", 0.1, 0.18, question=True)
 flood()
 another_size()
