@@ -556,6 +556,18 @@ catalog! {
     FlowAwaitAnswer => "Awaiting answer", "Yanıt bekleniyor";
     FlowAwaitStop => "Awaiting stop confirmation", "Durma onayı bekleniyor";
     FlowAwaitReview => "Awaiting review", "İnceleme bekleniyor";
+    // Short reasons for the task column. The thread keeps the full wording.
+    FlowShortNoWorker => "No worker", "Çalışan yok";
+    FlowShortPaused => "Paused", "Duraklatıldı";
+    FlowShortBusy => "Busy", "Meşgul";
+    FlowShortUnavailable => "None ready", "Hazır değil";
+    FlowShortAssignment => "Assignment", "Atama";
+    FlowShortAcceptance => "Acceptance", "Kabul";
+    FlowShortStart => "Start", "Başlama";
+    FlowShortUpdate => "Progress", "İlerleme";
+    FlowShortAnswer => "Answer", "Yanıt";
+    FlowShortStop => "Stop pending", "Durma onayı";
+    FlowShortReview => "Review", "İnceleme";
     FlowReviewCount => "Priority review: {}", "İncelenecek öncelik: {}";
     FlowRevision => "Policy revision {}", "Kural sürümü {}";
     FlowOwnerUnset => "No owner setting", "Bilgisayar sahibi ayar yapmadı";

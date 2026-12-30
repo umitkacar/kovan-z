@@ -12,7 +12,7 @@ use crossterm::{
 use serde_json::Value;
 use std::io::{self, Write};
 use std::time::{Duration, Instant};
-use unicode_width::UnicodeWidthChar;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 const GOLD: u8 = 222;
 const MUTED: u8 = 248;
@@ -60,21 +60,24 @@ fn recipient(job: &Value, lang: Lang) -> String {
 }
 
 pub(super) fn wait_reason(job: &Value, lang: Lang) -> Option<&'static str> {
-    let message = match job["wait_reason"].as_str()? {
-        "no_worker" => Msg::FlowNoWorker,
-        "worker_paused" => Msg::FlowWorkerPaused,
-        "worker_busy" => Msg::FlowWorkerBusy,
-        "worker_unavailable" => Msg::FlowWorkerUnavailable,
-        "awaiting_assignment" => Msg::FlowAwaitAssignment,
-        "awaiting_acceptance" => Msg::FlowAwaitAcceptance,
-        "awaiting_start" => Msg::FlowAwaitStart,
-        "awaiting_update" => Msg::FlowAwaitUpdate,
-        "awaiting_answer" => Msg::FlowAwaitAnswer,
-        "awaiting_stop" => Msg::FlowAwaitStop,
-        "awaiting_review" => Msg::FlowAwaitReview,
+    wait_words(job).map(|(full, _)| full.text(lang))
+}
+
+fn wait_words(job: &Value) -> Option<(Msg, Msg)> {
+    Some(match job["wait_reason"].as_str()? {
+        "no_worker" => (Msg::FlowNoWorker, Msg::FlowShortNoWorker),
+        "worker_paused" => (Msg::FlowWorkerPaused, Msg::FlowShortPaused),
+        "worker_busy" => (Msg::FlowWorkerBusy, Msg::FlowShortBusy),
+        "worker_unavailable" => (Msg::FlowWorkerUnavailable, Msg::FlowShortUnavailable),
+        "awaiting_assignment" => (Msg::FlowAwaitAssignment, Msg::FlowShortAssignment),
+        "awaiting_acceptance" => (Msg::FlowAwaitAcceptance, Msg::FlowShortAcceptance),
+        "awaiting_start" => (Msg::FlowAwaitStart, Msg::FlowShortStart),
+        "awaiting_update" => (Msg::FlowAwaitUpdate, Msg::FlowShortUpdate),
+        "awaiting_answer" => (Msg::FlowAwaitAnswer, Msg::FlowShortAnswer),
+        "awaiting_stop" => (Msg::FlowAwaitStop, Msg::FlowShortStop),
+        "awaiting_review" => (Msg::FlowAwaitReview, Msg::FlowShortReview),
         _ => return None,
-    };
-    Some(message.text(lang))
+    })
 }
 
 fn thread(job: &Value, width: usize, lang: Lang) -> io::Result<Vec<String>> {
@@ -137,7 +140,39 @@ fn thread(job: &Value, width: usize, lang: Lang) -> io::Result<Vec<String>> {
     Ok(lines)
 }
 
-fn item(row: &Value, worker: bool, lang: Lang) -> (String, u8) {
+fn task_label(row: &Value, state: &str, lang: Lang, width: usize) -> String {
+    let id = field(row, "id");
+    let owner = recipient(row, lang);
+    let title = field(row, "title");
+    let reason = wait_words(row);
+    let full = match reason {
+        Some((why, _)) => format!("{state:<11} {id}  {}  {owner}  {title}", why.text(lang)),
+        None => format!("{state:<11} {id}  {owner}  {title}"),
+    };
+    if full.width() <= width {
+        return full;
+    }
+
+    // Keep room for the title even when the ID alone would fill the column.
+    // Enter opens the full ID, recipient and explanation.
+    let why = reason.map_or(String::new(), |(_, short)| format!(" {}", short.text(lang)));
+    let room = width.saturating_sub(state.width() + why.width() + 2);
+    if room < 2 {
+        return full;
+    }
+    let title_width = title.width();
+    let id_width = id.width().min(room - title_width.min(10).min(room / 2));
+    let id = crate::board::fit_cells(&id, id_width, true);
+    let space = room - id_width;
+    if owner.width() + title_width < space {
+        format!("{state} {id}{why} {owner} {title}")
+    } else {
+        let title = crate::board::fit_cells(&title, space, true);
+        format!("{state} {id}{why} {title}")
+    }
+}
+
+fn item(row: &Value, worker: bool, lang: Lang, width: usize) -> (String, u8) {
     let state = if row["stale"] == true {
         "stale".into()
     } else if row["enabled"] == false {
@@ -164,14 +199,7 @@ fn item(row: &Value, worker: bool, lang: Lang) -> (String, u8) {
             .map_or_else(|| "?".into(), |n| n.to_string());
         format!("{mark}{mail:>2} {label:<8} {name}@{server} · {skill}")
     } else {
-        let id = field(row, "id");
-        let owner = recipient(row, lang);
-        let title = field(row, "title");
-        if let Some(why) = wait_reason(row, lang) {
-            format!("{label:<11} {id}  {why}  {owner}  {title}")
-        } else {
-            format!("{label:<11} {id}  {owner}  {title}")
-        }
+        task_label(row, &label, lang, width)
     };
     (label, color)
 }
@@ -327,7 +355,7 @@ pub(super) fn run(
                     let index = selected.saturating_add(2).saturating_sub(page) + i - 1;
                     let picked = index == selected && c == column && !list.is_empty();
                     let (text, color) = match list.get(index) {
-                        Some(row) => item(row, c == 0, lang),
+                        Some(row) => item(row, c == 0, lang, w - 1),
                         None if list.is_empty() => (empty_hint(c, i, lang).into(), MUTED),
                         _ => (String::new(), MUTED),
                     };
@@ -421,6 +449,72 @@ mod tests {
     }
 
     #[test]
+    fn task_at_80_columns_keeps_id_title_and_reason() {
+        let job = json!({"id":"guide", "title":"Guide", "state":"waiting", "worker":"",
+            "wait_reason":"no_worker", "events":[]});
+        // One terminal cell is left unused, 32 go to workers, one marks selection.
+        let width = 80 - 1 - 32;
+        for (lang, short, full) in [
+            (Lang::En, "No worker", "No worker for this skill"),
+            (Lang::Tr, "Çalışan yok", "Bu beceriye sahip çalışan yok"),
+        ] {
+            let label = item(&job, false, lang, width - 1).0;
+            let visible = fit(&format!("▌{label}"), width);
+            assert!(
+                visible.contains("guide") && visible.contains("Guide"),
+                "{visible:?}"
+            );
+            assert!(visible.contains(short), "{visible:?}");
+            assert!(thread(&job, 79, lang).unwrap().iter().any(|s| s == full));
+        }
+    }
+
+    #[test]
+    fn compact_reasons_leave_room_for_a_wide_title() {
+        for code in [
+            "no_worker",
+            "worker_paused",
+            "worker_busy",
+            "worker_unavailable",
+            "awaiting_assignment",
+            "awaiting_acceptance",
+            "awaiting_start",
+            "awaiting_update",
+            "awaiting_answer",
+            "awaiting_stop",
+            "awaiting_review",
+        ] {
+            let job = json!({"id":"guide-17", "title":"東京 rehber", "state":"needs_input",
+                "worker":"a_long_worker_name", "wait_reason":code, "events":[]});
+            for lang in [Lang::En, Lang::Tr] {
+                let (full, short) = wait_words(&job).unwrap();
+                let text = item(&job, false, lang, 46).0;
+                assert!(text.width() <= 46, "{text}");
+                assert!(
+                    text.contains("guide-17") && text.contains("東京 rehber"),
+                    "{text}"
+                );
+                assert!(text.contains(short.text(lang)), "{text}");
+                let detail = thread(&job, 79, lang).unwrap();
+                assert!(detail.iter().any(|s| s == full.text(lang)));
+                assert!(detail.iter().any(|s| s.contains("a_long_worker_name")));
+            }
+        }
+    }
+
+    #[test]
+    fn compact_task_marks_truncated_fields() {
+        let job = json!({"id":"x".repeat(48), "title":"図".repeat(40), "state":"waiting",
+                         "wait_reason":"no_worker"});
+        let text = item(&job, false, Lang::En, 46).0;
+        assert_eq!(text.width(), 46);
+        assert!(
+            text.contains("x… No worker 図") && text.trim_end().ends_with('…'),
+            "{text}"
+        );
+    }
+
+    #[test]
     fn flow_list_explains_the_queue_before_the_wake_setting() {
         let mut db = super::super::Store::default();
         db.jobs.push(super::super::Job::new(
@@ -436,7 +530,7 @@ mod tests {
             (Lang::En, "No worker for this skill"),
             (Lang::Tr, "Bu beceriye sahip çalışan yok"),
         ] {
-            let label = item(job, false, lang).0;
+            let label = item(job, false, lang, 100).0;
             assert!(label.contains(why), "{label}");
             assert!(
                 !label.contains(super::super::policy::reason(&job["wake"], lang)),
@@ -455,7 +549,7 @@ mod tests {
         assert!(tr.contains("İstenen – · Geçerli –") && tr.contains("Otomatik uyandırma yok"));
         assert!(data["wake"]["held_while_off"] == true);
         assert!(tr.contains("Uyandırma:") && en.contains("Wake:"));
-        assert!(!item(&data, false, Lang::Tr).0.contains("Uyandırma:"));
+        assert!(!item(&data, false, Lang::Tr, 80).0.contains("Uyandırma:"));
     }
 
     #[test]
@@ -488,10 +582,10 @@ mod tests {
             "subject":"9f","attempt":2,"events":[],"pin":{"server":419}});
         let all = |lang| {
             let mut text = thread(&job, 90, lang).unwrap();
-            text.push(item(&job, false, lang).0);
+            text.push(item(&job, false, lang, 80).0);
             for state in ["idle", "working", "blocked", "unknown", "stale"] {
                 let row = json!({"server":419,"name":"ali","skill":"kart","state":state,"stale":state == "stale"});
-                text.push(item(&row, true, lang).0);
+                text.push(item(&row, true, lang, 32).0);
             }
             for page in [1, 9] {
                 for (focus, none) in [(0, false), (1, false), (1, true), (2, false)] {
@@ -524,7 +618,7 @@ mod tests {
     #[test]
     fn waiting_and_assigned_recipients_are_explicit() {
         let mut job = json!({"worker":"","state":"waiting","events":[],"pin":null});
-        assert!(item(&job, false, Lang::En).0.contains("Unassigned"));
+        assert!(item(&job, false, Lang::En, 80).0.contains("Unassigned"));
         assert!(thread(&job, 80, Lang::En).unwrap()[1].contains("To Unassigned"));
         job["worker"] = json!("alice");
         job["pin"] = json!({"server":419});
@@ -534,7 +628,8 @@ mod tests {
         assert!(item(
             &json!({"server":419,"name":"alice","stale":true}),
             true,
-            Lang::En
+            Lang::En,
+            32
         )
         .0
         .contains("alice@419"));
