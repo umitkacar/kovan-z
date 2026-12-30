@@ -61,7 +61,7 @@ kovan -L kovan start --detach studio
 kovan -L kovan -t studio save-workspace before-review
 ```
 
-KOVAN stores a private JSON file under `$XDG_STATE_HOME/kovan`, falling back to `~/.local/state/kovan`. It stores directory paths, window names and indices, pane layout and selection, sidebar presence, task labels and manual lanes. The file is plaintext. A second small file beside it, `workspace-v1-NAME.agents`, says in which panes Claude Code or Codex ran and whether another one of its kind sat in the same folder. For a Claude Code it also keeps the number of the conversation that was open, when that is certain. It holds nothing of a command line and no word of a conversation. A save refuses to overwrite an existing checkpoint. Use a new name after changing the layout. Beside an automatic save it also says on which computer and in which of its runs it was made, as two hashes: a [layout is offered](#after-a-crash) only where its server is known to have ended.
+KOVAN stores a private JSON file under `$XDG_STATE_HOME/kovan`, falling back to `~/.local/state/kovan`. It stores directory paths, window names and indices, pane layout and selection, sidebar presence, task labels and manual lanes. The file is plaintext. A second small file beside it, `workspace-v1-NAME.agents`, says in which panes Claude Code or Codex ran and whether another one of its kind sat in the same folder. It also keeps the number of a conversation, when that is certain: for a Claude Code the one that was open, for a Codex the last one that was written in there. It holds nothing of a command line and no word of a conversation. A save refuses to overwrite an existing checkpoint. Use a new name after changing the layout. Beside an automatic save it also says on which computer and in which of its runs it was made, as two hashes: a [layout is offered](#after-a-crash) only where its server is known to have ended.
 
 ## Automatic checkpoint
 
@@ -199,12 +199,16 @@ Agents that sat here. None was started. To get one back, type its line in its pa
   %3  0:api  /home/you/work/api
       claude --resume 0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9 the conversation that was open here
   %6  1:infra  /home/you/work/infra
+      codex resume 01a2c8e2-a371-75a0-9b6c-143f5c6d7e8f the last conversation that was written in here
+  %7  2:web  /home/you/work/web
       codex resume         check the folder, then choose from the list
 ```
 
 When the saved Claude Code process, folder and nonempty conversation record match, KOVAN can suggest `claude --resume` followed by that conversation’s ID. It omits the ID for a window shared by two sessions, a duplicate ID, or a conversation it detects as already open. If you restore the layout twice before resuming, both copies can show the same ID. Resume it in just one pane.
 
-Without an ID, `claude --resume` opens the conversation list. For Codex this build suggests `codex resume` and you choose from the list. A missing folder or an unconfirmed shell prompt leaves the pane without a suggested command. Resuming uses your current settings and permissions and may spend credits.
+For Codex it can suggest `codex resume` followed by the ID of the last conversation that was written in that pane. Codex keeps a conversation open that you left with `/new` or `/resume`, so KOVAN cannot tell which one was on the screen. When Codex runs with its service in the background, one process holds the conversations of all panes, and KOVAN suggests the list. Newer versions start that service by default; `daemon_auto_start = false` under `[features]` in Codex’s `config.toml` turns it off.
+
+Without an ID, `claude --resume` and `codex resume` open the conversation list. A missing folder or an unconfirmed shell prompt leaves the pane without a suggested command. Resuming uses your current settings and permissions and may spend credits.
 
 The names come from the small file beside the checkpoint. Without it, or when it belongs to another save, recovery works as before and names nobody. An older KOVAN ignores the file and leaves it lying when it removes a checkpoint; `kovan checkpoints --clean` of this version finds it.
 

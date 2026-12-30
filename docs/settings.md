@@ -41,6 +41,7 @@ KOVAN has one small file of yours, for [what it may do](#what-kovan-may-do). For
 | `XDG_STATE_HOME` | `~/.local/state` | `kovan/`: the handoff journal, the checkpoints, the steps and claims of Flow, the list of open views. An absolute path, or it is ignored |
 | `XDG_RUNTIME_DIR` | `~/.cache` | `kovan/`: empty folders that serve as locks, so that two starts do not run into each other. An absolute path, or it is ignored |
 | `CLAUDE_CONFIG_DIR` | `~/.claude` | Nothing. It is Claude Code's own variable: KOVAN reads there which conversation is open in a pane, [to get it back](workspace-recovery.md#get-an-agent-back). An absolute path, or it is ignored |
+| `CODEX_HOME` | `~/.codex` | Nothing. It is Codex’s own variable: KOVAN takes a conversation of Codex only from there, [to get it back](workspace-recovery.md#get-an-agent-back) |
 | `TMUX_TMPDIR` | `/tmp` | A setting of tmux: the folder of its sockets, `tmux-UID/NAME`. KOVAN looks there for a [server](wiki/server.md) that is given with `-L NAME`. The folder has to be there: KOVAN refuses one that is gone, and an empty value. tmux alone takes `/tmp` then, and so another server, without a word |
 
 ## When you install or build

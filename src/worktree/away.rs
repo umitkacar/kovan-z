@@ -156,9 +156,9 @@ pub(crate) fn inside(tree: &Path) -> io::Result<Vec<(u32, String)>> {
     Ok(found)
 }
 
-/// The processes of this account whose folder is `tree` or lies in it. The programs in all panes are among them.
+/// Every process of this account.
 #[cfg(target_os = "macos")]
-pub(crate) fn inside(tree: &Path) -> io::Result<Vec<(u32, String)>> {
+pub(crate) fn of_this_account() -> io::Result<Vec<i32>> {
     const PROC_UID_ONLY: u32 = 4; // sys/proc_info.h
     let me = rustix::process::geteuid().as_raw();
     let mut ids = vec![0i32; 1024];
@@ -178,8 +178,16 @@ pub(crate) fn inside(tree: &Path) -> io::Result<Vec<(u32, String)>> {
         // A list that fills the buffer may have been cut.
         ids = vec![0; ids.len() * 2];
     };
+    ids.truncate(count);
+    ids.retain(|pid| *pid > 0);
+    Ok(ids)
+}
+
+/// The processes of this account whose folder is `tree` or lies in it. The programs in all panes are among them.
+#[cfg(target_os = "macos")]
+pub(crate) fn inside(tree: &Path) -> io::Result<Vec<(u32, String)>> {
     let mut found = vec![];
-    for pid in ids[..count].iter().copied().filter(|pid| *pid > 0) {
+    for pid in of_this_account()? {
         // SAFETY: the record holds only numbers and letters; all zeros is a value of it.
         let mut info: libc::proc_vnodepathinfo = unsafe { std::mem::zeroed() };
         let size = i32::try_from(std::mem::size_of_val(&info)).map_err(io::Error::other)?;

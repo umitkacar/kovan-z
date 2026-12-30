@@ -145,6 +145,140 @@ pub(super) fn began(pid: u32) -> Option<u64> {
     }
 }
 
+/// The files that a process of this person has open for writing. None when the system does not say.
+#[cfg(target_os = "linux")]
+pub(super) fn written_by(pid: u32) -> Option<Vec<std::path::PathBuf>> {
+    use std::os::unix::fs::MetadataExt;
+    let mut files = vec![];
+    for entry in std::fs::read_dir(format!("/proc/{pid}/fd")).ok()?.flatten() {
+        // The entry is a link, and its own letters say how the file is open. One can close meanwhile.
+        let writes = entry.metadata().is_ok_and(|link| link.mode() & 0o200 != 0);
+        if let Some(file) = writes
+            .then(|| std::fs::read_link(entry.path()).ok())
+            .flatten()
+        {
+            files.push(file);
+        }
+    }
+    Some(files)
+}
+
+/// The files that a process of this person has open for writing. None when the system does not say.
+#[cfg(target_os = "macos")]
+pub(super) fn written_by(pid: u32) -> Option<Vec<std::path::PathBuf>> {
+    use std::os::unix::ffi::OsStringExt;
+    // sys/proc_info.h and sys/fcntl.h
+    const PATH_OF_A_FILE: i32 = 2;
+    const FWRITE: u32 = 2;
+    #[repr(C)]
+    struct Open {
+        flags: u32,
+        status: u32,
+        offset: i64,
+        kind: i32,
+        guard: u32,
+        file: libc::vnode_info_path,
+    }
+    let pid = i32::try_from(pid).ok().filter(|pid| *pid > 0)?;
+    let mut table = vec![
+        libc::proc_fdinfo {
+            proc_fd: 0,
+            proc_fdtype: 0
+        };
+        256
+    ];
+    let count = loop {
+        let size = i32::try_from(std::mem::size_of_val(table.as_slice())).ok()?;
+        // SAFETY: the buffer is writable for the call, and its size in bytes is passed exactly.
+        let filled = unsafe {
+            libc::proc_pidinfo(
+                pid,
+                libc::PROC_PIDLISTFDS,
+                0,
+                table.as_mut_ptr().cast(),
+                size,
+            )
+        };
+        let count = usize::try_from(filled).ok().filter(|filled| *filled > 0)?
+            / std::mem::size_of::<libc::proc_fdinfo>();
+        // A list that fills the buffer may have been cut.
+        if count < table.len() {
+            break count;
+        }
+        table = vec![
+            libc::proc_fdinfo {
+                proc_fd: 0,
+                proc_fdtype: 0
+            };
+            table.len() * 2
+        ];
+    };
+    let mut files = vec![];
+    for one in &table[..count] {
+        if one.proc_fdtype != libc::PROX_FDTYPE_VNODE as u32 {
+            continue;
+        }
+        // SAFETY: the record holds only numbers and letters; all zeros is a value of it.
+        let mut open: Open = unsafe { std::mem::zeroed() };
+        let size = i32::try_from(std::mem::size_of::<Open>()).ok()?;
+        // SAFETY: the record is writable for the call, and its size is passed exactly.
+        let read = unsafe {
+            libc::proc_pidfdinfo(
+                pid,
+                one.proc_fd,
+                PATH_OF_A_FILE,
+                (&raw mut open).cast(),
+                size,
+            )
+        };
+        // One can close meanwhile.
+        if read != size || open.flags & FWRITE == 0 {
+            continue;
+        }
+        let path = open.file.vip_path.iter().flatten().map(|c| *c as u8);
+        let path: Vec<u8> = path.take_while(|b| *b != 0).collect();
+        files.push(std::ffi::OsString::from_vec(path).into());
+    }
+    Some(files)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(super) fn written_by(_: u32) -> Option<Vec<std::path::PathBuf>> {
+    None
+}
+
+/// Every process of this person that is this agent by its name, in a pane or not.
+#[cfg(target_os = "linux")]
+pub(super) fn every(agent: &str) -> Vec<u32> {
+    use std::os::unix::fs::MetadataExt;
+    let me = rustix::process::geteuid().as_raw();
+    let all = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+    all.filter_map(|entry| {
+        let pid = entry.file_name().to_str()?.parse().ok()?;
+        let ours = entry.metadata().is_ok_and(|meta| meta.uid() == me);
+        let name = ours.then(|| std::fs::read_to_string(entry.path().join("comm")).ok())??;
+        (jobs::agent(name.trim_end_matches('\n')) == Some(agent)).then_some(pid)
+    })
+    .collect()
+}
+
+/// Every process of this person that is this agent by its name, in a pane or not.
+#[cfg(target_os = "macos")]
+pub(super) fn every(agent: &str) -> Vec<u32> {
+    let all = crate::worktree::away::of_this_account().unwrap_or_default();
+    all.into_iter()
+        .filter_map(|pid| u32::try_from(pid).ok())
+        .filter(|pid| {
+            jobs::record(*pid).is_some_and(|info| jobs::agent(&jobs::name(&info)) == Some(agent))
+        })
+        .collect()
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(super) fn every(_: &str) -> Vec<u32> {
+    vec![]
+}
+
 /// Any process of macOS, with a terminal or without: its state as the kernel numbers it, and its start in microseconds.
 /// None when it has ended.
 #[cfg(target_os = "macos")]
@@ -944,6 +1078,7 @@ mod jobs {
             for (file, expected) in [
                 ("pager", Some(Front::Other)),
                 ("ssh", Some(Front::Door)),
+                ("kovan", Some(Front::Door)),
                 ("claude", None),
                 ("node", Some(Front::Door)),
                 ("python3", Some(Front::Door)),

@@ -61,7 +61,7 @@ kovan -L kovan start --detach studio
 kovan -L kovan -t studio save-workspace before-review
 ```
 
-KOVAN, `$XDG_STATE_HOME/kovan` altında, o yoksa `~/.local/state/kovan` altında size özel bir JSON dosyası saklar. İçinde klasör yolları, pencere adları ve sıraları, panel düzeni ve seçimi, kenar çubuğunun olup olmadığı, görev başlıkları ve elle seçilmiş sütunlar bulunur. Dosya düz metindir. Yanındaki ikinci küçük dosya `workspace-v1-NAME.agents`, hangi panellerde Claude Code ya da Codex çalıştığını ve aynı klasörde kendi türünden başka biri olup olmadığını söyler. Claude Code için, kesin olarak biliniyorsa, açık olan konuşmanın numarasını da saklar. Komut satırından hiçbir şey, konuşmadan tek bir söz bile içermez. Kaydetme, var olan bir kaydın üzerine yazmaz; düzeni değiştirdikten sonra yeni bir ad verin. Kendiliğinden yapılan bir kayıtta, hangi bilgisayarda ve o bilgisayarın hangi açılışında yapıldığı da iki özet değer olarak durur: [düzen, yalnızca sunucusunun sona erdiği bilinen yerde önerilir](#bir-çökmeden-sonra).
+KOVAN, `$XDG_STATE_HOME/kovan` altında, o yoksa `~/.local/state/kovan` altında size özel bir JSON dosyası saklar. İçinde klasör yolları, pencere adları ve sıraları, panel düzeni ve seçimi, kenar çubuğunun olup olmadığı, görev başlıkları ve elle seçilmiş sütunlar bulunur. Dosya düz metindir. Yanındaki ikinci küçük dosya `workspace-v1-NAME.agents`, hangi panellerde Claude Code ya da Codex çalıştığını ve aynı klasörde kendi türünden başka biri olup olmadığını söyler. Kesin olarak biliniyorsa bir konuşmanın numarasını da saklar: Claude Code için açık olan, Codex için orada en son yazılan konuşmanın. Komut satırından hiçbir şey, konuşmadan tek bir söz bile içermez. Kaydetme, var olan bir kaydın üzerine yazmaz; düzeni değiştirdikten sonra yeni bir ad verin. Kendiliğinden yapılan bir kayıtta, hangi bilgisayarda ve o bilgisayarın hangi açılışında yapıldığı da iki özet değer olarak durur: [düzen, yalnızca sunucusunun sona erdiği bilinen yerde önerilir](#bir-çökmeden-sonra).
 
 ## Kendiliğinden kayıt
 
@@ -171,12 +171,16 @@ Agents that sat here. None was started. To get one back, type its line in its pa
   %3  0:api  /home/you/work/api
       claude --resume 0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9 the conversation that was open here
   %6  1:infra  /home/you/work/infra
+      codex resume 01a2c8e2-a371-75a0-9b6c-143f5c6d7e8f the last conversation that was written in here
+  %7  2:web  /home/you/work/web
       codex resume         check the folder, then choose from the list
 ```
 
 Kayıt sırasında Claude Code’un süreci ve klasörü eşleşiyorsa ve konuşma dosyası boş değilse KOVAN, `claude --resume` komutunun yanında konuşma kimliğini gösterebilir. İki oturum aynı pencereyi gösteriyorsa, kimlik birden fazla panelde geçiyorsa veya KOVAN konuşmanın zaten açık olduğunu saptarsa kimliği göstermez. Konuşmayı açmadan aynı düzeni iki kez geri getirirseniz her iki kopyada da aynı kimlik görünebilir. Konuşmayı tek panelde açın.
 
-Kimlik yoksa `claude --resume` konuşma listesini açar. Bu sürümde Codex için `codex resume` önerilir ve konuşmayı listeden siz seçersiniz. Klasör değiştiyse veya kabuk istemi doğrulanamadıysa KOVAN komut önermez. Bu durumda JSON yanıtında `"whole":false` ve `"line":null` görünür. Ajan mevcut ayarlarınız ve izinlerinizle devam eder ve kotanızdan harcayabilir.
+Codex için KOVAN, `codex resume` komutunun yanında o panelde en son yazılan konuşmanın kimliğini gösterebilir. Codex, `/new` ya da `/resume` ile ayrıldığınız konuşmayı da açık tutar; bu yüzden KOVAN ekranda hangisinin durduğunu bilemez. Codex arka plan hizmetiyle çalışıyorsa bütün panellerin konuşmalarını tek süreç tutar ve KOVAN listeyi önerir. Yeni sürümler bu hizmeti kendiliğinden başlatır; Codex’in `config.toml` dosyasında `[features]` altındaki `daemon_auto_start = false` onu kapatır.
+
+Kimlik yoksa `claude --resume` ve `codex resume` konuşma listesini açar. Klasör değiştiyse veya kabuk istemi doğrulanamadıysa KOVAN komut önermez. Bu durumda JSON yanıtında `"whole":false` ve `"line":null` görünür. Ajan mevcut ayarlarınız ve izinlerinizle devam eder ve kotanızdan harcayabilir.
 
 Bu bilgiler kaydın yanındaki küçük dosyadan gelir. Dosya yoksa ya da başka bir kayda aitse kurtarma eskisi gibi çalışır ve kimseyi saymaz. Eski bir KOVAN bu dosyayı yok sayar ve bir kaydı silerken geride bırakır; bu sürümün `kovan checkpoints --clean` komutu onu bulur.
 
@@ -184,4 +188,4 @@ Kayıt biçimi, KOVAN'la gelen tmux 3.8a düzenine göredir. En çok 64 pencere,
 
 Tek bir devir için `kovan restore ID %PANEL` kullanın. Ayrı ortamda yapılan kabul denemeleri için [çalışma alanı testine](../../tests/workspace.sh) ve [başlatma testine](../../tests/launch.sh) bakın.
 
-<!-- en: c99b01d21065 -->
+<!-- en: 166518f1685b -->

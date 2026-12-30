@@ -76,6 +76,7 @@ integration: core
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/unsaved.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/cut_save.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/resume_offer.sh
+	KOVAN_BIN="$(KOVAN_BIN)" python3 tests/resume_codex.py
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/kept.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/kept_closed.sh
 	bash tests/own_server.sh

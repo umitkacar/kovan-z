@@ -1,7 +1,7 @@
-//! Which conversation a Claude Code has open, out of the small file that it keeps about itself: `sessions/PID.json` in its folder.
+//! Which conversation an agent has open. A Codex is asked in `records`; a Claude Code tells it in the small file that it keeps about itself: `sessions/PID.json` in its folder.
 //! That file is no promised interface. Everything in it is held against what the system says of the process, and whatever does
 //! not fit is no answer: then a person chooses from the program's own list, as without this file. No text of a conversation is read.
-use super::launcher;
+use super::{launcher, records};
 use serde::Deserialize;
 use std::{
     collections::HashMap,
@@ -24,7 +24,7 @@ struct Told {
     cwd: PathBuf,
 }
 
-/// Only the form that Claude Code gives them. The word goes into a line that a person types into a shell.
+/// Only the form that both programs give them. The word goes into a line that a person types into a shell.
 pub(crate) fn is_id(text: &str) -> bool {
     text.len() == 36
         && text.bytes().enumerate().all(|(at, b)| match at {
@@ -42,16 +42,26 @@ fn home() -> Option<PathBuf> {
         .filter(|dir| dir.is_absolute())
 }
 
-/// The conversation of the Claude Code in this pane, when it stands in `folder` and can be opened again there.
-pub(crate) fn of(pane_pid: u32, folder: &Path) -> Option<String> {
+/// The conversation of the agent in this pane, when it can be opened again there. That of a Claude Code belongs to its `folder`.
+pub(crate) fn of(agent: &str, pane_pid: u32, folder: &Path) -> Option<String> {
+    match agent {
+        "claude" => of_claude(pane_pid, folder),
+        "codex" => records::of(pane_pid),
+        _ => None,
+    }
+}
+
+fn of_claude(pane_pid: u32, folder: &Path) -> Option<String> {
     let (pid, started) = launcher::subject(pane_pid)?;
     told(&home()?, pid, started, folder)
 }
 
-/// How many living Claude Codes of this person have each conversation open now, in this server, in another one or in no tmux at all.
+/// How many living agents of this person have each conversation open now, in this server, in another one or in no tmux at all.
 /// Two that go on with the same one would write into each other's words.
 pub(crate) fn open() -> HashMap<String, usize> {
-    home().map_or_else(HashMap::new, |home| open_in(&home, launcher::began))
+    let mut open = home().map_or_else(HashMap::new, |home| open_in(&home, launcher::began));
+    records::open(&mut open);
+    open
 }
 
 fn open_in(home: &Path, began: impl Fn(u32) -> Option<u64>) -> HashMap<String, usize> {
@@ -94,7 +104,7 @@ fn kept(home: &Path, told: &Told) -> Option<PathBuf> {
 }
 
 /// A file of this person, and no link or pipe in its place.
-fn plain(path: &Path) -> Option<(File, u64)> {
+pub(super) fn plain(path: &Path) -> Option<(File, u64)> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)

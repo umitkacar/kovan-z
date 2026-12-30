@@ -1,6 +1,6 @@
 //! Which agent sat in which pane, in a small file beside a layout checkpoint, and the offer to get it back after a recovery.
-//! Two words can come out of the file, `claude` and `codex`, and for a Claude Code the number of the conversation that it had
-//! open, in the one form that such a number has. No command line and no text of a conversation goes in. The file names the bytes of the layout that it belongs to. When it is missing, unreadable or of another save, a
+//! Two words can come out of the file, `claude` and `codex`, and the number of the conversation that it had open, in
+//! the one form that such a number has. No command line and no text of a conversation goes in. The file names the bytes of the layout that it belongs to. When it is missing, unreadable or of another save, a
 //! recovery is what it is without it: a comfort never costs a layout.
 use super::made::Made;
 use crate::detect::{self, conversation};
@@ -201,6 +201,8 @@ fn open(place: &Path) -> Option<Sheet> {
 const CHOOSE: &str = "check the folder, then choose from the list";
 const MANY: &str = "more than one sat in this folder, choose from its list";
 const THIS: &str = "the conversation that was open here";
+// Codex keeps the ones open that a person has left inside it. What it wrote in last is certain, what stood on its screen is not.
+const LAST: &str = "the last conversation that was written in here";
 
 /// Where an agent sat, and the line that gets a conversation back in that pane. The line never holds a folder or a name: it is
 /// typed in a pane that is in the folder already. All that can change in it is the number of a conversation. It is empty where
@@ -276,18 +278,18 @@ pub(super) fn offers(
                 let known = seat
                     .conversation
                     .as_ref()
-                    .filter(|id| agent == "claude" && conversation::is_id(id) && open[*id] == 1);
+                    .filter(|id| conversation::is_id(id) && open[*id] == 1);
                 // An editing read in a login script can look just like a
                 // prompt. The directory can still change after our sample.
                 // Never select a conversation based on that observation.
                 // A number names one conversation whatever the folder is:
                 // typed in another one, Claude Code says that it has none.
-                let picker = match agent {
-                    "claude" => "claude --resume",
-                    _ => "codex resume",
+                let (picker, this) = match agent {
+                    "claude" => ("claude --resume", THIS),
+                    _ => ("codex resume", LAST),
                 };
                 match known {
-                    Some(id) => (format!("{picker} {id}"), THIS),
+                    Some(id) => (format!("{picker} {id}"), this),
                     None => (picker.to_owned(), if alone { CHOOSE } else { MANY }),
                 }
             };
@@ -424,7 +426,11 @@ mod tests {
         // One is known, the other not.
         let half = [with(A, seat(0, 0, "claude")), seat(1, 0, "claude")];
         assert_eq!(lines(&half, "/a"), [this(A), list(MANY)]);
-        // A number of another form, one beside another agent, and a folder that is gone.
+        // A Codex beside a Claude Code, each with its own.
+        let mixed = [with(A, seat(0, 0, "codex")), with(B, seat(1, 0, "claude"))];
+        let codex = (format!("codex resume {A}"), LAST);
+        assert_eq!(lines(&mixed, "/a"), [codex, this(B)]);
+        // A number of another form, and a folder that is gone.
         for odd in [
             "",
             "x; touch y",
@@ -436,8 +442,9 @@ mod tests {
                 [list(CHOOSE)]
             );
         }
-        let codex = lines(&[with(A, seat(0, 0, "codex"))], "/a");
-        assert_eq!(codex, [("codex resume".to_owned(), CHOOSE)]);
+        let odd = lines(&[with("--last", seat(0, 0, "codex"))], "/a");
+        assert_eq!(odd, [("codex resume".to_owned(), CHOOSE)]);
+        assert_eq!(lines(&[with(A, seat(0, 0, "codex"))], "/gone/x")[0].0, "");
         assert_eq!(lines(&[with(A, seat(0, 0, "claude"))], "/gone/x")[0].0, "");
     }
 

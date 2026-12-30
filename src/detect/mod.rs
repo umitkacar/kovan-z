@@ -11,6 +11,7 @@ pub mod launcher;
 mod manifest;
 pub(crate) mod memory;
 pub mod question;
+mod records;
 mod startup;
 pub use draft::rests_with_draft;
 

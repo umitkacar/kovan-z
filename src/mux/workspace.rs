@@ -492,8 +492,8 @@ fn snapshot(mux: &Mux) -> io::Result<Taken> {
             if let Some(agent) = agent.flatten() {
                 identities.push((*id, *pid));
                 // A window that two sessions show stands in the layout of each of them.
-                let open = (agent == "claude" && *linked != "1")
-                    .then(|| conversation::of(pid.parse().ok()?, Path::new(*dir)))
+                let open = (*linked != "1")
+                    .then(|| conversation::of(agent, pid.parse().ok()?, Path::new(*dir)))
                     .flatten();
                 seats.push(agents::Seat {
                     window: index,
