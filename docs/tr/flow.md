@@ -31,7 +31,9 @@ kovan -L kovan flow studio show docs2
 
 `desk` içinde görev satırı, işin neden beklediğini gösterir. Projede bu beceriye sahip başka çalışan olmayabilir. Çalışan duraklatılmış, meşgul veya erişilemez olabilir. Teklif henüz kabul edilmemiş olabilir. Bir çalışan hazır görünüyorsa planlayıcı paneli doğrulayana kadar görev atama bekler. Görevi açtığınızda da aynı nedeni görürsünüz.
 
-Görev ayrıntılarında **Uyandırma** başlığı altında otomatik uyandırma kararını ayrıca görürsünüz. İstenen önceliği geçerli öncelikle karşılaştırın. Yalnız P0 (acil) ve P1 (yüksek) uyandırma koşulunu karşılar. P2 (normal) ve P3 (düşük) işler için de teklif yapılabilir. Karar yoksa veya kurallar çakışırsa bekleyen görev `status` çıktısındaki `priority_review` listesine girer.
+`show` çıktısında iki alana bakın. **`wait_reason`** görevin neyi beklediğini gösterir. **`wake.reason`** ise **Uyandırma** önizlemesini açıklar. P1 isteseniz bile `wake.in_force` değeri `null` olabilir. Öncelik koşulunu yalnızca geçerli düzey P0 (acil) veya P1 (yüksek) olduğunda karşılarsınız. Bu durumda bile `preview_only` hiçbir şey göndermez. P2 ve P3 düzeyindeki işler için de teklif yapılabilir.
+
+`status` çıktısındaki `priority_review` listesi, geçerli önceliği olmayan `waiting` veya `recorded` durumundaki görevleri içerir. Çalışan teklifi gördüğünü bildirdikten sonra görev hâlâ kabul beklerken `wake.reason` alanında `not_waiting` yazabilir.
 
 Hesabınızla çalışan her program kişisel `QUOTA-STOP` dosyanızı kaldırabilir. Bilgisayar sahibinin koyduğu dosyayı normal kullanıcı kaldıramaz.
 
@@ -47,7 +49,7 @@ released = []
 # "<key>" = "P1"
 ```
 
-Tek bir görev için `show` çıktısındaki `wake.key` değerinin tamamını `<key>` yerine yazıp satırın başındaki `#` işaretini kaldırın. Yeniden denemede anahtar değişir. Bir grup görev için `[[flow.rules]]` tablosuna `priority = "P1"` ve tam anahtarlardan oluşan bir `tasks` dizisi ekleyin. Göreve özel karar varsa o geçerlidir. Yoksa tam bir kural eşleşmelidir.
+Tek bir görev için `show` çıktısındaki `wake.key` değerinin tamamını `<key>` yerine yazıp satırın başındaki `#` işaretini kaldırın. Aynı `submit` isteğini tekrarladığınızda anahtar değişmez. `retry` ile oluşturulan yeni denemenin ayrı bir anahtarı vardır. Bir grup görev için `[[flow.rules]]` tablosuna `priority = "P1"` ve tam anahtarlardan oluşan bir `tasks` dizisi ekleyin. Göreve özel karar varsa o geçerlidir. Yoksa yalnızca bir kural eşleşmelidir. Hiçbir kural eşleşmezse veya birden fazla kural eşleşirse öncelik belirlenmez.
 
 Planlayıcı ayarı kapalı gördüğünde bekleyen görevler yeniden başlatmadan sonra da bekler. Yeni görevler ve eski kayıtlardan gelenler de buna dahildir. Ayarı açmak beklemeyi kaldırmaz. Bilgisayar sahibi `[flow]` altındaki `released` listesine görev anahtarlarını tek tek ekleyebilir. İzin, anahtar listede kaldığı sürece o görev için geçerlidir. Öncelik ve kota koşulları yine aranır. `desk` ve `status` kayıtları değiştirmez. Planlayıcının iki çalışması arasında kapanıp tekrar açılan ayarı Flow göremez.
 
@@ -138,4 +140,4 @@ Kullanıcıya özel klasörde, ayrı duran devir defterinin yanında `flow-v1.js
 
 [Gerçek terminal senaryosu](../../tests/flow.sh) · [Yinelenen teslim ölçümü](../../tests/flow_race.py) · [Kaynak](../../src/mux/machines/flow.rs)
 
-<!-- en: 5fd1c7b631f8 -->
+<!-- en: 32ba1d747a9c -->

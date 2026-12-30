@@ -27,6 +27,8 @@ After installing the prerequisites below, run `bash Install.command` in your che
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
+If the script says `Cannot fetch` followed by `Nothing was installed`, it could not download the KOVAN source or the tmux archive. Retry later with the latest `install.sh` from the main branch. If the first `curl` fails to fetch the script itself, the script cannot print that message. Look for `Verified installation:` and the executable path before using the new copy.
+
 The command checks the toolchain before downloading, then runs `doctor --smoke`
 on the installed binary. On a fresh account the executable is
 `~/.local/bin/kovan`. If the default client or bundled core is already present,
@@ -129,10 +131,15 @@ With a browser instead: the four files stand under **Assets** of [alpha.21](http
 file=kovan_0.9.0-alpha.21-1_amd64.deb
 sha256sum -c "$file.sha256" &&
   sudo apt install "./$file"
+```
+
+Wait for APT to finish. The notice `N: Download is performed unsandboxed` means APT used root to read the local file. Continue only if installation succeeded. Run this next command separately, after the password prompt has gone.
+
+```sh
 /usr/bin/kovan --version
 ```
 
-The last line begins with `kovan 0.9.0-alpha.21`.
+The version line should begin with `kovan 0.9.0-alpha.21`.
 
 **4. Open it.** You need no account for this, and no agent.
 

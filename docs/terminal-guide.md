@@ -264,14 +264,16 @@ The mark for a new result is local to a sidebar instance. Focus acknowledges a r
 
 ### How full the memory is
 
-Beside the name of a Claude Code stands how much of its context is used. Claude Code shortens a long conversation by itself, and details can be lost then. The sign gives you the time to finish first, or to shorten at a moment that you choose with `/compact`.
+When space permits, the sidebar shows a context estimate beside Claude Code. A long conversation can lose details when Claude Code compacts it. Use the estimate to decide when to finish a step or run `/compact` yourself.
 
 | Sign | Meaning |
 | --- | --- |
-| `62%` | So much of the way to the next shortening is gone. Gold from 75 %, red from 90 %; below that it is shown only where the column is wide enough |
-| `365k` | So many tokens are used, and KOVAN does not know of how many |
+| `62%` | The latest token count is about 62% of the count before the last automatic compaction. The sign turns gold at 75% and red at 90%. A narrow column can hide it. |
+| `365k` or `<1k` | The count is rounded down to thousands. Below 1,000 tokens the sign reads `<1k`. No reliable percentage is available. |
 
-KOVAN does not guess the limit from the name of the model, since your settings can move it. It takes the place at which this very conversation was shortened by itself the last time, so a new conversation has the number of tokens alone. When you change that setting, the part is right again behind the next shortening. KOVAN reads two numbers out of the record that Claude Code keeps on this computer, and no word of the conversation. There is no such sign for Codex and other agents yet.
+The percentage is an estimate capped at 100%. If the count exceeds the previous reference by more than 5%, KOVAN shows the count alone. Manual compaction updates the count without setting a new reference.
+
+KOVAN reads parts of the local conversation record to extract usage and compaction figures. The indicator contains no conversation text. Without a usable reading, or for Codex and other agents, no sign appears.
 
 ### Lifecycle signals
 

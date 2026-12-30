@@ -192,7 +192,7 @@ Recovery first creates a detached session. Choose a new session name. Use the sa
 
 KOVAN samples the folder and terminal modes of each agent pane separately. If it cannot detect an editing prompt (for example with dash), it keeps the checkpoint and returns `"whole":false` and `"line":null` even if the directory still matches.
 
-Recovery starts no agent and types nothing. A startup script can look like a prompt and still change the folder. Wait for your shell to finish starting and verify the directory with `pwd`. Then use the suggested command to choose the conversation yourself.
+Recovery starts no agent and types nothing. A startup script can look like a prompt and still change the folder. Wait for your shell to finish starting and verify the directory with `pwd`. **Type only the command and any ID shown in your own pane.** The words after the command explain the suggestion. Leave them out.
 
 ```text
 Agents that sat here. None was started. To get one back, type its line in its pane:
@@ -202,7 +202,9 @@ Agents that sat here. None was started. To get one back, type its line in its pa
       codex resume         check the folder, then choose from the list
 ```
 
-A line with a number opens just that conversation. KOVAN names it when Claude Code itself says which one was open in that pane. It leaves the number out when the same conversation stood in two panes or is open again somewhere, when its window was shown by two sessions, when nothing had been said in it yet, or when anything about it does not fit. If you bring the same layout back twice before you open the conversation, both copies name it: open it in one of them only. Without a number the command opens the program’s own list, and so does the one for Codex: even a single agent can have several conversations in one folder. A folder that is gone gets no line. An agent resumes with your current settings and permissions and may use credits.
+When the saved Claude Code process, folder and nonempty conversation record match, KOVAN can suggest `claude --resume` followed by that conversation’s ID. It omits the ID for a window shared by two sessions, a duplicate ID, or a conversation it detects as already open. If you restore the layout twice before resuming, both copies can show the same ID. Resume it in just one pane.
+
+Without an ID, `claude --resume` opens the conversation list. For Codex this build suggests `codex resume` and you choose from the list. A missing folder or an unconfirmed shell prompt leaves the pane without a suggested command. Resuming uses your current settings and permissions and may spend credits.
 
 The names come from the small file beside the checkpoint. Without it, or when it belongs to another save, recovery works as before and names nobody. An older KOVAN ignores the file and leaves it lying when it removes a checkpoint; `kovan checkpoints --clean` of this version finds it.
 

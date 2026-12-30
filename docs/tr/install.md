@@ -50,6 +50,8 @@ Kurulum betiği 0.9.0-alpha.21 sürümünün kaynağını [936f0779 kaydından](
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
+Betik `Cannot fetch` ve ardından `Nothing was installed` yazarsa KOVAN kaynağı veya tmux arşivi indirilememiştir. Daha sonra ana daldaki güncel `install.sh` ile yeniden deneyin. İlk `curl` komutu betiğin kendisini indiremezse bu ileti görünmez. Yeni kopyayı kullanmadan önce `Verified installation:` satırını ve programın yolunu kontrol edin.
+
 Betik indirmeden önce araçları denetler, eksik olanın adını söyler. Kurduktan sonra programı `doctor --smoke` ile dener. Son satırı `Verified installation:` ve `kovan`'ın yoludur (kuruldu ve doğrulandı demektir). Yeni bir hesapta bu yol `~/.local/bin/kovan` olur. Varsayılan yerde `kovan` ya da onun tmux'u zaten duruyorsa betik `~/.local/kovan-REVISION/bin/kovan` yolunu seçer; eski komutunuz, operatör izinleriniz ve kabuk ayarlarınız olduğu gibi kalır. Klasörü kendiniz seçmek için komutu `| sh` yerine `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` ile bitirin. Sağlama değeri tutmazsa ya da açıkça verdiğiniz klasörde çakışan dosyalar varsa betik durur.
 
 Sonra bu terminale `kovan`'ın yerini söyleyin ve deneyin. Son satırdaki yol başkaysa `$HOME/.local/bin` yerine o yolun klasörünü yazın; yoksa eski sürüm açılır:
@@ -136,10 +138,15 @@ Tarayıcıyla indirmek isterseniz dört dosya [alpha.21](https://github.com/umit
 file=kovan_0.9.0-alpha.21-1_amd64.deb
 sha256sum -c "$file.sha256" &&
   sudo apt install "./$file"
+```
+
+APT’nin bitmesini bekleyin. `N: Download is performed unsandboxed` notu, APT’nin yerel dosyayı yönetici olarak okuduğunu belirtir. Yalnızca kurulum başarılıysa devam edin. Parola istemi kapandıktan sonra şu komutu ayrı çalıştırın.
+
+```sh
 /usr/bin/kovan --version
 ```
 
-Son satır `kovan 0.9.0-alpha.21` ile başlamalıdır.
+Sürüm satırı `kovan 0.9.0-alpha.21` ile başlamalıdır.
 
 **4. Açın.** Bunun için hesap da ajan da gerekmez.
 

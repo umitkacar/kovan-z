@@ -31,7 +31,9 @@ kovan -L kovan flow studio show docs2
 
 The task row in `desk` explains the queue. A project may have no other worker with that skill. A worker may be paused, busy or unavailable. An offer may still need acceptance. If a worker looks ready, the task awaits assignment until the scheduler confirms the pane. Opening the thread shows the same reason.
 
-The thread labels the separate automatic wake decision **Wake**. Compare the requested level with the one in force. Only P0 (urgent) and P1 (high) meet the wake requirement. P2 (normal) and P3 (low) can still receive ordinary offers. A missing decision or conflicting rules put pending tasks in `priority_review` in `status`.
+Read two fields in `show`. **`wait_reason`** tells you what the task needs next. **`wake.reason`** explains the separate **Wake** preview. A requested P1 can still have `wake.in_force` set to `null`. Only an effective P0 (urgent) or P1 (high) meets the priority requirement. Even then, `preview_only` sends nothing. P2 and P3 can still receive ordinary offers.
+
+In `status`, `priority_review` lists tasks in `waiting` or `recorded` state with no effective priority. Once the worker marks the offer seen, it may still await acceptance while `wake.reason` reads `not_waiting`.
 
 Any program running under your account can remove your personal `QUOTA-STOP`. Only the computer owner's marker is protected from a regular user of that account.
 
@@ -47,7 +49,7 @@ released = []
 # "<key>" = "P1"
 ```
 
-For an individual decision, copy the full `wake.key` from `show` in place of `<key>` and uncomment the line. A retry gets a new key. To group tasks, add a `[[flow.rules]]` table with `priority = "P1"` and a `tasks` array of exact keys. A direct decision takes precedence. Otherwise exactly one rule must match.
+For an individual decision, copy the full `wake.key` from `show` in place of `<key>` and uncomment the line. Repeating the identical submit keeps the key. A new attempt created with `retry` gets its own key. To group tasks, add a `[[flow.rules]]` table with `priority = "P1"` and a `tasks` array of exact keys. A direct decision takes precedence. Otherwise exactly one rule must match. If none match or several match, the priority stays unset.
 
 When scheduling sees the switch off, pending tasks stay held across restarts. This includes new submissions and tasks from older ledgers. Turning the switch on keeps the hold. The owner can list individual keys in `released` under `[flow]` to lift it for those tasks only. Each entry applies while listed. Priority and quota checks still apply. The read-only desk and `status` never change the ledger. Flow cannot observe a switch change that begins and ends between scheduling runs.
 

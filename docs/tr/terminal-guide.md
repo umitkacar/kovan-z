@@ -263,14 +263,16 @@ Yeni sonuç işareti yalnızca o kenar çubuğuna aittir. Panele geçmek sonucu 
 
 ### Hafıza ne kadar dolu
 
-Claude Code’un adının yanında, bağlamının ne kadarının kullanıldığı yazar. Claude Code uzun bir konuşmayı kendiliğinden kısaltır ve o sırada ayrıntılar kaybolabilir. Bu işaret, işi önce bitirmeniz ya da `/compact` ile kısaltma anını kendiniz seçmeniz için zaman kazandırır.
+Yer varsa yan çubukta Claude Code’un adının yanında bağlam kullanımına ilişkin bir tahmin görürsünüz. Claude Code uzun bir konuşmayı kısaltırken ayrıntılar kaybolabilir. İşinizi ne zaman tamamlayacağınıza veya `/compact` komutunu ne zaman kullanacağınıza karar verirken bu tahminden yararlanabilirsiniz.
 
 | İşaret | Anlamı |
 | --- | --- |
-| `%62` | Bir sonraki kısaltmaya giden yolun bu kadarı geçildi. %75’ten itibaren altın rengi, %90’dan itibaren kırmızıdır; bunların altında yalnızca sütun yeterince genişse görünür |
-| `365k` | Bu kadar token kullanıldı; KOVAN toplamın ne olduğunu bilmiyor |
+| `%62` | Son token sayısı, son otomatik kısaltmadan hemen önceki sayının yaklaşık %62’sidir. İşaret %75’te altın rengine, %90’da kırmızıya döner. Sütun darsa görünmeyebilir. |
+| `365k` veya `<1k` | Sayı aşağı yuvarlanarak binlik birimlerle gösterilir. 1.000 tokenın altında `<1k` yazar. Güvenilir bir yüzde hesaplanamamıştır. |
 
-KOVAN sınırı modelin adından tahmin etmez, çünkü ayarlarınız onu değiştirebilir. Bu konuşmanın en son kendiliğinden kısaltıldığı yeri esas alır; bu yüzden yeni bir konuşmada yalnızca token sayısı görünür. Ayarı değiştirirseniz oran, bir sonraki kısaltmadan sonra yeniden doğru olur. KOVAN, Claude Code’un bu bilgisayarda tuttuğu kayıttan iki sayı okur, konuşmanın tek bir sözünü okumaz. Codex ve öteki ajanlar için henüz böyle bir işaret yoktur.
+Yüzde, bir sonraki kısaltmanın ne zaman olacağını kesin olarak göstermez. En çok %100 gösterilir. Token sayısı önceki referans değerini %5’ten fazla aşarsa yalnızca sayı görünür. Elle kısaltma sayıyı günceller, referans değerini değiştirmez.
+
+KOVAN, kullanım ve kısaltma bilgilerini almak için yerel konuşma kaydının bazı bölümlerini okur. Göstergede konuşma metni yer almaz. Kullanılabilir bir ölçüm yoksa veya ajan Codex ya da başka bir programsa işaret görünmez.
 
 ### Yaşam döngüsü işaretleri
 
@@ -310,4 +312,4 @@ make check
 
 Testler ayrıca Python 3, jq, Bash, Git, Clippy ve rustfmt ister. `make check`; biçim denetimini, uyarıları hata sayan Clippy'yi, Rust testlerini ve ayrılmış tmux senaryolarını çalıştırır. İsteğe bağlı `tests/compare.py`, örnek ekranlarda yeni başlatılan komutların süresini ölçer ve ayrıca Herdr CLI ister. Bu, canlı gecikme ya da doğruluk ölçümü değildir.
 
-<!-- en: a923272199dd -->
+<!-- en: 5f14adfd5d73 -->
