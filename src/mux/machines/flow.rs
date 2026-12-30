@@ -1,8 +1,10 @@
 //! Single-user task coordination. Only the journal owner can operate the queue.
 //! Worker labels are routing metadata, not separate OS identities.
 use super::{check_target, inventory, journal, lifecycle::now, load, session_name, Mux, Pin, Row};
+use crate::mux::settings::flow::{self as policy, Policy, Priority};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs::{self, DirBuilder, File},
@@ -20,7 +22,8 @@ const LEASE: u64 = 300_000;
 const HELP: &str = "kovan [-S SOCKET | -L SERVER] flow [--via FILE HOST] PROJECT ACTION
   enroll NAME SKILL %PANE        Register one current pane for one skill
   pause NAME | resume NAME       Control new assignments
-  submit ID ORIGIN SKILL TITLE   Submit once, route only to a ready worker
+  submit ID ORIGIN SKILL TITLE [--priority P0|P1|P2|P3]
+                                 Request a level. Only the computer owner assigns it.
   status | tick | show ID        Inspect, refresh scheduling, or open a thread
   mail NAME | read ID NAME SEQ   List unread events or acknowledge through SEQ
   quiet NAME FROM TO             Mute alerts between UTC hours (0 0 clears)
@@ -33,7 +36,7 @@ const HELP: &str = "kovan [-S SOCKET | -L SERVER] flow [--via FILE HOST] PROJECT
   serve NAME SECONDS             Opt in to fixed inventory checks only
   jump NAME                      Focus an enrolled local pane
   desk                           Compact read-only project view
-No agents are started and no prompt is typed. See docs/flow.md.";
+No automatic wake in this build, even when enabled. See docs/flow.md.";
 
 fn check(ok: bool, why: &str) -> io::Result<()> {
     if ok {
@@ -89,6 +92,12 @@ struct Event {
     body: String,
 }
 #[derive(Serialize, Deserialize)]
+struct WakeRequest {
+    requested: Option<Priority>,
+    held_while_off: bool,
+}
+
+#[derive(Serialize, Deserialize)]
 struct Job {
     project: String,
     id: String,
@@ -100,6 +109,10 @@ struct Job {
     attempt: u32,
     #[serde(default)]
     previous: Option<String>,
+    // Absent on old ledgers. An old writer can drop the field, which must
+    // never make a previously held task eligible.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    wake_request: Option<WakeRequest>,
     state: State,
     events: Vec<Event>,
     read: BTreeMap<String, usize>,
@@ -136,6 +149,7 @@ impl Job {
             pin: None,
             attempt: 1,
             previous: None,
+            wake_request: None,
             state: Waiting,
             events: vec![],
             read: BTreeMap::new(),
@@ -287,12 +301,49 @@ impl Job {
             _ => "none",
         }
     }
+    fn requested(&self) -> Option<Priority> {
+        self.wake_request.as_ref().and_then(|r| r.requested)
+    }
+
+    fn wake(&self, policy: &Policy) -> Value {
+        // A decision belongs to one account and one submission. Titles, skills,
+        // labels and even project-local IDs alone are not approval selectors.
+        let identity = serde_json::to_vec(&(
+            rustix::process::geteuid().as_raw(),
+            &self.project,
+            &self.id,
+            &self.origin,
+            &self.skill,
+            &self.title,
+            self.attempt,
+            &self.previous,
+            self.events.first().map(|event| event.at_ms),
+        ))
+        .expect("strings and integers");
+        let key = format!("{:x}", Sha256::digest(identity));
+        let held = self.wake_request.as_ref().is_none_or(|r| r.held_while_off);
+        policy.for_task(
+            &key,
+            self.requested(),
+            held,
+            matches!(self.state, Waiting | Recorded),
+        )
+    }
+
     /// The job as callers see it.
-    fn reply(&self) -> Value {
+    fn reply_with(&self, policy: &Policy) -> Value {
         let mut value = json!(self);
+        value
+            .as_object_mut()
+            .expect("job object")
+            .remove("wake_request");
+        value["wake"] = self.wake(policy);
         value["subject"] = self.subject().ok().flatten().into();
         value["review"] = self.review().into();
         value
+    }
+    fn reply(&self) -> Value {
+        self.reply_with(&policy::read())
     }
     fn assign(&mut self, w: &Worker, at: u64) {
         self.pin = Some(w.pin.clone());
@@ -521,7 +572,24 @@ impl Store {
             .iter()
             .any(|j| j.holds_slot() && j.pin.as_ref() == Some(&w.pin))
     }
-    fn dispatch(&mut self, project: &str, scan: &Scan, mux: &Mux) -> io::Result<()> {
+    fn dispatch(
+        &mut self,
+        project: &str,
+        scan: &Scan,
+        mux: &Mux,
+        policy: &Policy,
+    ) -> io::Result<()> {
+        // Latch an observed stop on every pending task before making offers.
+        // Offers remain ordinary journal entries. Read-only views never write.
+        if !policy.on() {
+            for job in &mut self.jobs {
+                if job.project == project && matches!(job.state, Waiting | Recorded) {
+                    if let Some(request) = &mut job.wake_request {
+                        request.held_while_off = true;
+                    }
+                }
+            }
+        }
         for i in 0..self.jobs.len() {
             let j = &self.jobs[i];
             if j.project != project || j.state != Waiting {
@@ -577,7 +645,47 @@ impl Store {
             })
             .collect()
     }
-    fn report(&self, project: &str, scan: &Scan) -> Value {
+    /// Describe the next action from the current snapshot. Only dispatch can
+    /// confirm a pane and make an offer. Wake policy never decides this field.
+    fn wait_reason(&self, job: &Job, scan: &Scan, at: u64) -> Option<&'static str> {
+        job.waits_for(at)?;
+        Some(match job.state {
+            Waiting => {
+                let mut reason = "no_worker";
+                for w in self.workers.iter().filter(|w| {
+                    w.project == job.project && w.skill == job.skill && w.name != job.origin
+                }) {
+                    if !w.enabled {
+                        if reason == "no_worker" {
+                            reason = "worker_paused";
+                        }
+                    } else if !self.available(w) {
+                        reason = "worker_busy";
+                    } else if scan.ready(w) {
+                        return Some("awaiting_assignment");
+                    } else if !scan.stale(&w.pin)
+                        && scan
+                            .live(&w.pin)
+                            .is_some_and(|r| !r.task.is_empty() || r.state == "working")
+                    {
+                        reason = "worker_busy";
+                    } else if reason != "worker_busy" {
+                        reason = "worker_unavailable";
+                    }
+                }
+                reason
+            }
+            Recorded | Seen => "awaiting_acceptance",
+            Accepted => "awaiting_start",
+            Running | Uncertain => "awaiting_update",
+            NeedsInput => "awaiting_answer",
+            Cancelling => "awaiting_stop",
+            Result => "awaiting_review",
+            Verified | Declined | Cancelled => return None,
+        })
+    }
+
+    fn report(&self, project: &str, scan: &Scan, policy: &Policy) -> Value {
         let at = now();
         let workers: Vec<_> = self
             .workers
@@ -597,10 +705,27 @@ impl Store {
             json!({"id":j.id,"title":j.title,"worker":j.worker,"attempt":j.attempt,"state":j.state,
             "overdue":j.overdue(at),"origin":j.origin,"skill":j.skill,"outcome":j.outcome,
             "subject":j.subject().ok().flatten(),"review":j.review(),
+            "wake":j.wake(policy),"wait_reason":self.wait_reason(j,scan,at),
             "server":j.pin.as_ref().map(|p|p.server)})
         ).collect();
-        let waiting = self.waiting(project, at);
-        json!({"project":project,"workers":workers,"jobs":jobs,"waiting":waiting})
+        let mut waiting = self.waiting(project, at);
+        let by_id: BTreeMap<_, _> = jobs
+            .iter()
+            .map(|j| (j["id"].as_str().unwrap_or_default(), j))
+            .collect();
+        let mut review = Vec::new();
+        for row in &mut waiting {
+            if let Some(&job) = by_id.get(row["id"].as_str().unwrap_or_default()) {
+                let wake = &job["wake"];
+                row["wait_reason"] = job["wait_reason"].clone();
+                if wake["in_force"].is_null() && wake["reason"] != "not_waiting" {
+                    review.push(row["id"].clone());
+                }
+                row["wake"] = wake.clone();
+            }
+        }
+        json!({"project":project,"workers":workers,"jobs":jobs,"waiting":waiting,
+            "auto_wake":policy.summary(), "priority_review":review})
     }
 }
 
@@ -732,20 +857,18 @@ fn verifier<'a>(
 fn task_action(op: &str, rest: &[&str]) -> bool {
     matches!(
         (op, rest),
-        ("show", [])
-            | (
-                "read"
-                    | "seen"
-                    | "accept"
-                    | "decline"
-                    | "started"
-                    | "heartbeat"
-                    | "cancel"
-                    | "stopped"
-                    | "verify",
-                [_, _]
-            )
-            | ("verify", [_, _, "--subject", _])
+        (
+            "read"
+                | "seen"
+                | "accept"
+                | "decline"
+                | "started"
+                | "heartbeat"
+                | "cancel"
+                | "stopped"
+                | "verify",
+            [_, _]
+        ) | ("verify", [_, _, "--subject", _])
             | ("ask" | "answer", [_, _, _])
             | ("result", [_, _, _, _, _] | [_, _, _, _, _, "--subject", _])
     )
@@ -821,16 +944,30 @@ fn evaluate(mux: &Mux, project: &str, args: &[&str], db: &mut Store) -> io::Resu
                 return Ok(existing.reply());
             }
             let mut job = Job::new(project, id, owner, &original.skill, &original.title, at);
+            let policy = policy::read();
+            job.wake_request = Some(WakeRequest {
+                requested: original.requested(),
+                held_while_off: !policy.on()
+                    || original
+                        .wake_request
+                        .as_ref()
+                        .is_none_or(|r| r.held_while_off),
+            });
             job.previous = Some(old.to_string());
             job.attempt = original
                 .attempt
                 .checked_add(1)
                 .ok_or_else(|| io::Error::other("attempt overflow"))?;
             db.jobs.push(job);
-            db.dispatch(project, &db.scan(mux, project), mux)?;
-            db.jobs.last().map(Job::reply).into()
+            db.dispatch(project, &db.scan(mux, project), mux, &policy)?;
+            db.jobs.last().map(|job| job.reply_with(&policy)).into()
         }
-        ["submit", id, origin, skill, title] => {
+        ["submit", id, origin, skill, title, extra @ ..] => {
+            let requested = match extra {
+                [] => None,
+                ["--priority", level] => Some(Priority::requested(level)?),
+                _ => return Err(io::Error::other(HELP)),
+            };
             session_name(id)?;
             session_name(origin)?;
             session_name(skill)?;
@@ -841,27 +978,34 @@ fn evaluate(mux: &Mux, project: &str, args: &[&str], db: &mut Store) -> io::Resu
                     j.previous.is_none()
                         && j.origin == *origin
                         && j.skill == *skill
-                        && j.title == *title,
+                        && j.title == *title
+                        && j.requested() == requested,
                     "request ID conflict",
                 )
                 .map_err(|e| super::refuse("conflict", e))?;
                 return Ok(j.reply());
             }
-            db.jobs
-                .push(Job::new(project, id, origin, skill, title, at));
-            db.dispatch(project, &db.scan(mux, project), mux)?;
-            db.jobs.last().map(Job::reply).into()
+            let policy = policy::read();
+            let mut job = Job::new(project, id, origin, skill, title, at);
+            job.wake_request = Some(WakeRequest {
+                requested,
+                held_while_off: !policy.on(),
+            });
+            db.jobs.push(job);
+            db.dispatch(project, &db.scan(mux, project), mux, &policy)?;
+            db.jobs.last().map(|job| job.reply_with(&policy)).into()
         }
         [op @ ("status" | "tick")] => {
             let scan = db.scan(mux, project);
+            let policy = policy::read();
             if *op == "status" {
-                return Ok(db.report(project, &scan));
+                return Ok(db.report(project, &scan, &policy));
             }
             for j in db.jobs.iter_mut().filter(|j| j.project == project) {
                 j.tick(at);
             }
-            db.dispatch(project, &scan, mux)?;
-            db.report(project, &scan)
+            db.dispatch(project, &scan, mux, &policy)?;
+            db.report(project, &scan, &policy)
         }
         ["mail", name] => {
             session_name(name)?;
@@ -886,6 +1030,21 @@ fn evaluate(mux: &Mux, project: &str, args: &[&str], db: &mut Store) -> io::Resu
             selected.focus(&w.pin.id())?;
             return Ok(json!({"pane":w.pin.id()}));
         }
+        ["show", id] => {
+            let job = db
+                .jobs
+                .iter()
+                .find(|j| j.project == project && j.id == *id)
+                .ok_or_else(|| io::Error::other("unknown task in project"))?;
+            let mut value = job.reply();
+            let scan = if job.state == Waiting {
+                db.scan(mux, project)
+            } else {
+                Scan { at, rows: vec![] }
+            };
+            value["wait_reason"] = db.wait_reason(job, &scan, at).into();
+            return Ok(value);
+        }
         // Only per-task actions look a task up. A known command with the wrong
         // number of arguments, or an unknown command, prints usage (#63).
         [op, id, rest @ ..] if task_action(op, rest) => {
@@ -895,7 +1054,6 @@ fn evaluate(mux: &Mux, project: &str, args: &[&str], db: &mut Store) -> io::Resu
                 .find(|j| j.project == project && j.id == *id)
                 .ok_or_else(|| io::Error::other("unknown task in project"))?;
             match (*op, rest) {
-                ("show", []) => return Ok(j.reply()),
                 ("read", [actor, seq]) => {
                     session_name(actor)?;
                     let n = seq.parse::<usize>().unwrap_or(0);
@@ -1047,6 +1205,19 @@ fn display(data: &Value) -> io::Result<()> {
     render(&mut io::stdout().lock(), data)
 }
 fn render(out: &mut impl Write, data: &Value) -> io::Result<()> {
+    use crate::i18n::{Lang, Msg};
+    let lang = Lang::from_env();
+    writeln!(out, "{}", policy::headline(&data["auto_wake"], lang))?;
+    writeln!(out, "{}", Msg::FlowScope.text(lang))?;
+    if let Some(group) = data["priority_review"].as_array() {
+        writeln!(
+            out,
+            "{}",
+            Msg::FlowReviewCount
+                .text(lang)
+                .replace("{}", &group.len().to_string())
+        )?;
+    }
     let s = |v: &Value| super::clean(v.as_str().unwrap_or(""));
     writeln!(
         out,
@@ -1093,6 +1264,12 @@ fn render(out: &mut impl Write, data: &Value) -> io::Result<()> {
             server,
             s(&j["title"])
         )?;
+        if let Some(why) = desk::wait_reason(j, lang) {
+            writeln!(out, "    {why}")?;
+        }
+        if j["wake"].is_object() && matches!(j["state"].as_str(), Some("waiting" | "recorded")) {
+            writeln!(out, "    {}", policy::levels(&j["wake"], lang))?;
+        }
     }
     // Missing from an older coordinator.
     let waiting = data["waiting"].as_array().map_or(&[][..], Vec::as_slice);
@@ -2171,16 +2348,48 @@ mod tests {
         }
     }
     #[test]
+    fn flow_wait_reasons_follow_the_workers_and_the_offer() {
+        let mut db = two_tasks();
+        let policy = policy::read();
+        let reason = |db: &Store, id: &str| {
+            let data = db.report("studio", &no_live_panes(), &policy);
+            let get = |name: &str| {
+                data[name]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|j| j["id"] == id)
+                    .unwrap()["wait_reason"]
+                    .clone()
+            };
+            assert_eq!(get("jobs"), get("waiting"));
+            get("jobs")
+        };
+        assert_eq!(reason(&db, "docs"), "awaiting_acceptance");
+        assert_eq!(reason(&db, "notes"), "no_worker");
+        db.workers.push(reader());
+        assert_eq!(reason(&db, "notes"), "worker_busy");
+        db.workers[0].enabled = false;
+        assert_eq!(reason(&db, "notes"), "worker_paused");
+        db.workers[0].enabled = true;
+        db.jobs[0].advance("seen", "reader", "1", &[], 3).unwrap();
+        assert_eq!(reason(&db, "docs"), "awaiting_acceptance");
+        db.jobs[0].advance("accept", "reader", "1", &[], 4).unwrap();
+        assert_eq!(reason(&db, "docs"), "awaiting_start");
+        db.jobs[0].advance("cancel", "author", "1", &[], 5).unwrap();
+        assert_eq!(reason(&db, "notes"), "worker_unavailable");
+    }
+    #[test]
     fn every_reported_task_carries_its_server() {
         // #42: task rows carried no server, so another server's tasks looked local.
-        let report = two_tasks().report("studio", &no_live_panes());
+        let report = two_tasks().report("studio", &no_live_panes(), &policy::read());
         assert_eq!(report["jobs"][0]["server"].as_u64(), Some(7));
         // Not assigned yet: the server is unknown and is reported as unknown.
         assert!(report["jobs"][1]["server"].is_null());
     }
     #[test]
     fn every_task_row_prints_a_server_label() {
-        let report = two_tasks().report("studio", &no_live_panes());
+        let report = two_tasks().report("studio", &no_live_panes(), &policy::read());
         let mut out = Vec::<u8>::new();
         render(&mut out, &report).unwrap();
         let text = String::from_utf8(out).unwrap();

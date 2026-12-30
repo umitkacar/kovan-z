@@ -421,6 +421,12 @@ With `--local`, each roster row also has `registered: true`, and unregistered lo
 
 ## Flow
 
+`show`, `jobs[]` and `waiting[]` use `wait_reason` for the queue and `wake.reason` for automatic wake. For a queued task, `no_worker` means the project has no other worker with the skill. Other values are `worker_paused`, `worker_busy`, `worker_unavailable` and `awaiting_assignment`. After an offer the next step can be `awaiting_acceptance`, `awaiting_start`, `awaiting_update`, `awaiting_answer`, `awaiting_stop` or `awaiting_review`. A task with no pending action has a null `wait_reason`. The two report lists use the same snapshot.
+
+The [Flow preview](flow.md) always reports `delivery_enabled: false` and `mode: "preview_only"`. Reports include `auto_wake` (also `flow_auto_wake` in `settings --json`) and `priority_review`, the pending task IDs without an effective level. The setting gives `scope` (always `flow`), `on`, `owner_setting` (boolean or null), `personal_on_ignored`, optional values `revision` and `owner_changed_ms` (owner file modification time in Unix milliseconds), and `reason`. Reasons are `owner_on`, `owner_off`, `owner_unset`, `wrong_owner`, `owner_unreadable`, `personal_off`, `personal_unreadable` or `quota_stop`.
+
+Job replies, `jobs[]` and `waiting[]` include `wake` with `key`, `requested` and `in_force` (P0–P3 or null), `source` (`owner`, `rule`, `none`, `conflict`), `revision`, `on`, `held_while_off` (recorded hold), `held` (after individual release), `delivery_enabled`, `mode` and `reason`. The task gives the off reason or `held_backlog`, `priority_unknown`, `priority_conflict`, `below_priority_floor`, `preview_only` or `not_waiting`. Older coordinators can omit these fields. A missing field never authorizes delivery.
+
 All Flow actions print JSON except `desk`. Field values are validated text. <!-- src/mux/machines/flow.rs:49-108, 377-414, 467-643 -->
 
 **Worker** (`enroll`, `pause`, `resume`): `project`, `name`, `skill`, `pin` (Pin object), `enabled` (bool).

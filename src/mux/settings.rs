@@ -3,6 +3,7 @@
 //! Nothing that a project can set decides here: the home comes from the account's entry in the computer and
 //! neither from HOME nor from XDG_CONFIG_HOME. A file of the computer's owner and two variables can make it
 //! stricter and never looser. Every question opens the files anew, so whoever forbids it has forbidden it now.
+pub(crate) mod flow;
 pub(crate) mod language;
 pub(super) mod screen;
 use crate::i18n::{Lang, Msg};
@@ -280,11 +281,17 @@ fn text_of(place: &Place) -> Result<Option<Vec<u8>>, Fault> {
 struct Said {
     words: [Result<Option<bool>, Fault>; COUNT],
     unknown: Vec<String>,
+    flow: Result<flow::Section, Fault>,
 }
 fn parse(text: &[u8]) -> Result<Said, Fault> {
     let text = std::str::from_utf8(text).map_err(|_| Fault::NotToml)?;
     let table = DeTable::parse(text).map_err(|_| Fault::NotToml)?;
     let table = table.get_ref();
+    let section = if table.get("flow").is_some() {
+        flow::section(text)
+    } else {
+        Ok(flow::Section::default())
+    };
     Ok(Said {
         words: Switch::ALL.map(|s| match table.get(s.key()).map(|value| value.get_ref()) {
             None => Ok(None),
@@ -295,9 +302,10 @@ fn parse(text: &[u8]) -> Result<Said, Fault> {
         unknown: table
             .keys()
             .map(|key| key.get_ref().as_ref())
-            .filter(|key| Switch::named(key).is_none())
+            .filter(|key| Switch::named(key).is_none() && !(*key == "flow" && section.is_ok()))
             .map(super::clean)
             .collect(),
+        flow: section,
     })
 }
 
@@ -814,6 +822,10 @@ fn page(now: &Settings, lang: Lang) -> String {
             Msg::SettingsNotKnown.text(lang).replace("{}", &keys)
         );
     }
+    text += &flow::headline(&flow::read().summary(), lang);
+    text.push('\n');
+    text += Msg::FlowScope.text(lang);
+    text.push('\n');
     text += Msg::SettingsLimit.text(lang);
     text.push('\n');
     text
@@ -843,6 +855,7 @@ fn json(now: &Settings) -> serde_json::Value {
         .collect();
     serde_json::json!({
         "version": 1,
+        "flow_auto_wake": flow::read().summary(),
         "path": now.path.as_deref().map(|p| p.to_string_lossy()),
         "owner_path": now.owner_path.to_string_lossy(),
         "switches": switches,
@@ -914,6 +927,39 @@ mod tests {
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(bits)).unwrap();
     }
     const NO: (bool, Holder) = (false, Holder::Nobody);
+
+    #[test]
+    fn flow_owner_folder_wrong_uid_cannot_grant() {
+        let mut g = ground("flow-uid");
+        lay(&g.0.owner, "[flow]\nauto_wake = true\n");
+        assert!(flow::policy(&g.0).on());
+        let dir = folder(&g.0.owner).unwrap().unwrap();
+        let different = g.0.owner.owner.wrapping_add(1);
+        assert_eq!(
+            open_own(&dir, FILE, false, different).unwrap_err(),
+            Fault::Owner
+        );
+        g.0.owner.owner = different;
+        let policy = flow::policy(&g.0);
+        assert_eq!(policy.summary()["reason"], "wrong_owner");
+        assert!(!policy.on());
+    }
+
+    #[test]
+    fn flow_settings_coexist_with_personal_switches() {
+        let g = ground("flow-settings");
+        lay(
+            &g.0.owner,
+            "links = \"forbidden\"\n[flow]\nauto_wake = true\n",
+        );
+        lay(g.person(), "[flow]\nauto_wake = false\n");
+        assert_eq!(flow::policy(&g.0).summary()["reason"], "personal_off");
+        assert_eq!(g.both(), [NO, (false, Holder::Owner(None))]);
+        g.set(Switch::Worktrees, true).unwrap();
+        assert!(g.text().contains("[flow]\nauto_wake = false"));
+        assert_eq!(flow::policy(&g.0).summary()["reason"], "personal_off");
+        assert!(g.now().unknown.is_empty());
+    }
 
     #[test]
     fn both_start_at_forbidden_and_a_look_writes_nothing() {

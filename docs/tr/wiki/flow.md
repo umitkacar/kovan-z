@@ -55,8 +55,8 @@ Her adım komutuyla birlikte [uzun sayfada](../flow.md).
 | --- | --- |
 | **Komutlar** | [`kovan flow`](../cli.md#flow) |
 | **Daha derine** | [Bir görevi istekten incelemeye izleyin](../flow.md) |
-| **Kodda** | [`src/mux/machines/flow.rs`](../../../src/mux/machines/flow.rs) · [`src/mux/machines/flow/claims.rs`](../../../src/mux/machines/flow/claims.rs) · [`src/mux/machines/flow/desk.rs`](../../../src/mux/machines/flow/desk.rs) |
-| **Kanıtlayan testler** | [`flow.sh`](../../../tests/flow.sh) · [`flow_claims.sh`](../../../tests/flow_claims.sh) · [`flow_race.py`](../../../tests/flow_race.py) |
+| **Kodda** | [`src/mux/machines/flow.rs`](../../../src/mux/machines/flow.rs) · [`src/mux/machines/flow/claims.rs`](../../../src/mux/machines/flow/claims.rs) · [`src/mux/machines/flow/desk.rs`](../../../src/mux/machines/flow/desk.rs) · [`src/mux/settings/flow.rs`](../../../src/mux/settings/flow.rs) |
+| **Kanıtlayan testler** | [`flow.sh`](../../../tests/flow.sh) · [`flow_claims.sh`](../../../tests/flow_claims.sh) · [`flow_race.py`](../../../tests/flow_race.py) · [`flow_wake.rs`](../../../tests/flow_wake.rs) |
 
 [KOVAN haritası](README.md)
 

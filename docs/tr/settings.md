@@ -21,6 +21,8 @@ KOVAN'ın size ait tek bir küçük dosyası vardır; orada [neler yapabileceği
 | --- | --- | --- |
 | `KOVAN_WORKTREES`, `KOVAN_LINKS`, `KOVAN_CLIPBOARD` | `forbidden` | Bu değişkenle çalışan her şey için yasaklar. Hiçbir zaman izin veremez: başka her söz de yasaklar ve `kovan settings` bunu söyler |
 
+`kovan settings` ayrıca [Flow](flow.md) için otomatik uyandırma ayarını ve nedenini gösterir. Yalnız bilgisayar sahibi `[flow]` altında `auto_wake` ayarını açabilir. Bu sürüm kimseyi otomatik uyandırmaz.
+
 ## Masa ve başka bilgisayarlar için
 
 | Değişken | Değerler | Neyi değiştirir? |
@@ -93,4 +95,4 @@ Komut, hangi programın çalıştığını doğrulayamadığı kenar çubuğuna 
 | `@kovan-look` | Bu paneli gösteren pencerenin renkleri, `#yazı,#zemin`; `--look` ile açılan görünüm yazar. KOVAN ile gelen tmux, renklerini soran programa bağlı bir terminal kendi rengini bilmiyorsa bunlarla yanıt verir | yok |
 | `@kovan-title` | Bir masanın pencere başlığı, masanın kendi sunucusunda | `kovan desk` |
 
-<!-- en: 29765f8735d6 -->
+<!-- en: 29c104819d5c -->

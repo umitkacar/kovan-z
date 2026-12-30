@@ -21,6 +21,8 @@ KOVAN has one small file of yours, for [what it may do](#what-kovan-may-do). For
 | --- | --- | --- |
 | `KOVAN_WORKTREES`, `KOVAN_LINKS`, `KOVAN_CLIPBOARD` | `forbidden` | Forbids it for whatever runs with this variable. It can never allow: any other word forbids as well, and `kovan settings` says so |
 
+`kovan settings` also shows the [Flow](flow.md) wake setting and its reason. Only the computer owner can enable `auto_wake` under `[flow]`. This build never wakes anyone automatically.
+
 ## For a desk and other machines
 
 | Variable | Values | What it changes |

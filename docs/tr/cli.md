@@ -582,19 +582,21 @@ Tek bir alındı yazar: `{"request","id","to","state"}`. Alıcı reddettiyse (`d
 kovan [-S SOCKET | -L SERVER] flow [--via FILE HOST] PROJECT ACTION
   enroll NAME SKILL %PANE        Register one current pane for one skill
   pause NAME | resume NAME       Control new assignments
-  submit ID ORIGIN SKILL TITLE   Submit once, route only to a ready worker
+  submit ID ORIGIN SKILL TITLE [--priority P0|P1|P2|P3]
+                                 Request a level. Only the computer owner assigns it.
   status | tick | show ID        Inspect, refresh scheduling, or open a thread
   mail NAME | read ID NAME SEQ   List unread events or acknowledge through SEQ
   quiet NAME FROM TO             Mute alerts between UTC hours (0 0 clears)
-  seen|accept|decline|started|heartbeat|cancel|stopped|verify ID ACTOR ATTEMPT
+  seen|accept|decline|started|heartbeat|cancel|stopped ID ACTOR ATTEMPT
+  verify ID ACTOR ATTEMPT [--subject WORD]  For the version that the result names
   ask|answer ID ACTOR ATTEMPT TEXT
-  result ID WORKER ATTEMPT ok|failed|partial SUMMARY EVIDENCE
+  result ID WORKER ATTEMPT ok|failed|partial SUMMARY EVIDENCE [--subject WORD]
   retry ID ORIGIN ATTEMPT NEW_ID  Reassign closed unsuccessful work once
   watch NAME SECONDS             Refresh queue and show new alerts
   serve NAME SECONDS             Opt in to fixed inventory checks only
   jump NAME                      Focus an enrolled local pane
   desk                           Compact read-only project view
-No agents are started and no prompt is typed. See docs/flow.md.
+No automatic wake in this build, even when enabled. See docs/flow.md.
 ```
 
 Değer verilmeden çalıştırılan `kovan flow` da bu yardımı yazar ve 0 ile biter. Her eylem, durum klasöründe özel bir kilit altında çalışır ve yalnızca okumuyorsa defteri tek adımda kaydeder. Adım adım anlatım [flow.md](flow.md) sayfasındadır.
@@ -603,7 +605,7 @@ Değer verilmeden çalıştırılan `kovan flow` da bu yardımı yazar ve 0 ile 
 | --- | --- | --- |
 | `enroll NAME SKILL %PANE` | `NAME` ≠ `system`. Panel canlı olmalı ve kenar çubuğu olmamalıdır. Bağlı pencereler yüzünden iki kez görünen panel reddedilir. Yeniden kaydetmek, çalışanın açık bir görevi yoksa bağlantıyı değiştirir. | Çalışan |
 | `pause NAME`, `resume NAME` | `resume` bağlı paneli yeniden denetler. | Çalışan |
-| `submit ID ORIGIN SKILL TITLE` | `ORIGIN` ≠ `system`. `TITLE` 1–120 yazdırılabilir karakter. Aynı isteği yinelemek saklanan işi döndürür. Farklısı `request ID conflict` ile biter. | İş |
+| `submit ID ORIGIN SKILL TITLE [--priority LEVEL]` | `LEVEL` (P0–P3) istenen önceliktir. `ORIGIN` ≠ `system`. `TITLE` 1–120 yazdırılabilir karakter. Aynı isteği yinelemek saklanan işi döndürür. Farklısı `request ID conflict` ile biter. | İş |
 | `status` | Yalnızca okur. | Rapor |
 | `tick` | Geciken işleri işaretler, sonra bekleyenleri dağıtır. | Rapor |
 | `show ID` | Yalnızca okur. | İş |
@@ -823,7 +825,7 @@ clipboard = "forbidden"
 
 Bu anahtarlar KOVAN'ı bağlar. Ajan ise sizin haklarınızla çalışır: dosyanızı kendisi yazabilir, bu komutu başka bir panelinize yazabilir ve `git worktree` komutunu kendisi çalıştırabilir. Root'un kilidi ilk ikisine karşı dayanır, üçüncüsüne karşı dayanmaz.
 
-`--json`; `version`, `path`, `owner_path`, `unknown` ve `switches` alanlarını yazar. Her anahtarda `name`, `state` (`use` ya da `forbidden`), `in_effect` (KOVAN'ın bunu şu anda yapıp yapamayacağı), `held_by` (`nobody`, `person`, `owner` ya da `variable`), `fault` ve `variable` bulunur. `fault` ya null'dır ya da dosyanın neden sayılmadığını söyler: `link`, `not_a_file`, `wrong_owner`, `others_can_write`, `too_large`, `not_toml`, `unknown_word`, `unknown_key`, `unreadable` ya da `no_home`.
+`--json`; `version`, `path`, `owner_path`, `flow_auto_wake`, `unknown` ve `switches` alanlarını yazar. Her anahtarda `name`, `state` (`use` ya da `forbidden`), `in_effect` (KOVAN'ın bunu şu anda yapıp yapamayacağı), `held_by` (`nobody`, `person`, `owner` ya da `variable`), `fault` ve `variable` bulunur. `fault` ya null'dır ya da dosyanın neden sayılmadığını söyler: `link`, `not_a_file`, `wrong_owner`, `others_can_write`, `too_large`, `not_toml`, `unknown_word`, `unknown_key`, `unreadable` ya da `no_home`.
 
 [Home](keyboard.md) ekranında **,** tuşu aynı anahtarları bir ekran olarak gösterir. `--screen` yalnızca o ekranı açar; kendisine ayrılmış bir terminali olan pencereler içindir. **q** ya da **Esc** onu kod 0 ile bitirir. Terminal yoksa kod 1 olur.
 
@@ -986,4 +988,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: 868280ff1686 -->
+<!-- en: 4410a8e321ee -->

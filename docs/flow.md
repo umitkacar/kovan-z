@@ -20,6 +20,37 @@ The desk redraws every two seconds. **Tab** moves between workers and tasks. Use
 
 A worker must be enabled, enrolled for the same project and capability, different from the origin, idle on the recorded pane, free of a task title and free of another active Flow assignment. KOVAN binds the tmux server lifetime, session, window, pane and pane process. A second observation checks the pane before assignment, acceptance and start. A disconnected or stale observation cannot qualify. The five-second age limit concerns the local scan. Agent reports have their own 30-second limit. Neither a pane title nor an idle report alone is sufficient. Only recognized empty Codex or Claude composers currently qualify. A shell, demo pane, ambiguous layout, visible queue, active draft or copy mode is ineligible. If the pane is replaced, cancel or resolve outstanding work and explicitly enroll again.
 
+## Why a task waits
+
+**This build never wakes anyone automatically, even with the switch on.** Flow still records offers, and you can take work by hand. Board and chat actions run separately and may still spend quota.
+
+```sh
+kovan -L kovan flow studio submit docs2 author review "Check the example" --priority P1
+kovan -L kovan flow studio show docs2
+```
+
+The task row in `desk` explains the queue. A project may have no other worker with that skill. A worker may be paused, busy or unavailable. An offer may still need acceptance. If a worker looks ready, the task awaits assignment until the scheduler confirms the pane. Opening the thread shows the same reason.
+
+The thread labels the separate automatic wake decision **Wake**. Compare the requested level with the one in force. Only P0 (urgent) and P1 (high) meet the wake requirement. P2 (normal) and P3 (low) can still receive ordinary offers. A missing decision or conflicting rules put pending tasks in `priority_review` in `status`.
+
+Any program running under your account can remove your personal `QUOTA-STOP`. Only the computer owner's marker is protected from a regular user of that account.
+
+Only the computer owner can enable the preview in `/etc/kovan/settings.toml` on the coordinator. A missing owner setting, wrong ownership or unreadable settings keep it off. Your `~/.config/kovan/settings.toml` can set `auto_wake = false` under `[flow]` to turn it off. A personal request to turn it on or assign priority has no effect. A `QUOTA-STOP` entry beside either settings file overrides both. Older versions may treat the owner section as an unknown setting and restrict other switches.
+
+```toml
+[flow]
+auto_wake = true
+revision = 7
+released = []
+
+[flow.tasks]
+# "<key>" = "P1"
+```
+
+For an individual decision, copy the full `wake.key` from `show` in place of `<key>` and uncomment the line. A retry gets a new key. To group tasks, add a `[[flow.rules]]` table with `priority = "P1"` and a `tasks` array of exact keys. A direct decision takes precedence. Otherwise exactly one rule must match.
+
+When scheduling sees the switch off, pending tasks stay held across restarts. This includes new submissions and tasks from older ledgers. Turning the switch on keeps the hold. The owner can list individual keys in `released` under `[flow]` to lift it for those tasks only. Each entry applies while listed. Priority and quota checks still apply. The read-only desk and `status` never change the ledger. Flow cannot observe a switch change that begins and ends between scheduling runs.
+
 ## Record actual progress
 
 These are separate actions by the participating operator or worker integration. Use each command when the event actually happens. A recorded offer does not start a model. A manual start event is an assertion by the caller.

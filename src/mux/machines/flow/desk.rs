@@ -59,6 +59,24 @@ fn recipient(job: &Value, lang: Lang) -> String {
     }
 }
 
+pub(super) fn wait_reason(job: &Value, lang: Lang) -> Option<&'static str> {
+    let message = match job["wait_reason"].as_str()? {
+        "no_worker" => Msg::FlowNoWorker,
+        "worker_paused" => Msg::FlowWorkerPaused,
+        "worker_busy" => Msg::FlowWorkerBusy,
+        "worker_unavailable" => Msg::FlowWorkerUnavailable,
+        "awaiting_assignment" => Msg::FlowAwaitAssignment,
+        "awaiting_acceptance" => Msg::FlowAwaitAcceptance,
+        "awaiting_start" => Msg::FlowAwaitStart,
+        "awaiting_update" => Msg::FlowAwaitUpdate,
+        "awaiting_answer" => Msg::FlowAwaitAnswer,
+        "awaiting_stop" => Msg::FlowAwaitStop,
+        "awaiting_review" => Msg::FlowAwaitReview,
+        _ => return None,
+    };
+    Some(message.text(lang))
+}
+
 fn thread(job: &Value, width: usize, lang: Lang) -> io::Result<Vec<String>> {
     let mut lines = Vec::new();
     let mut push = |text: String| {
@@ -92,6 +110,14 @@ fn thread(job: &Value, width: usize, lang: Lang) -> io::Result<Vec<String>> {
     ));
     if let Some(server) = job["pin"]["server"].as_u64() {
         push(fill(Msg::FlowServer.text(lang), &[&server.to_string()]));
+    }
+    if let Some(why) = wait_reason(job, lang) {
+        push(why.to_owned());
+    }
+    if job["wake"].is_object() {
+        push(super::policy::levels(&job["wake"], lang));
+        push(Msg::FlowNoWake.text(lang).to_owned());
+        push(Msg::FlowScope.text(lang).to_owned());
     }
     for (i, e) in rows(job, "events")?.iter().enumerate() {
         super::check(e["seq"] == i + 1, "thread sequence gap")?;
@@ -141,7 +167,11 @@ fn item(row: &Value, worker: bool, lang: Lang) -> (String, u8) {
         let id = field(row, "id");
         let owner = recipient(row, lang);
         let title = field(row, "title");
-        format!("{label:<11} {id}  {owner}  {title}")
+        if let Some(why) = wait_reason(row, lang) {
+            format!("{label:<11} {id}  {why}  {owner}  {title}")
+        } else {
+            format!("{label:<11} {id}  {owner}  {title}")
+        }
     };
     (label, color)
 }
@@ -257,6 +287,8 @@ pub(super) fn run(
                 .map(|w| w["unread"].as_u64().unwrap_or_default())
                 .fold(0, u64::saturating_add);
             heading.push_str(&fill(Msg::FlowUnread.text(lang), &[&unread.to_string()]));
+            heading.push_str(" · ");
+            heading.push_str(&super::policy::headline(&data["auto_wake"], lang));
             let left = match (width, column) {
                 (75.., _) => (width / 3).clamp(32, 45),
                 (_, 0) => width,
@@ -276,7 +308,17 @@ pub(super) fn run(
                             (Msg::FlowTasks, "")
                         };
                         let name = name.text(lang);
-                        let text = format!(" {name}  {}{suffix}", list.len());
+                        let mut text = format!(" {name}  {}{suffix}", list.len());
+                        if c == 1 {
+                            if let Some(group) = data["priority_review"].as_array() {
+                                text.push_str(" · ");
+                                text.push_str(
+                                    &Msg::FlowReviewCount
+                                        .text(lang)
+                                        .replace("{}", &group.len().to_string()),
+                                );
+                            }
+                        }
                         let color = if c == column { GOLD } else { MUTED };
                         cell(&mut frame, &text, w, color, true)?;
                         continue;
@@ -376,6 +418,44 @@ mod tests {
             assert!(empty_hint(1, 3, lang).contains("submit"));
             assert!(empty_hint(1, 7, lang).contains("inbox"));
         }
+    }
+
+    #[test]
+    fn flow_list_explains_the_queue_before_the_wake_setting() {
+        let mut db = super::super::Store::default();
+        db.jobs.push(super::super::Job::new(
+            "studio", "docs", "author", "review", "Guide", 1,
+        ));
+        let scan = super::super::Scan {
+            at: 1,
+            rows: vec![],
+        };
+        let report = db.report("studio", &scan, &super::super::policy::read());
+        let job = &report["jobs"][0];
+        for (lang, why) in [
+            (Lang::En, "No worker for this skill"),
+            (Lang::Tr, "Bu beceriye sahip çalışan yok"),
+        ] {
+            let label = item(job, false, lang).0;
+            assert!(label.contains(why), "{label}");
+            assert!(
+                !label.contains(super::super::policy::reason(&job["wake"], lang)),
+                "{label}"
+            );
+        }
+    }
+
+    #[test]
+    fn flow_thread_names_the_request_and_the_decision() {
+        let job = super::super::Job::new("studio", "docs", "author", "review", "Guide", 1);
+        let data = job.reply();
+        let en = thread(&data, 80, Lang::En).unwrap().join("\n");
+        let tr = thread(&data, 80, Lang::Tr).unwrap().join("\n");
+        assert!(en.contains("Requested – · In force –") && en.contains("No automatic wake"));
+        assert!(tr.contains("İstenen – · Geçerli –") && tr.contains("Otomatik uyandırma yok"));
+        assert!(data["wake"]["held_while_off"] == true);
+        assert!(tr.contains("Uyandırma:") && en.contains("Wake:"));
+        assert!(!item(&data, false, Lang::Tr).0.contains("Uyandırma:"));
     }
 
     #[test]

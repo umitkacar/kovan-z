@@ -20,6 +20,37 @@ Masa iki saniyede bir yenilenir. **Tab** çalışanlarla görevler arasında ge�
 
 Bir çalışan etkin olmalı, aynı projeye ve beceriye kaydedilmiş olmalı, işi veren kendisi olmamalı, kayıtlı panelinde boşta durmalı, panelinde görev başlığı ve süren başka bir Flow işi bulunmamalıdır. KOVAN; tmux sunucusunun ömrünü, oturumu, pencereyi, paneli ve panelin sürecini birbirine bağlar. Atamadan, kabulden ve başlamadan önce panele ikinci kez bakar. Kopmuş ya da eskimiş bir gözlem yeterli sayılmaz. Beş saniyelik yaş sınırı yerel tarama içindir; ajan bildirimlerinin 30 saniyelik kendi sınırı vardır. Ne panel başlığı ne de "boşta" bildirimi tek başına yeter. Şimdilik yalnızca tanınan boş Codex ya da Claude yazı alanları uygundur. Sıradan kabuk, örnek paneli, belirsiz görünüm, ekranda duran bir kuyruk, yazılmakta olan bir taslak ya da kopyalama kipi uygun değildir. Panel değişirse açık işten vazgeçin ya da onu sonuçlandırın ve paneli açıkça yeniden kaydedin.
 
+## Görev neden bekliyor?
+
+**Bu sürümde ayar açıkken bile Flow kimseyi otomatik uyandırmaz.** İş teklifleri kaydedilir ve işi elle alabilirsiniz. Pano ve sohbet ayrı çalışır ve kota harcayabilir.
+
+```sh
+kovan -L kovan flow studio submit docs2 author review "Örneği denetle" --priority P1
+kovan -L kovan flow studio show docs2
+```
+
+`desk` içinde görev satırı, işin neden beklediğini gösterir. Projede bu beceriye sahip başka çalışan olmayabilir. Çalışan duraklatılmış, meşgul veya erişilemez olabilir. Teklif henüz kabul edilmemiş olabilir. Bir çalışan hazır görünüyorsa planlayıcı paneli doğrulayana kadar görev atama bekler. Görevi açtığınızda da aynı nedeni görürsünüz.
+
+Görev ayrıntılarında **Uyandırma** başlığı altında otomatik uyandırma kararını ayrıca görürsünüz. İstenen önceliği geçerli öncelikle karşılaştırın. Yalnız P0 (acil) ve P1 (yüksek) uyandırma koşulunu karşılar. P2 (normal) ve P3 (düşük) işler için de teklif yapılabilir. Karar yoksa veya kurallar çakışırsa bekleyen görev `status` çıktısındaki `priority_review` listesine girer.
+
+Hesabınızla çalışan her program kişisel `QUOTA-STOP` dosyanızı kaldırabilir. Bilgisayar sahibinin koyduğu dosyayı normal kullanıcı kaldıramaz.
+
+Önizlemeyi yalnızca düzenleyicinin çalıştığı bilgisayarın sahibi `/etc/kovan/settings.toml` dosyasında açabilir. Sahip ayar yapmamışsa, dosya başka birine aitse veya ayarlar okunamıyorsa kapalı kalır. Kendi `~/.config/kovan/settings.toml` dosyanızda `[flow]` altına `auto_wake = false` yazarak kapatabilirsiniz. Kişisel dosyadaki açma isteği ve öncelik ataması etkisizdir. İki ayar dosyasından birinin yanında `QUOTA-STOP` varsa ikisine de üstün gelir. Eski sürümler bilgisayar sahibinin eklediği bölümü tanımayabilir ve diğer ayarları kısıtlayabilir.
+
+```toml
+[flow]
+auto_wake = true
+revision = 7
+released = []
+
+[flow.tasks]
+# "<key>" = "P1"
+```
+
+Tek bir görev için `show` çıktısındaki `wake.key` değerinin tamamını `<key>` yerine yazıp satırın başındaki `#` işaretini kaldırın. Yeniden denemede anahtar değişir. Bir grup görev için `[[flow.rules]]` tablosuna `priority = "P1"` ve tam anahtarlardan oluşan bir `tasks` dizisi ekleyin. Göreve özel karar varsa o geçerlidir. Yoksa tam bir kural eşleşmelidir.
+
+Planlayıcı ayarı kapalı gördüğünde bekleyen görevler yeniden başlatmadan sonra da bekler. Yeni görevler ve eski kayıtlardan gelenler de buna dahildir. Ayarı açmak beklemeyi kaldırmaz. Bilgisayar sahibi `[flow]` altındaki `released` listesine görev anahtarlarını tek tek ekleyebilir. İzin, anahtar listede kaldığı sürece o görev için geçerlidir. Öncelik ve kota koşulları yine aranır. `desk` ve `status` kayıtları değiştirmez. Planlayıcının iki çalışması arasında kapanıp tekrar açılan ayarı Flow göremez.
+
 ## Gerçek ilerlemeyi kaydedin
 
 Bunlar, katılan kişinin ya da çalışana bağlı programın ayrı ayrı yaptığı adımlardır. Her komutu, anlattığı şey gerçekten olduğunda kullanın. Kaydedilmiş bir teklif model başlatmaz. Elle yazılan "başladı" kaydı, yazanın sözüdür.
@@ -107,4 +138,4 @@ Kullanıcıya özel klasörde, ayrı duran devir defterinin yanında `flow-v1.js
 
 [Gerçek terminal senaryosu](../../tests/flow.sh) · [Yinelenen teslim ölçümü](../../tests/flow_race.py) · [Kaynak](../../src/mux/machines/flow.rs)
 
-<!-- en: 6294bc110877 -->
+<!-- en: 5fd1c7b631f8 -->

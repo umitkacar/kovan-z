@@ -88,7 +88,7 @@
     {"id": "flow", "en": "Flow", "tr": "Flow (iş akışı)", "group": "work",
      "short": {"en": "A queue of tasks for many agents: given, seen, accepted, started, asked, handed in.", "tr": "Çok ajan için görev kuyruğu: verildi, görüldü, kabul edildi, başladı, soruldu, teslim edildi."},
      "commands": ["flow"], "settings": [], "options": [],
-     "sources": ["src/mux/machines/flow.rs", "src/mux/machines/flow/claims.rs", "src/mux/machines/flow/desk.rs"], "tests": ["flow.sh", "flow_claims.sh", "flow_race.py"],
+     "sources": ["src/mux/machines/flow.rs", "src/mux/machines/flow/claims.rs", "src/mux/machines/flow/desk.rs", "src/mux/settings/flow.rs"], "tests": ["flow.sh", "flow_claims.sh", "flow_race.py", "flow_wake.rs"],
      "pages": ["flow.md"], "near": [["gives work to", "agent-state"], ["runs on", "machines"], ["leads to", "review"]]},
     {"id": "checkpoint", "en": "Checkpoint and recovery", "tr": "Kayıt noktası ve kurtarma", "group": "ground",
      "short": {"en": "The layout, saved by itself, and brought back after a server is lost. Shells only.", "tr": "Kendiliğinden kaydedilen düzen; sunucu kaybolunca geri gelir. Yalnızca kabuklar."},

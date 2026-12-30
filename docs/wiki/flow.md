@@ -55,8 +55,8 @@ Every step with its command is in the [long page](../flow.md).
 | --- | --- |
 | **Commands** | [`kovan flow`](../cli.md#flow) |
 | **Go deeper** | [Follow a task from request to review](../flow.md) |
-| **In the code** | [`src/mux/machines/flow.rs`](../../src/mux/machines/flow.rs) · [`src/mux/machines/flow/claims.rs`](../../src/mux/machines/flow/claims.rs) · [`src/mux/machines/flow/desk.rs`](../../src/mux/machines/flow/desk.rs) |
-| **Proved by** | [`flow.sh`](../../tests/flow.sh) · [`flow_claims.sh`](../../tests/flow_claims.sh) · [`flow_race.py`](../../tests/flow_race.py) |
+| **In the code** | [`src/mux/machines/flow.rs`](../../src/mux/machines/flow.rs) · [`src/mux/machines/flow/claims.rs`](../../src/mux/machines/flow/claims.rs) · [`src/mux/machines/flow/desk.rs`](../../src/mux/machines/flow/desk.rs) · [`src/mux/settings/flow.rs`](../../src/mux/settings/flow.rs) |
+| **Proved by** | [`flow.sh`](../../tests/flow.sh) · [`flow_claims.sh`](../../tests/flow_claims.sh) · [`flow_race.py`](../../tests/flow_race.py) · [`flow_wake.rs`](../../tests/flow_wake.rs) |
 
 [Map of KOVAN](README.md)
 

@@ -601,19 +601,21 @@ Example: `kovan transfer machines.toml east/123.1700000000.0.0.0.456 west/789.17
 kovan [-S SOCKET | -L SERVER] flow [--via FILE HOST] PROJECT ACTION
   enroll NAME SKILL %PANE        Register one current pane for one skill
   pause NAME | resume NAME       Control new assignments
-  submit ID ORIGIN SKILL TITLE   Submit once, route only to a ready worker
+  submit ID ORIGIN SKILL TITLE [--priority P0|P1|P2|P3]
+                                 Request a level. Only the computer owner assigns it.
   status | tick | show ID        Inspect, refresh scheduling, or open a thread
   mail NAME | read ID NAME SEQ   List unread events or acknowledge through SEQ
   quiet NAME FROM TO             Mute alerts between UTC hours (0 0 clears)
-  seen|accept|decline|started|heartbeat|cancel|stopped|verify ID ACTOR ATTEMPT
+  seen|accept|decline|started|heartbeat|cancel|stopped ID ACTOR ATTEMPT
+  verify ID ACTOR ATTEMPT [--subject WORD]  For the version that the result names
   ask|answer ID ACTOR ATTEMPT TEXT
-  result ID WORKER ATTEMPT ok|failed|partial SUMMARY EVIDENCE
+  result ID WORKER ATTEMPT ok|failed|partial SUMMARY EVIDENCE [--subject WORD]
   retry ID ORIGIN ATTEMPT NEW_ID  Reassign closed unsuccessful work once
   watch NAME SECONDS             Refresh queue and show new alerts
   serve NAME SECONDS             Opt in to fixed inventory checks only
   jump NAME                      Focus an enrolled local pane
   desk                           Compact read-only project view
-No agents are started and no prompt is typed. See docs/flow.md.
+No automatic wake in this build, even when enabled. See docs/flow.md.
 ```
 
 `kovan flow` with no arguments also prints this help and exits 0. Every action runs under an exclusive lock on the state directory and, unless it only reads, saves the ledger atomically. The walkthrough is in [flow.md](flow.md). <!-- src/mux/machines/flow.rs:19-34, 467-643, 788-869 -->
@@ -622,7 +624,7 @@ No agents are started and no prompt is typed. See docs/flow.md.
 | --- | --- | --- |
 | `enroll NAME SKILL %PANE` | `NAME` ≠ `system`. The pane must be live and not a sidebar. A pane that appears twice through linked windows is refused. Re-enrolling replaces the binding unless the worker holds an open task. | Worker |
 | `pause NAME`, `resume NAME` | `resume` rechecks the bound pane. | Worker |
-| `submit ID ORIGIN SKILL TITLE` | `ORIGIN` ≠ `system`. `TITLE` 1–120 printable characters. Replaying an identical submission returns the stored job. A different one fails with `request ID conflict`. | Job |
+| `submit ID ORIGIN SKILL TITLE [--priority LEVEL]` | `LEVEL` (P0–P3) requests priority. `ORIGIN` ≠ `system`. `TITLE` 1–120 printable characters. Replaying an identical submission returns the stored job. A different one fails with `request ID conflict`. | Job |
 | `status` | Read only. | Report |
 | `tick` | Marks overdue jobs, then dispatches waiting jobs. | Report |
 | `show ID` | Read only. | Job |
@@ -842,7 +844,7 @@ clipboard = "forbidden"
 
 These switches bind KOVAN. An agent runs with your rights: it can write your file itself, type this command into another pane of yours, and type `git worktree`. The lock of root holds against the first two and not against the third.
 
-`--json` prints `version`, `path`, `owner_path`, `unknown` and `switches`. Each switch has `name`, `state` (`use` or `forbidden`), `in_effect` (whether KOVAN may do it now), `held_by` (`nobody`, `person`, `owner` or `variable`), `fault` and `variable`. `fault` is null, or why a file does not count: `link`, `not_a_file`, `wrong_owner`, `others_can_write`, `too_large`, `not_toml`, `unknown_word`, `unknown_key`, `unreadable` or `no_home`.
+`--json` prints `version`, `path`, `owner_path`, `flow_auto_wake`, `unknown` and `switches`. Each switch has `name`, `state` (`use` or `forbidden`), `in_effect` (whether KOVAN may do it now), `held_by` (`nobody`, `person`, `owner` or `variable`), `fault` and `variable`. `fault` is null, or why a file does not count: `link`, `not_a_file`, `wrong_owner`, `others_can_write`, `too_large`, `not_toml`, `unknown_word`, `unknown_key`, `unreadable` or `no_home`.
 
 **,** in [Home](keyboard.md#settings) shows the same switches as a screen. `--screen` opens that screen alone, for a window that has a terminal for it. **q** or **Esc** ends it with exit 0. Without a terminal it is exit 1.
 
