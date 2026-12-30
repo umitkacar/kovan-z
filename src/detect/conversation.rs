@@ -17,7 +17,8 @@ const LIMIT: u64 = 64 * 1024;
 #[serde(rename_all = "camelCase")]
 struct Told {
     pid: u32,
-    /// As the system numbers it: on Linux the clock ticks of `/proc/PID/stat`, as text.
+    /// On Linux the clock ticks of `/proc/PID/stat`, on macOS the hour as `ps -o lstart=` has it in UTC,
+    /// whatever the zone of the computer or of the shell is. Both as text.
     proc_start: String,
     session_id: String,
     cwd: PathBuf,
@@ -114,8 +115,43 @@ fn says(home: &Path, pid: u32, started: u64) -> Option<Told> {
     file.take(LIMIT).read_to_end(&mut data).ok()?;
     let told: Told = serde_json::from_slice(&data).ok()?;
     // A number is given out again. The start says whether this file is about the process that runs now.
-    let same = told.pid == pid && told.proc_start.parse() == Ok(started);
+    let same = told.pid == pid && began(&told.proc_start, started);
     (same && is_id(&told.session_id)).then_some(told)
+}
+
+/// Whether the text means this start, which `launcher` has in clock ticks on Linux and in microseconds of the calendar on macOS.
+fn began(text: &str, started: u64) -> bool {
+    if cfg!(target_os = "macos") {
+        // To the second.
+        hour(started / 1_000_000).is_some_and(|hour| hour == text.trim())
+    } else {
+        text.parse() == Ok(started)
+    }
+}
+
+/// `Thu Jan  1 00:00:00 1970`, in UTC.
+fn hour(seconds: u64) -> Option<String> {
+    let seconds = libc::time_t::try_from(seconds).ok()?;
+    // SAFETY: all zeros is a value of this record of numbers, and its pointer to a name may be null.
+    let mut parts: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: both point to values that live across the call.
+    if unsafe { libc::gmtime_r(&raw const seconds, &raw mut parts) }.is_null() {
+        return None;
+    }
+    let of = |names: &str, at: libc::c_int| {
+        let at = usize::try_from(at).ok()? * 3;
+        names.get(at..at + 3).map(str::to_owned)
+    };
+    Some(format!(
+        "{} {} {:>2} {:02}:{:02}:{:02} {}",
+        of("SunMonTueWedThuFriSat", parts.tm_wday)?,
+        of("JanFebMarAprMayJunJulAugSepOctNovDec", parts.tm_mon)?,
+        parts.tm_mday,
+        parts.tm_hour,
+        parts.tm_min,
+        parts.tm_sec,
+        parts.tm_year + 1900
+    ))
 }
 
 /// The folder below `projects` that belongs to a working folder.
@@ -145,6 +181,14 @@ mod tests {
         fs::write(home.join(format!("projects/-w-a-b/{ID}.jsonl")), "{}\n").unwrap();
         home
     }
+    /// A start as this system has it, and as Claude Code writes it here.
+    fn start(n: u64) -> (u64, String) {
+        if cfg!(target_os = "macos") {
+            (n * 1_000_000, format!("\"{}\"", hour(n).unwrap()))
+        } else {
+            (n, format!("\"{n}\""))
+        }
+    }
     fn said(pid: &str, start: &str, id: &str, cwd: &str) -> String {
         format!(
             r#"{{"pid":{pid},"procStart":{start},"sessionId":"{id}","cwd":"{cwd}","status":"idle","later":[1]}}"#
@@ -154,39 +198,41 @@ mod tests {
     #[test]
     fn the_conversation_of_this_very_process_in_this_folder() {
         let folder = Path::new("/w/a_b");
-        let right = said("77", "\"4200\"", ID, "/w/a_b");
+        let (start, text) = start(4200);
+        let right = said("77", &text, ID, "/w/a_b");
         let home = home_with("right", &right);
-        assert_eq!(told(&home, 77, 4200, folder).as_deref(), Some(ID));
+        assert_eq!(told(&home, 77, start, folder).as_deref(), Some(ID));
         // Another process, one that had the number before, and another folder.
-        assert_eq!(told(&home, 78, 4200, folder), None);
-        assert_eq!(told(&home, 77, 4201, folder), None);
-        assert_eq!(told(&home, 77, 4200, Path::new("/w/a-b")), None);
+        assert_eq!(told(&home, 78, start, folder), None);
+        assert_eq!(told(&home, 77, start + 1_000_000, folder), None);
+        assert_eq!(told(&home, 77, start, Path::new("/w/a-b")), None);
         // Nobody has said a word in it.
         fs::remove_file(home.join(format!("projects/-w-a-b/{ID}.jsonl"))).unwrap();
-        assert_eq!(told(&home, 77, 4200, folder), None);
+        assert_eq!(told(&home, 77, start, folder), None);
         fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]
     fn whatever_does_not_fit_is_no_answer() {
         let folder = Path::new("/w/a_b");
-        for (name, text) in [
+        let (start, text) = start(4200);
+        for (name, told_) in [
             ("empty", String::new()),
             ("half", "{\"pid\":77,".into()),
-            ("pid", said("78", "\"4200\"", ID, "/w/a_b")),
+            ("pid", said("78", &text, ID, "/w/a_b")),
             ("number", said("77", "4200", ID, "/w/a_b")),
             (
                 "date",
                 said("77", "\"Wed Dec 30 17:00:00 2026\"", ID, "/w/a_b"),
             ),
-            ("id", said("77", "\"4200\"", "../../x", "/w/a_b")),
+            ("id", said("77", &text, "../../x", "/w/a_b")),
             (
                 "long",
-                said("77", "\"4200\"", ID, "/w/a_b") + &" ".repeat(70_000),
+                said("77", &text, ID, "/w/a_b") + &" ".repeat(70_000),
             ),
         ] {
-            let home = home_with(name, &text);
-            assert_eq!(told(&home, 77, 4200, folder), None, "{name}");
+            let home = home_with(name, &told_);
+            assert_eq!(told(&home, 77, start, folder), None, "{name}");
             fs::remove_dir_all(&home).unwrap();
         }
     }
@@ -194,22 +240,18 @@ mod tests {
     #[test]
     fn only_the_living_ones_count_and_each_once() {
         const OTHER: &str = "1b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
-        let home = home_with("open", &said("77", "\"4200\"", ID, "/w/a_b"));
-        for (pid, start, id) in [
-            ("78", "5000", ID),
-            ("79", "6000", OTHER),
-            ("80", "7000", OTHER),
-        ] {
-            let text = said(pid, &format!("\"{start}\""), id, "/elsewhere");
+        let home = home_with("open", &said("77", &start(4200).1, ID, "/w/a_b"));
+        for (pid, at, id) in [("78", 5000, ID), ("79", 6000, OTHER), ("80", 7000, OTHER)] {
+            let text = said(pid, &start(at).1, id, "/elsewhere");
             fs::write(home.join(format!("sessions/{pid}.json")), text).unwrap();
         }
         fs::write(home.join("sessions/notes.json"), "{}").unwrap();
         // 79 has ended, and its number belongs to another program now; 80 is there.
         let began = |pid| match pid {
-            77 => Some(4200),
-            78 => Some(5000),
-            79 => Some(6001),
-            80 => Some(7000),
+            77 => Some(start(4200).0),
+            78 => Some(start(5000).0),
+            79 => Some(start(6001).0),
+            80 => Some(start(7000).0),
             _ => None,
         };
         let open = open_in(&home, began);
@@ -220,6 +262,61 @@ mod tests {
         // This very process lives, and nobody has the number 0.
         assert!(launcher::began(std::process::id()).is_some());
         assert_eq!(launcher::began(0), None);
+    }
+
+    #[test]
+    fn a_zone_does_not_change_the_hour_of_a_start() {
+        // What a true Claude Code wrote on a Mac about a start in this second, in Istanbul, in New York and in UTC alike.
+        assert_eq!(
+            hour(1_798_660_768).as_deref(),
+            Some("Wed Dec 30 19:59:28 2026")
+        );
+        // The zone belongs to a whole process, so this row looks at itself again in a process of another zone.
+        const AGAIN: &str = "KOVAN_TEST_ZONE_AGAIN";
+        if std::env::var_os(AGAIN).is_some() {
+            return;
+        }
+        let name = "detect::conversation::tests::a_zone_does_not_change_the_hour_of_a_start";
+        for zone in ["<+03>-3", "<-05>5"] {
+            let seen = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name])
+                .env("TZ", zone)
+                .env(AGAIN, "1")
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&seen.stdout);
+            assert!(
+                seen.status.success() && said.contains("1 passed"),
+                "{zone}: {said}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_hour_of_a_start_is_written_as_ps_writes_it() {
+        // Days of one digit and of two, in summer and in winter.
+        for seconds in [
+            1_796_083_205_u64,
+            1_798_653_600,
+            1_782_864_000,
+            1_783_641_599,
+        ] {
+            let form = "+%a %b %e %H:%M:%S %Y";
+            let at = if cfg!(target_os = "macos") {
+                vec!["-r".to_owned(), seconds.to_string()]
+            } else {
+                vec!["-d".to_owned(), format!("@{seconds}")]
+            };
+            let said = std::process::Command::new("date")
+                .env("LC_ALL", "C")
+                .arg("-u")
+                .args(at)
+                .arg(form)
+                .output()
+                .unwrap();
+            let said = String::from_utf8(said.stdout).unwrap();
+            assert_eq!(hour(seconds).as_deref(), Some(said.trim_end()));
+        }
     }
 
     #[test]

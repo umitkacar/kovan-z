@@ -271,7 +271,7 @@ Beside the name of a Claude Code stands how much of its context is used. Claude 
 | `62%` | So much of the way to the next shortening is gone. Gold from 75 %, red from 90 %; below that it is shown only where the column is wide enough |
 | `365k` | So many tokens are used, and KOVAN does not know of how many |
 
-KOVAN does not guess the limit from the name of the model, since your settings can move it. It takes the place at which this very conversation was shortened by itself the last time, so a new conversation has the number of tokens alone. When you change that setting, the part is right again behind the next shortening. KOVAN reads two numbers out of the record that Claude Code keeps on this computer, and no word of the conversation. Linux only for now. There is no such sign for Codex and other agents yet.
+KOVAN does not guess the limit from the name of the model, since your settings can move it. It takes the place at which this very conversation was shortened by itself the last time, so a new conversation has the number of tokens alone. When you change that setting, the part is right again behind the next shortening. KOVAN reads two numbers out of the record that Claude Code keeps on this computer, and no word of the conversation. There is no such sign for Codex and other agents yet.
 
 ### Lifecycle signals
 

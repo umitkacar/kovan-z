@@ -174,7 +174,7 @@ Agents that sat here. None was started. To get one back, type its line in its pa
       codex resume         check the folder, then choose from the list
 ```
 
-Numaralı satır doğrudan o konuşmayı açar. KOVAN numarayı, o panelde hangi konuşmanın açık olduğunu Claude Code kendisi söylüyorsa yazar. Aynı konuşma iki panelde açıksa ya da başka bir yerde yeniden açılmışsa, penceresini iki oturum birden gösteriyorsa, içinde henüz bir şey konuşulmamışsa ya da bilgilerden biri uymuyorsa numara yazılmaz. Konuşmayı açmadan aynı düzeni iki kez geri getirirseniz iki kopya da aynı numarayı söyler; konuşmayı yalnızca birinde açın. Numarasız komut programın kendi listesini açar; Codex komutu da öyledir, çünkü tek bir ajanın bile aynı klasörde birkaç konuşması olabilir. Mac’te şimdilik yalnızca liste vardır. KOVAN her paneli ayrı kontrol eder. Klasör değiştiyse veya komut istemi algılanamadıysa kaydı saklar ve komut önermez. Bu durumda JSON yanıtında `"whole":false` ve `"line":null` görünür. Ajan mevcut ayarlarınız ve izinlerinizle devam eder ve kotanızdan harcayabilir.
+Numaralı satır doğrudan o konuşmayı açar. KOVAN numarayı, o panelde hangi konuşmanın açık olduğunu Claude Code kendisi söylüyorsa yazar. Aynı konuşma iki panelde açıksa ya da başka bir yerde yeniden açılmışsa, penceresini iki oturum birden gösteriyorsa, içinde henüz bir şey konuşulmamışsa ya da bilgilerden biri uymuyorsa numara yazılmaz. Konuşmayı açmadan aynı düzeni iki kez geri getirirseniz iki kopya da aynı numarayı söyler; konuşmayı yalnızca birinde açın. Numarasız komut programın kendi listesini açar; Codex komutu da öyledir, çünkü tek bir ajanın bile aynı klasörde birkaç konuşması olabilir. KOVAN her paneli ayrı kontrol eder. Klasör değiştiyse veya komut istemi algılanamadıysa kaydı saklar ve komut önermez. Bu durumda JSON yanıtında `"whole":false` ve `"line":null` görünür. Ajan mevcut ayarlarınız ve izinlerinizle devam eder ve kotanızdan harcayabilir.
 
 Bu bilgiler kaydın yanındaki küçük dosyadan gelir. Dosya yoksa ya da başka bir kayda aitse kurtarma eskisi gibi çalışır ve kimseyi saymaz. Eski bir KOVAN bu dosyayı yok sayar ve bir kaydı silerken geride bırakır; bu sürümün `kovan checkpoints --clean` komutu onu bulur.
 
@@ -182,4 +182,4 @@ Kayıt biçimi, KOVAN'la gelen tmux 3.8a düzenine göredir. En çok 64 pencere,
 
 Tek bir devir için `kovan restore ID %PANEL` kullanın. Ayrı ortamda yapılan kabul denemeleri için [çalışma alanı testine](../../tests/workspace.sh) ve [başlatma testine](../../tests/launch.sh) bakın.
 
-<!-- en: c180239544d0 -->
+<!-- en: 21ea6fe2a00c -->

@@ -270,7 +270,7 @@ Claude Code’un adının yanında, bağlamının ne kadarının kullanıldığ�
 | `%62` | Bir sonraki kısaltmaya giden yolun bu kadarı geçildi. %75’ten itibaren altın rengi, %90’dan itibaren kırmızıdır; bunların altında yalnızca sütun yeterince genişse görünür |
 | `365k` | Bu kadar token kullanıldı; KOVAN toplamın ne olduğunu bilmiyor |
 
-KOVAN sınırı modelin adından tahmin etmez, çünkü ayarlarınız onu değiştirebilir. Bu konuşmanın en son kendiliğinden kısaltıldığı yeri esas alır; bu yüzden yeni bir konuşmada yalnızca token sayısı görünür. Ayarı değiştirirseniz oran, bir sonraki kısaltmadan sonra yeniden doğru olur. KOVAN, Claude Code’un bu bilgisayarda tuttuğu kayıttan iki sayı okur, konuşmanın tek bir sözünü okumaz. Şimdilik yalnızca Linux’ta çalışır. Codex ve öteki ajanlar için henüz böyle bir işaret yoktur.
+KOVAN sınırı modelin adından tahmin etmez, çünkü ayarlarınız onu değiştirebilir. Bu konuşmanın en son kendiliğinden kısaltıldığı yeri esas alır; bu yüzden yeni bir konuşmada yalnızca token sayısı görünür. Ayarı değiştirirseniz oran, bir sonraki kısaltmadan sonra yeniden doğru olur. KOVAN, Claude Code’un bu bilgisayarda tuttuğu kayıttan iki sayı okur, konuşmanın tek bir sözünü okumaz. Codex ve öteki ajanlar için henüz böyle bir işaret yoktur.
 
 ### Yaşam döngüsü işaretleri
 
@@ -310,4 +310,4 @@ make check
 
 Testler ayrıca Python 3, jq, Bash, Git, Clippy ve rustfmt ister. `make check`; biçim denetimini, uyarıları hata sayan Clippy'yi, Rust testlerini ve ayrılmış tmux senaryolarını çalıştırır. İsteğe bağlı `tests/compare.py`, örnek ekranlarda yeni başlatılan komutların süresini ölçer ve ayrıca Herdr CLI ister. Bu, canlı gecikme ya da doğruluk ölçümü değildir.
 
-<!-- en: d7d3af463e7b -->
+<!-- en: a923272199dd -->
