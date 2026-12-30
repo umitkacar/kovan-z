@@ -46,6 +46,146 @@ fn flow(root: &Path, args: &[&str]) -> Value {
     serde_json::from_slice(&result.stdout).unwrap()
 }
 
+// Exercise the coordinator's actual wire reply, including its request echo.
+fn remote(root: &Path, action: &[&str]) -> Value {
+    use std::io::Write;
+    let request = [&["garden"][..], action].concat();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_kovan"))
+        .env_clear()
+        .env("HOME", root)
+        .env("PATH", "/usr/bin:/bin")
+        .env("KOVAN_TEST_HOME", root)
+        .env("KOVAN_TEST_ETC", root.join("etc"))
+        .env("KOVAN_STATE_HOME", root.join("state"))
+        .arg("-S")
+        .arg(root.join("unused"))
+        .arg("machine-flow")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(&serde_json::to_vec(&request).unwrap())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    assert!(
+        out.stdout.len() <= 4 * 1024 * 1024,
+        "wire reply: {} bytes",
+        out.stdout.len()
+    );
+    let mut answer: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["request"], serde_json::json!(request));
+    assert!(answer.get("refused").is_none(), "{answer}");
+    answer["reply"].take()
+}
+
+#[test]
+fn remote_status_bounds_every_page_and_keeps_all_waits() {
+    let home = room("remote-status");
+    let h = &home.0;
+    flow(h, &["submit", "t0001", "alice", "review", "Guide"]);
+    let path = h.join("state/flow-v1.json");
+    let mut db: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let first = db["jobs"][0].clone();
+    let expected: Vec<_> = (1..=5000).map(|n| format!("t{n:04}")).collect();
+    db["jobs"] = Value::Array(
+        expected
+            .iter()
+            .map(|id| {
+                let mut job = first.clone();
+                job["id"] = id.clone().into();
+                job
+            })
+            .collect(),
+    );
+    let original = serde_json::to_vec(&db).unwrap();
+    fs::write(&path, &original).unwrap();
+    let file = h.join("machines.toml");
+    fs::write(
+        &file,
+        format!(
+            "[[machine]]\nname=\"local\"\nsocket=\"{}\"\n",
+            h.join("unused").display()
+        ),
+    )
+    .unwrap();
+    let via = |op: &str, lang: &str| {
+        Command::new(env!("CARGO_BIN_EXE_kovan"))
+            .env_clear()
+            .env("HOME", h)
+            .env("PATH", "/usr/bin:/bin")
+            .env("KOVAN_TEST_HOME", h)
+            .env("KOVAN_TEST_ETC", h.join("etc"))
+            .env("KOVAN_STATE_HOME", h.join("state"))
+            .env("KOVAN_LANGUAGE", lang)
+            .args(["flow", "--via"])
+            .arg(&file)
+            .args(["local", "garden", op])
+            .output()
+            .unwrap()
+    };
+    let status = via("status", "en");
+    if !status.status.success() {
+        eprintln!("via status: {}", String::from_utf8_lossy(&status.stderr));
+    }
+    let mut reply = remote(h, &["status"]);
+    assert!(
+        status.status.success(),
+        "{}",
+        String::from_utf8_lossy(&status.stderr)
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&status.stdout).unwrap()["more"],
+        true
+    );
+    assert_eq!(reply["more"], true);
+    let mut ids = Vec::new();
+    let mut waits = Vec::new();
+    let mut review = Vec::new();
+    let mut page = 1;
+    loop {
+        for job in reply["jobs"].as_array().unwrap() {
+            assert_eq!(job["wait_reason"], "no_worker");
+            assert_eq!(job["wake"]["delivery_enabled"], false);
+            ids.push(job["id"].as_str().unwrap().to_owned());
+        }
+        for wait in reply["waiting"].as_array().unwrap() {
+            waits.push(wait["id"].as_str().unwrap().to_owned());
+        }
+        for id in reply["priority_review"].as_array().unwrap() {
+            review.push(id.as_str().unwrap().to_owned());
+        }
+        if reply["more"] == false {
+            break;
+        }
+        page += 1;
+        assert!(page <= 50);
+        assert_eq!(reply["next_page"], page);
+        reply = remote(h, &["status", "--page", &page.to_string()]);
+    }
+    assert_eq!(ids, expected);
+    assert_eq!(waits, expected);
+    assert_eq!(review, expected);
+    assert_eq!(remote(h, &["show", "t5000"])["title"], "Guide");
+    for lang in ["en", "tr"] {
+        let desk = via("desk", lang);
+        assert!(
+            desk.status.success(),
+            "{}",
+            String::from_utf8_lossy(&desk.stderr)
+        );
+        assert!(String::from_utf8(desk.stdout)
+            .unwrap()
+            .contains("status --page 2"));
+    }
+    assert_eq!(fs::read(path).unwrap(), original);
+}
+
 fn settings(root: &Path, file: &str, text: &str) {
     let path = root.join(file).join("settings.toml");
     fs::write(&path, text).unwrap();

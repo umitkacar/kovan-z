@@ -604,6 +604,7 @@ kovan [-S SOCKET | -L SERVER] flow [--via FILE HOST] PROJECT ACTION
   submit ID ORIGIN SKILL TITLE [--priority P0|P1|P2|P3]
                                  Request a level. Only the computer owner assigns it.
   status | tick | show ID        Inspect, refresh scheduling, or open a thread
+  status --page N                Read page N (from 1) of a large report
   mail NAME | read ID NAME SEQ   List unread events or acknowledge through SEQ
   quiet NAME FROM TO             Mute alerts between UTC hours (0 0 clears)
   seen|accept|decline|started|heartbeat|cancel|stopped ID ACTOR ATTEMPT
@@ -625,7 +626,7 @@ No automatic wake in this build, even when enabled. See docs/flow.md.
 | `enroll NAME SKILL %PANE` | `NAME` ≠ `system`. The pane must be live and not a sidebar. A pane that appears twice through linked windows is refused. Re-enrolling replaces the binding unless the worker holds an open task. | Worker |
 | `pause NAME`, `resume NAME` | `resume` rechecks the bound pane. | Worker |
 | `submit ID ORIGIN SKILL TITLE [--priority LEVEL]` | `LEVEL` (P0–P3) requests priority. `ORIGIN` ≠ `system`. `TITLE` 1–120 printable characters. Replaying an identical submission returns the stored job. A different one fails with `request ID conflict`. | Job |
-| `status` | Read only. | Report |
+| `status [--page N]` | Read only. Use the returned `next_page` for the next part of a [large report](flow.md). | Report |
 | `tick` | Marks overdue jobs, then dispatches waiting jobs. | Report |
 | `show ID` | Read only. | Job |
 | `mail NAME` | Read only. | Mail |

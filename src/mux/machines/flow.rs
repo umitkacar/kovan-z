@@ -25,6 +25,7 @@ const HELP: &str = "kovan [-S SOCKET | -L SERVER] flow [--via FILE HOST] PROJECT
   submit ID ORIGIN SKILL TITLE [--priority P0|P1|P2|P3]
                                  Request a level. Only the computer owner assigns it.
   status | tick | show ID        Inspect, refresh scheduling, or open a thread
+  status --page N                Read page N (from 1) of a large report
   mail NAME | read ID NAME SEQ   List unread events or acknowledge through SEQ
   quiet NAME FROM TO             Mute alerts between UTC hours (0 0 clears)
   seen|accept|decline|started|heartbeat|cancel|stopped ID ACTOR ATTEMPT
@@ -995,6 +996,14 @@ fn evaluate(mux: &Mux, project: &str, args: &[&str], db: &mut Store) -> io::Resu
             db.dispatch(project, &db.scan(mux, project), mux, &policy)?;
             db.jobs.last().map(|job| job.reply_with(&policy)).into()
         }
+        ["status", "--page", number] => {
+            let page = number
+                .parse::<usize>()
+                .map_err(|_| io::Error::other(HELP))?;
+            let mut data = db.report(project, &db.scan(mux, project), &policy::read());
+            report_page(&mut data, page)?;
+            return Ok(data);
+        }
         [op @ ("status" | "tick")] => {
             let scan = db.scan(mux, project);
             let policy = policy::read();
@@ -1207,15 +1216,27 @@ fn display(data: &Value) -> io::Result<()> {
 fn render(out: &mut impl Write, data: &Value) -> io::Result<()> {
     use crate::i18n::{Lang, Msg};
     let lang = Lang::from_env();
+    if let Some(next) = data["next_page"].as_u64() {
+        let notice = if lang == Lang::Tr {
+            "İlk sayfa gösteriliyor. Devamı için"
+        } else {
+            "Showing the first page. More results with"
+        };
+        writeln!(out, "{notice} status --page {next}")?;
+    }
     writeln!(out, "{}", policy::headline(&data["auto_wake"], lang))?;
     writeln!(out, "{}", Msg::FlowScope.text(lang))?;
     if let Some(group) = data["priority_review"].as_array() {
         writeln!(
             out,
             "{}",
-            Msg::FlowReviewCount
-                .text(lang)
-                .replace("{}", &group.len().to_string())
+            Msg::FlowReviewCount.text(lang).replace(
+                "{}",
+                &data["totals"]["priority_review"]
+                    .as_u64()
+                    .unwrap_or(group.len() as u64)
+                    .to_string()
+            )
         )?;
     }
     let s = |v: &Value| super::clean(v.as_str().unwrap_or(""));
@@ -1316,6 +1337,84 @@ fn refusal_text(code: Option<&str>) -> &'static str {
         _ => "coordinator refused request",
     }
 }
+// Slice each list in its own order. In particular, the oldest waits need
+// not be the first jobs submitted. A continuation never runs tick again.
+fn report_page(data: &mut Value, page: usize) -> io::Result<()> {
+    const ROWS: usize = 1000;
+    let start = page
+        .checked_sub(1)
+        .and_then(|p| p.checked_mul(ROWS))
+        .ok_or_else(|| io::Error::other("invalid status page"))?;
+    let mut totals = json!({});
+    let mut longest = 0;
+    for key in ["workers", "jobs", "waiting", "priority_review"] {
+        let rows = data[key]
+            .as_array_mut()
+            .ok_or_else(|| io::Error::other("invalid report"))?;
+        totals[key] = json!(rows.len());
+        longest = longest.max(rows.len());
+        rows.truncate(start.saturating_add(ROWS));
+        rows.drain(..start.min(rows.len()));
+    }
+    check(start == 0 || start < longest, "status page out of range")?;
+    let more = longest.saturating_sub(start) > ROWS;
+    data["totals"] = totals;
+    data["page"] = json!(page);
+    data["more"] = json!(more);
+    data["next_page"] = json!(more.then_some(page + 1));
+    Ok(())
+}
+
+// Do not emit a partial JSON record. Limit the whole envelope including
+// the request echo, even for a coordinator with an older client.
+#[derive(Default)]
+struct Frame(Vec<u8>);
+
+impl Write for Frame {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() > super::LIMIT as usize - self.0.len() {
+            return Err(io::ErrorKind::FileTooLarge.into());
+        }
+        self.0.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn wire_reply(args: &[String], result: io::Result<Value>) -> io::Result<Vec<u8>> {
+    let mut value = json!({"version":1,"request":args});
+    match result {
+        Ok(row) => value["reply"] = row,
+        Err(e) => value["refused"] = json!(refusal_code(&e)),
+    }
+    let mut frame = Frame::default();
+    loop {
+        match serde_json::to_writer(&mut frame, &value) {
+            Ok(()) => return Ok(frame.0),
+            Err(e) if e.io_error_kind() == Some(io::ErrorKind::FileTooLarge) => (),
+            Err(e) => return Err(e.into()),
+        }
+        if matches!(args.get(1).map(String::as_str), Some("status" | "tick"))
+            && args.len() == 2
+            && value["reply"].get("page").is_none()
+        {
+            report_page(&mut value["reply"], 1)?;
+            frame.0.clear();
+        } else {
+            // A mutation may already be committed. Never describe it as refused.
+            return Ok(serde_json::to_vec(
+                &json!({"version":1,"request":args,"oversized":true}),
+            )?);
+        }
+    }
+}
+
+fn oversized_reply() -> io::Error {
+    io::Error::other("Flow reply exceeds 4 MiB; inspect the coordinator locally before retrying")
+}
+
 pub(super) fn receive(mux: &Mux) -> io::Result<()> {
     let args: Vec<String> = serde_json::from_reader(io::stdin().lock().take(16384))?;
     let words: Vec<_> = args.iter().map(String::as_str).collect();
@@ -1333,13 +1432,7 @@ pub(super) fn receive(mux: &Mux) -> io::Result<()> {
         "claim and release are local only",
     )?;
     let result = execute(mux, project, cmd);
-    let mut value = match result {
-        Ok(row) => json!({"version":1,"reply":row}),
-        Err(e) => json!({"version":1,"refused":refusal_code(&e)}),
-    };
-    value["request"] = json!(args);
-    serde_json::to_writer(io::stdout().lock(), &value)?;
-    Ok(())
+    io::stdout().lock().write_all(&wire_reply(&args, result)?)
 }
 pub(super) fn run(mux: &Mux, args: &[&str]) -> io::Result<()> {
     if args.is_empty() || args == ["--help"] {
@@ -1370,10 +1463,19 @@ pub(super) fn run(mux: &Mux, args: &[&str]) -> io::Result<()> {
             || io::Error::other("delivery unconfirmed; inspect the same task ID before retrying");
         let receipt = host
             .request("machine-flow", None, Some(input.clone()))
-            .map_err(|_| unknown())?;
+            .map_err(|e| {
+                if e.kind() == io::ErrorKind::FileTooLarge {
+                    oversized_reply()
+                } else {
+                    unknown()
+                }
+            })?;
         let mut v: Value = serde_json::from_slice(&receipt).map_err(|_| unknown())?;
         if v["version"] != 1 || serde_json::to_vec(&v["request"])? != input {
             return Err(unknown());
+        }
+        if v["oversized"] == true {
+            return Err(oversized_reply());
         }
         if let Some(code) = v.get("refused") {
             return Err(io::Error::other(refusal_text(code.as_str())));
@@ -1427,6 +1529,47 @@ pub(super) fn run(mux: &Mux, args: &[&str]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wire_limit_counts_request_echo_and_never_truncates() {
+        let args = ["garden".to_owned(), "show".to_owned(), "one".to_owned()];
+        let overhead = wire_reply(&args, Ok(json!({"body":""}))).unwrap().len();
+        let size = super::super::LIMIT as usize - overhead;
+        let exact = wire_reply(&args, Ok(json!({"body":"a".repeat(size)}))).unwrap();
+        assert_eq!(exact.len(), size + overhead);
+        let row: Value = serde_json::from_slice(&exact).unwrap();
+        assert_eq!(row["reply"]["body"].as_str().unwrap().len(), size);
+        let large = wire_reply(&args, Ok(json!({"body":"a".repeat(size + 1)}))).unwrap();
+        let error: Value = serde_json::from_slice(&large).unwrap();
+        assert_eq!(error, json!({"version":1,"request":args,"oversized":true}));
+        assert!(oversized_reply().to_string().contains("4 MiB"));
+    }
+
+    #[test]
+    fn remote_report_pages_keep_distinct_orders_and_lengths() {
+        let report = json!({
+            "jobs": (0..2001).collect::<Vec<_>>(),
+            "waiting": (0..1002).rev().collect::<Vec<_>>(),
+            "workers": (0..1001).collect::<Vec<_>>(),
+            "priority_review": ["one"],
+        });
+        let mut page = report.clone();
+        report_page(&mut page, 2).unwrap();
+        assert_eq!(page["jobs"][0], 1000);
+        assert_eq!(page["waiting"], json!([1, 0]));
+        assert_eq!(page["workers"], json!([1000]));
+        assert_eq!(page["priority_review"], json!([]));
+        assert_eq!(page["totals"]["priority_review"], 1);
+        assert_eq!(page["next_page"], 3);
+        let mut last = report.clone();
+        report_page(&mut last, 3).unwrap();
+        assert_eq!(last["jobs"], json!([2000]));
+        assert_eq!(last["more"], false);
+        assert!(last["next_page"].is_null());
+        for invalid in [0, 4, usize::MAX] {
+            assert!(report_page(&mut report.clone(), invalid).is_err());
+        }
+    }
     #[test]
     fn wrong_arity_task_actions_print_usage_before_lookup() {
         let mux = Mux {

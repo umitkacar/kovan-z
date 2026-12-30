@@ -585,6 +585,7 @@ kovan [-S SOCKET | -L SERVER] flow [--via FILE HOST] PROJECT ACTION
   submit ID ORIGIN SKILL TITLE [--priority P0|P1|P2|P3]
                                  Request a level. Only the computer owner assigns it.
   status | tick | show ID        Inspect, refresh scheduling, or open a thread
+  status --page N                Read page N (from 1) of a large report
   mail NAME | read ID NAME SEQ   List unread events or acknowledge through SEQ
   quiet NAME FROM TO             Mute alerts between UTC hours (0 0 clears)
   seen|accept|decline|started|heartbeat|cancel|stopped ID ACTOR ATTEMPT
@@ -606,7 +607,7 @@ Değer verilmeden çalıştırılan `kovan flow` da bu yardımı yazar ve 0 ile 
 | `enroll NAME SKILL %PANE` | `NAME` ≠ `system`. Panel canlı olmalı ve kenar çubuğu olmamalıdır. Bağlı pencereler yüzünden iki kez görünen panel reddedilir. Yeniden kaydetmek, çalışanın açık bir görevi yoksa bağlantıyı değiştirir. | Çalışan |
 | `pause NAME`, `resume NAME` | `resume` bağlı paneli yeniden denetler. | Çalışan |
 | `submit ID ORIGIN SKILL TITLE [--priority LEVEL]` | `LEVEL` (P0–P3) istenen önceliktir. `ORIGIN` ≠ `system`. `TITLE` 1–120 yazdırılabilir karakter. Aynı isteği yinelemek saklanan işi döndürür. Farklısı `request ID conflict` ile biter. | İş |
-| `status` | Yalnızca okur. | Rapor |
+| `status [--page N]` | Yalnızca okur. [Uzun raporun](flow.md) sonraki bölümü için yanıttaki `next_page` değerini kullanın. | Rapor |
 | `tick` | Geciken işleri işaretler, sonra bekleyenleri dağıtır. | Rapor |
 | `show ID` | Yalnızca okur. | İş |
 | `mail NAME` | Yalnızca okur. | Posta |
@@ -988,4 +989,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: 4410a8e321ee -->
+<!-- en: 86e531f8952d -->

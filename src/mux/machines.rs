@@ -3605,7 +3605,10 @@ fn exchange_with_timeout(
             .map_err(|_| io::Error::other("request writer stopped"))??;
     }
     if bytes.len() as u64 > LIMIT {
-        return Err(io::Error::other("oversized machine response"));
+        return Err(io::Error::new(
+            io::ErrorKind::FileTooLarge,
+            "oversized machine response",
+        ));
     }
     Ok(bytes)
 }

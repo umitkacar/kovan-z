@@ -134,10 +134,14 @@ kovan flow --via machines.toml east studio show docs2
 
 İstek, var olan makine kanalından, boyutu sınırlı JSON olarak standart girdiyle gider. Çağıran taraf yanıtı kabul etmeden önce sürümü, geri okunan değerleri ve görevin kimliğini denetler. Uca ulaşılamıyorsa ya da yanıt uymuyorsa sonuç doğrulanmamıştır; yeniden denemeden önce asıl uca bakın. Her adımda aynı düzenleyiciyi kullanın. Bu yoldan `desk` tek bir özet yazar. Etkileşimli masayı, `jump` komutunu ve izleyicileri düzenleyicinin kendi bilgisayarında çalıştırın.
 
+**Uzun kuyruklar.** Uzaktaki rapor 4 MiB sınırını aşarsa `status` ve `tick` ilk sayfayı döndürür. Uzak masa, raporun devamı varsa bunu belirtir. İkinci sayfa için `kovan flow --via machines.toml east studio status --page 2` komutunu çalıştırın. `more` değeri `true` olduğu sürece `next_page` ile ilerleyin. Her sayfa yeniden okunur. Tek bir görev için `show ID` kullanın. Sayfaları okurken kuyruk değişirse düzenleyici bilgisayarda yerel `status` komutuyla raporun tamamını tek seferde alın. Sayfa almak için `tick` komutunu tekrarlamayın.
+
+Tek bir yanıt sınıra sığmıyorsa düzenleyici bilgisayarda yerel olarak kontrol edin. Durumu değiştiren bir işlemi tekrarlamadan önce sonucunu orada doğrulayın.
+
 ## Saklama ve sınırlar
 
 Kullanıcıya özel klasörde, ayrı duran devir defterinin yanında `flow-v1.json` bulunur. Yazanlar durum kilidini en çok bir saniye bekler. Dışarıya bakan gözlemler kilidin dışında yapılır. Flow yazmadan önce anlık görüntüyü yeniden denetler ve başka biri değiştirdiyse yeniden dener. Yazma, diske işlenmiş geçici bir dosyayla ve tek adımda değiştirmeyle yapılır. Kopyalama, birden çok düzenleyici arasında çakışma çözme, kendiliğinden silme ya da çıkıştan sonra çalışan bir süreç yoktur. Bu klasörü yerel bir diskte tutun. Görev metni, sorular ve kanıt bilgisi düz yazıdır ve kabuk geçmişinde de görünebilir; gizli bilgi ve konuşma dökümü yazmayın. Projeler, kayıtları ve yönlendirmeyi bu hesabın içinde ayırır. Farklı güven sınırları için farklı hesaplar kullanın.
 
 [Gerçek terminal senaryosu](../../tests/flow.sh) · [Yinelenen teslim ölçümü](../../tests/flow_race.py) · [Kaynak](../../src/mux/machines/flow.rs)
 
-<!-- en: 32ba1d747a9c -->
+<!-- en: c08e6ead03d3 -->

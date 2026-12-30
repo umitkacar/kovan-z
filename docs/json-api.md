@@ -456,6 +456,8 @@ All Flow actions print JSON except `desk`. Field values are validated text. <!--
 
 **Report** (`status`, `tick`):
 
+A full report omits pagination fields. Explicit `status --page N` (starting at 1) and oversized remote reports include `page`, `more`, `next_page` (null at the end) and `totals` with the full counts of `workers`, `jobs`, `waiting` and `priority_review`. Each array is sliced independently in its original order, up to 1,000 entries per page. Match by ID, never by array position. A shorter array may be empty before the last page. An individual response that still exceeds the wire limit returns `oversized: true` alongside `version` and `request`, with no partial reply or refusal.
+
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `project` | string | Project. |
