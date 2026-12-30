@@ -152,8 +152,10 @@ impl Place {
 
 /// By /proc, so it can only say something on Linux; whoever asks it stands there alone too.
 #[cfg(target_os = "linux")]
+/// Z has ended and waits to be collected; X is being collected in this very moment, and is seen between the two.
 fn lives(pid: i32) -> bool {
-    fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| !stat.contains(") Z "))
+    fs::read_to_string(format!("/proc/{pid}/stat"))
+        .is_ok_and(|stat| !stat.contains(") Z ") && !stat.contains(") X "))
 }
 
 #[test]
