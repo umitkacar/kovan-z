@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Back to the very conversation behind a restart.** When KOVAN brings a layout back, it names for each Claude Code the conversation that was open in that pane: `claude --resume NUMBER`, for you to type. For each Codex it names the last conversation that was written in there: `codex resume NUMBER`. Where that is not certain, or where Codex runs with its service in the background, the line opens the program's list as before. KOVAN still starts no agent and types nothing. See [Get an agent back](docs/workspace-recovery.md#get-an-agent-back).
+- **A window's view of a terminal no longer ends by itself on a very busy computer.** tmux sometimes had no time left to say whether panes are synchronized, and KOVAN took the empty word for a yes. It asks again now.
 - With the experimental `--fresh-input` fewer right keys are refused while an agent works and the computer is busy. A key that was typed before a question is refused as before.
 - **How full the memory of a Claude Code is** stands beside its name in the sidebar: `82%` of the way to the next shortening, gold from 75 % and red from 90 %. KOVAN takes the limit from the conversation's own past and guesses none, so a new conversation shows the number of tokens alone. `snapshot` has it as `memory`. Not yet for Codex. See [How full the memory is](docs/terminal-guide.md#how-full-the-memory-is).
 - **The one command says in plain words when it cannot fetch the source:** nothing was installed, and where the newest `install.sh` lies.

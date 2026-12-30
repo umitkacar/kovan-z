@@ -1514,11 +1514,12 @@ fn granted(mux: &Mux, pin: &Pin, socket: &str, operator: bool) -> io::Result<Opt
     Ok(Some(session))
 }
 
+/// The first line is the window's value of `synchronize-panes`. A tmux that had no time left says nothing there, and that is neither `on`
+/// nor `off`.
 fn picture_complete(reply: &str) -> bool {
-    reply
-        .split('\n')
-        .nth(1)
-        .is_some_and(super::whole::line_is_whole)
+    let mut lines = reply.split('\n');
+    lines.next().is_some_and(|sync| !sync.is_empty())
+        && lines.next().is_some_and(super::whole::line_is_whole)
 }
 
 pub(super) struct OwnWindow<'a> {
@@ -1745,7 +1746,7 @@ impl OwnWindow<'_> {
         // A pane override can mask the window option in a pane format.
         // Inspect the inherited window value and the effective pane value.
         let dest = self.pin.dest();
-        self.mux.query(&[
+        let ask = [
             "-N",
             "show-options",
             "-Awv",
@@ -1758,7 +1759,16 @@ impl OwnWindow<'_> {
             "-t",
             &dest,
             "#{P:#{?@kovan-sidebar,,x}} #{?synchronize-panes,1,0} paste=#{bracket_paste_flag} #{version}",
-        ])
+        ];
+        for _ in 0..super::whole::TRIES {
+            let state = self.mux.query(&ask)?;
+            // An empty first line: tmux had no time for the option. The mark behind the format says nothing about that one.
+            if !state.starts_with('\n') {
+                return Ok(state);
+            }
+            thread::sleep(super::whole::PAUSE);
+        }
+        Err(super::whole::unanswered())
     }
 
     fn synchronized() -> io::Error {
@@ -3762,7 +3772,7 @@ mod tests {
 
     #[test]
     fn missing_metadata_is_an_incomplete_picture() {
-        for cut in ["", "off", "off\n"] {
+        for cut in ["", "off", "off\n", "\n3 1 1~whole~\n row"] {
             assert!(!picture_complete(cut), "{cut:?}");
         }
     }

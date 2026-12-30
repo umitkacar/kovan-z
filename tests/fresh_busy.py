@@ -258,6 +258,49 @@ def slow(name):
         view.end()
 
 
+def halting(name, stop, pause, question=False):
+    """tmux gets 4 ms, stands still for `stop` seconds, and so on, while the program draws every `pause` seconds and somebody types. A look and
+    a key need a moment each. So with one key at a time KOVAN is slower than the hand, and a picture can come between the two again and again."""
+    view = View(name, sys.executable, "-I", str(root / "program.py"), str(root / name.replace(" ", "-")), str(pause), "whole")
+    server = int(subprocess.run([*view.tmux, "display-message", "-p", "#{pid}"], env=env, capture_output=True, text=True, check=True).stdout)
+    over = threading.Event()
+
+    def halts():
+        while not over.is_set():
+            os.kill(server, signal.SIGSTOP)
+            time.sleep(stop)
+            os.kill(server, signal.SIGCONT)
+            time.sleep(0.004)
+
+    text = ", ".join([LINE] * 3).encode()
+    helper = threading.Thread(target=halts, daemon=True)
+    helper.start()
+    try:
+        for n, letter in enumerate(text):
+            if question and n == len(text) // 2:
+                (view.place / "ask").touch()
+            view.send(bytes([letter]))
+            time.sleep(0.03)
+        time.sleep(3)
+    finally:
+        over.set()
+        helper.join()
+        os.kill(server, signal.SIGCONT)
+    try:
+        time.sleep(0.5)
+        got = view.heard()
+        if b"synchronize-panes" in view.seen:
+            failures.append(f"{name}: the view has ended, and nobody has synchronized a pane")
+        elif question:
+            # What was typed behind the question was not typed for it. What has arrived is the beginning of the line, in its order.
+            if not view.refused() or not text.startswith(got) or len(got) == len(text):
+                failures.append(f"{name}: {len(got)} of {len(text)} letters, {view.refused()} refusals, {got[-30:]!r}")
+        elif got != text or view.refused():
+            failures.append(f"{name}: {len(got)} of {len(text)} letters, {view.refused()} refusals")
+    finally:
+        view.end()
+
+
 ASK = r'''
 question() { printf '\033[2J\033[H Bash command\n\n   %s\n\n Do you want to proceed?\n \342\235\257 1. Yes\n   2. No\n\n Esc to cancel' "$1"; }
 [ "$1" = first ] && question 'cat notes.txt'
@@ -496,6 +539,7 @@ for one in shells:
     shell(*one)
 waiting()
 slow("slow tmux")
+halting("halting tmux and a question", 0.1, 0.18, question=True)
 flood()
 another_size()
 if failures:
