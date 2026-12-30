@@ -725,7 +725,7 @@ Linux'ta kurulu arşivi tam yoluyla ekleyin. İlk kayıt kapalıdır.
 `forget` yalnızca kapalı bir kaydı listeden çıkarır. Dosyalar ve kayıtlar kalır.
 [Liste yönetimi ve güncelleme](modules.md) sayfasında onay ve çıkış kodları açıklanır.
 
-Modül, KOVAN'a sizin eklediğiniz ve geri çıkarabildiğiniz ayrı bir programdır. Bu komut modüllerinizi listeler ve açık olan her birine kim olduğunu sorar. `count` ile bunlardan birine kaç mesajın beklediğini sorar, `questions` ile birkaç kişiye sorulan sorular hakkında üç sayı ister. KOVAN yalnızca sayıları alır; mesajı, göndereni ve uzunluğu almaz. Hiçbir şeyi değiştirmez. Şimdilik yalnızca Linux'ta çalışır.
+Modül, KOVAN'a sizin eklediğiniz ve geri çıkarabildiğiniz ayrı bir programdır. Bu komut modüllerinizi listeler ve açık olan her birine kim olduğunu sorar. `count` ile bunlardan birine kaç mesajın beklediğini sorar, `questions` ile birkaç ada sorulan sorular hakkında üç sayı ister. KOVAN yalnızca sayıları alır; mesajı, göndereni ve uzunluğu almaz. Hiçbir şeyi değiştirmez. Şimdilik yalnızca Linux'ta çalışır.
 
 Listeniz `~/.config/kovan/modules-v1.json` dosyasıdır. KOVAN başka bir yere bakmaz ve başka bir şey başlatmaz:
 
