@@ -87,3 +87,49 @@ fn a_count_is_asked_with_whole_words() {
         assert!(refused.stdout.is_empty(), "{unfinished:?}: {refused:?}");
     }
 }
+
+#[test]
+fn questions_are_asked_for_all_names_together() {
+    let root = std::env::temp_dir().join(format!("kv-mq-{}", std::process::id()));
+    DirBuilder::new().mode(0o700).create(&root).unwrap();
+    let home = common::Root(root);
+    // Nobody has added one: that is an error, and no zero.
+    for pane in [None, Some("%42")] {
+        let words = ["modules", "questions", "mesh-sundial", "--json"];
+        let none = kovan(&home, pane, &words);
+        assert_eq!(none.status.code(), Some(1), "{none:?}");
+        assert!(none.stdout.is_empty(), "{none:?}");
+        let why = String::from_utf8_lossy(&none.stderr).into_owned();
+        assert!(why.contains("mesh-sundial does not stand in it"), "{why}");
+    }
+    for wrong in [
+        &["chat"][..],
+        &["mesh-Sundial"],
+        &["--as", "codex"],
+        &["mesh-sundial", "--as", "codex"],
+        &["mesh-sundial", "more"],
+    ] {
+        let words = [&["modules", "questions"], wrong, &["--json"]].concat();
+        let refused = kovan(&home, None, &words);
+        assert_eq!(refused.status.code(), Some(2), "{words:?}: {refused:?}");
+        assert!(refused.stdout.is_empty(), "{words:?}: {refused:?}");
+        let why = String::from_utf8_lossy(&refused.stderr).into_owned();
+        assert!(why.contains("of all names together"), "{words:?}: {why}");
+    }
+    for unfinished in [
+        &["modules", "questions", "mesh-sundial"][..],
+        &["modules", "questions", "--json"],
+        &[
+            "-L",
+            "nobody",
+            "modules",
+            "questions",
+            "mesh-sundial",
+            "--json",
+        ],
+    ] {
+        let refused = kovan(&home, None, unfinished);
+        assert!(!refused.status.success(), "{unfinished:?}: {refused:?}");
+        assert!(refused.stdout.is_empty(), "{unfinished:?}: {refused:?}");
+    }
+}

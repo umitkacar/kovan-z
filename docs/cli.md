@@ -735,6 +735,7 @@ kovan modules off NAME
 kovan modules forget NAME
 kovan modules --json
 kovan modules count NAME [--as LABEL] --json
+kovan modules questions NAME --json
 ```
 
 On Linux, register an installed archive with its absolute path. A new entry starts off.
@@ -743,7 +744,7 @@ On Linux, register an installed archive with its absolute path. A new entry star
 `forget` drops a disabled entry only. Files and records stay in place.
 See [registration and upgrades](modules.md#manage-the-list) for prompts and exit codes.
 
-A module is a program by itself that you have added to KOVAN and can take off again. This command lists yours and asks each one that is switched on who it is. With `count` it asks one of them how many messages wait. KOVAN receives the number alone: no message, no sender and no length. It changes nothing. Linux only for now.
+A module is a program by itself that you have added to KOVAN and can take off again. This command lists yours and asks each one that is switched on who it is. With `count` it asks one of them how many messages wait, and with `questions` for three numbers about questions put to several names. KOVAN receives the numbers alone: no message, no sender and no length. It changes nothing. Linux only for now.
 
 Your list is `~/.config/kovan/modules-v1.json`. KOVAN looks in no other place and starts nothing else:
 
@@ -757,11 +758,15 @@ Your list is `~/.config/kovan/modules-v1.json`. KOVAN looks in no other place an
 
 Exit 0 with a JSON array, `[]` when you have added none. When the list itself cannot be read or trusted, the command says why and exits 1; it never calls that "none". For a module that is not started, standard error names the folder or the file. [Fields](json-api.md#modules---json)
 
-**`count`** works with a module whose row says `"counts": ["unread"]`. The module counts in its own records.
+**`count`** works with a module whose row has `unread` in `counts`. The module counts in its own records.
 
 - With `--as LABEL` the number is for one name, for example `--as codex`; without it, for all names together. A label begins with a letter or a digit; then letters, digits, `-` and `_` follow, 48 at most, none with an accent.
 - A label is a name that anybody can write. A name that nobody uses gives 0 like one whose messages are all read. Any program of your account can ask for the number, and other accounts on this computer can see the label for that moment, so take no person's full name.
 - `"unread": null` means that the number is **not known**, and `why` says why. That is another thing than 0.
+
+**`questions`** works with a module whose row has `questions` in `counts`. Such a module keeps questions that somebody has put to several names at once. The answer has three numbers, for all names together: `waiting` (the wait is still open), `unhandled` (the wait has ended and the one who asked has not marked the result) and `newer` (single answers that came after the end and are not marked yet). Do not add them up: one question can stand under `unhandled` while its late answers stand under `newer`. `null` means **not known**, and `why` says why. Exit codes are those of `count`. There is no `--as` here; with it the command exits 2. [Fields](json-api.md#modules-questions)
+
+This has nothing to do with [`kovan question`](#question), which shows what an agent asks on its screen.
 
 Exit 0 with one JSON object, also when the number is not known; 1 when the module does not stand in your list or the list cannot be trusted; 2 when the module's name or the label cannot be one. [Fields](json-api.md#modules-count)
 

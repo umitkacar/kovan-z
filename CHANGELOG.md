@@ -1,5 +1,9 @@
 # KOVAN changelog
 
+## Unreleased
+
+- [`kovan modules questions NAME --json`](docs/cli.md#modules) asks a module that offers it for three numbers about questions put to several names: how many still wait, how many have ended and are not marked, and how many answers came after the end. KOVAN receives the three numbers alone, and what is not known is `null`, never 0. Linux only for now.
+
 ## 0.9.0-alpha.22 · distribution candidate
 
 - **Back to the very conversation behind a restart.** When KOVAN brings a layout back, it names for each Claude Code the conversation that was open in that pane: `claude --resume NUMBER`, for you to type. For each Codex it names the last conversation that was written in there: `codex resume NUMBER`. Where that is not certain, or where Codex runs with its service in the background, the line opens the program's list as before. KOVAN still starts no agent and types nothing. See [Get an agent back](docs/workspace-recovery.md#get-an-agent-back).

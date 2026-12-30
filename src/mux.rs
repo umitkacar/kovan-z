@@ -117,6 +117,7 @@ const HELP: &str = "Kovan • a local agent sidebar for tmux
   kovan modules on|off|forget NAME     Enable, disable or forget a listed program
   kovan modules count NAME [--as LABEL] --json
                                        How many messages wait, when the module can say it
+  kovan modules questions NAME --json  How many questions wait, have ended or have newer replies
   kovan settings [--json|--screen]     What KOVAN may do, and who decides it
   kovan language [en|tr|system]        Show or save your language
   kovan settings worktrees|links use|forbidden  Allow it or forbid it for yourself
@@ -192,6 +193,7 @@ const HELP_TR: &str = "Kovan • tmux için yerel ajan kenar çubuğu
   kovan modules on|off|forget NAME     Listedeki programı aç, kapat veya listeden çıkar
   kovan modules count NAME [--as LABEL] --json
                                        Kaç mesaj beklediği; modül bunu söyleyebiliyorsa
+  kovan modules questions NAME --json  Kaç soru yanıt bekliyor, kaçı sona erdi, kaç yeni yanıt var
   kovan settings [--json|--screen]     KOVAN'ın neler yapabileceği ve buna kimin karar verdiği
   kovan language [en|tr|system]        Dili göster veya seçiminizi kaydet
   kovan settings worktrees|links use|forbidden  Kendiniz için izin verin ya da yasaklayın
@@ -2584,6 +2586,12 @@ pub fn run() -> io::Result<()> {
             if mux.socket.is_empty() && matches!(rest, [] | ["--as", _]) =>
         {
             let status = crate::modules::count(name, rest.get(1).copied())?;
+            if status != 0 {
+                std::process::exit(i32::from(status));
+            }
+        }
+        ["modules", "questions", name, rest @ .., "--json"] if mux.socket.is_empty() => {
+            let status = crate::modules::questions(name, rest)?;
             if status != 0 {
                 std::process::exit(i32::from(status));
             }

@@ -498,7 +498,7 @@ An array, one object for each module in your list, by name. Linux only.
 | `leaves` | array of strings or null | Outside its own folder: whose settings hold an entry of it now, such as `claude` or `codex`. `[]` when it says there is none. Null when KOVAN has not asked it or got no whole answer, so an entry may still stand. KOVAN takes none out: the module's own guide says how |
 | `place` | string or null | What `why` is about, for `missing`: the folder that is open to others, the link, or the program |
 | `capabilities` | array of strings | What it offers, only when it is ready |
-| `counts` | array of strings | What [`kovan modules count`](#modules-count) can ask it for: `unread`, or nothing. Only when it is ready. Nothing is counted for this list |
+| `counts` | array of strings | The numbers that it offers: `unread` for [`kovan modules count`](#modules-count), `questions` for [`kovan modules questions`](#modules-questions). Look for the one that you need: a list that is not empty may hold the other alone. Empty when it offers none or is not ready. Nothing is counted for this list |
 | `pane_input`, `view` | bool | Always false: no module of this contract writes into a pane or brings a page of its own |
 | `reaches` | string or null | `this-computer` when it is ready |
 | `age_ms` | integer or null | How long ago the answer was whole. Null when there was none |
@@ -540,6 +540,24 @@ One object, for one module in your list. Linux only.
 | `not-understood` | Its answer was something else than one line with that one number |
 
 KOVAN first asks the module who it is, as `modules --json` does, and then starts it a second time as `CAPABILITY count [--as LABEL] --json`, in the same surroundings. Each start has two seconds. When the module needs others, they are asked in between, so an answer can take up to six seconds. The module writes `{"unread": 2}` with one LF, and no other field. It offers this with `"counts": ["unread"]` in its `hello`; a word there that this KOVAN does not know is passed over.
+
+## `modules questions`
+
+One object, for one module in your list and for all names in it together. Linux only.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schema` | string | `kovan.modules.questions/1` |
+| `module` | string | Its name in your list |
+| `state`, `why` | string, string or null | As in [`modules count`](#modules-count), with `no-questions` in the place of `no-count` |
+| `elapsed_ms` | integer or null | How long this whole call took, from its beginning until the numbers were here. The `age_ms` of `modules --json` is something else |
+| `waiting` | integer or null | Questions whose wait is still open, 0 to 999999 |
+| `unhandled` | integer or null | Questions whose wait has ended and whose result the asker has not marked |
+| `newer` | integer or null | Single answers that came after the end and are not marked yet |
+
+Either all four numbers are there or none is. Null means not known. Do not show that as 0. One question can count in `unhandled` and its late answer in `newer`, so do not add the numbers up, and not over several modules either.
+
+KOVAN starts the module as `CAPABILITY questions --json`, in the same way and with the same times as for `count`: up to six seconds when it needs others. The module writes `{"waiting": 1, "unhandled": 0, "newer": 2}` with one LF, and no other field. To find out whether both can do it, look for `questions` in the `counts` of `modules --json`, and do not call this to find out: an older KOVAN shows no such word, and to this command it exits 1, as for a module that does not stand in your list.
 
 ## Files written by KOVAN
 

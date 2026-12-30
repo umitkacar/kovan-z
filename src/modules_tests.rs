@@ -610,7 +610,7 @@ fn what_it_says_has_to_be_right() {
             version: None,
             needs: vec![],
             leaves: None,
-            counts: false,
+            counts: vec![],
             words: None,
             note: None,
             place: None,
@@ -725,7 +725,7 @@ fn a_need_that_is_met_is_no_lack() {
         version: Some("1.0.0".into()),
         needs: needs.iter().map(|need| need.to_string()).collect(),
         leaves: None,
-        counts: false,
+        counts: vec![],
         words: None,
         note: None,
         place: None,
@@ -1087,4 +1087,165 @@ fn only_the_one_that_has_said_hello_is_asked_and_only_while_it_is_on() {
     place.add(&main, true);
     let gone = counted(&place.ground, &place.home(), NAME, None).unwrap_err();
     assert_eq!(gone.kind(), io::ErrorKind::NotFound);
+}
+
+/// Three numbers in one line, as a module says them.
+const THREE: &str = "print('{\"waiting\": 1, \"unhandled\": 2, \"newer\": 3}')";
+
+impl Place {
+    fn questions(&self) -> Value {
+        serde_json::to_value(questioned(&self.ground, &self.home(), NAME).unwrap()).unwrap()
+    }
+}
+
+/// The answer without its three numbers, and why.
+fn unknown(state: &str, why: &str) -> Value {
+    json!({"schema": "kovan.modules.questions/1", "module": NAME, "state": state, "why": why,
+        "elapsed_ms": null, "waiting": null, "unhandled": null, "newer": null})
+}
+
+#[test]
+fn three_numbers_and_nothing_else_come_from_a_module_that_offers_its_questions() {
+    let place = Place::new("questions");
+    // In the list they always stand in one order.
+    let hello = offering(&place, json!(["questions", "a-word-of-later", "unread"]));
+    place.add(&counts(&place, &hello, THREE), true);
+    assert_eq!(place.row()["counts"], json!(["unread", "questions"]));
+    assert_eq!(place.started(), [json!(["hello"])]);
+    let mut said = place.questions();
+    assert!(said["elapsed_ms"].is_u64(), "{said}");
+    said["elapsed_ms"] = Value::Null;
+    let mut three = unknown("ready", "");
+    three["why"] = Value::Null;
+    for (field, number) in [("waiting", 1), ("unhandled", 2), ("newer", 3)] {
+        three[field] = json!(number);
+    }
+    assert_eq!(said, three);
+    // It is asked for the numbers alone, and once.
+    assert_eq!(
+        place.started(),
+        [json!(["hello"]), json!(["trial", "questions", "--json"])]
+    );
+}
+
+#[test]
+fn the_time_of_the_questions_holds_the_hello_too() {
+    let place = Place::new("elapsed");
+    let hello = offering(&place, json!(["questions"]));
+    let main = counts(&place, &hello, THREE).replacen(
+        "import json, sys, time\n",
+        "import json, sys, time\nif sys.argv[1:] == ['hello']:\n    time.sleep(0.4)\n",
+        1,
+    );
+    place.add(&main, true);
+    let begun = Instant::now();
+    let said = place.questions();
+    let all = u64::try_from(begun.elapsed().as_millis()).unwrap();
+    let elapsed = said["elapsed_ms"].as_u64().unwrap();
+    assert!((400..=all).contains(&elapsed), "{elapsed} of {all}");
+}
+
+#[test]
+fn questions_that_are_not_known_are_never_none() {
+    let place = Place::new("no-three");
+    let hello = offering(&place, json!(["questions"]));
+    let three = |waiting: &str, unhandled: &str, newer: &str| {
+        format!(
+            "print('{{\"newer\": {newer}, \"waiting\": {waiting}, \"unhandled\": {unhandled}}}')"
+        )
+    };
+    for (what, answer, numbers) in [
+        ("none", three("0", "0", "0"), [0, 0, 0]),
+        (
+            "the most",
+            three("999999", "999999", "999999"),
+            [999_999; 3],
+        ),
+    ] {
+        place.add(&counts(&place, &hello, &answer), true);
+        let said = place.questions();
+        assert_eq!(said["why"], Value::Null, "{what}");
+        assert_eq!(
+            [&said["waiting"], &said["unhandled"], &said["newer"]],
+            numbers.map(|number| json!(number)).each_ref(),
+            "{what}"
+        );
+    }
+    let half = "not-understood";
+    for (what, answer, why) in [
+        ("too many wait", three("1000000", "0", "0"), half),
+        ("too many ended", three("0", "1000000", "0"), half),
+        ("too many newer", three("0", "0", "1000000"), half),
+        ("below none", three("0", "0", "-1"), half),
+        ("a part", three("0", "1.5", "0"), half),
+        ("a text", three("\"1\"", "0", "0"), half),
+        ("null", three("0", "0", "null"), half),
+        (
+            "two of three",
+            "print('{\"waiting\": 1, \"unhandled\": 2}')".to_owned(),
+            half,
+        ),
+        (
+            "a word more",
+            three("0", "0", "0, \"title\": \"lunch\""),
+            half,
+        ),
+        (
+            "another word for one",
+            "print('{\"waiting\": 1, \"unhandled\": 2, \"later\": 3}')".to_owned(),
+            half,
+        ),
+        ("twice", three("0", "0", "0, \"newer\": 1"), half),
+        ("a line more", format!("{THREE}\nprint()"), half),
+        ("no end", THREE.replace("}')", "}', end='')"), half),
+        ("nothing", "pass".to_owned(), half),
+        ("another exit", format!("{THREE}\nsys.exit(3)"), "no-answer"),
+        (
+            "too late",
+            format!("{THREE}\nsys.stdout.flush()\ntime.sleep(30)"),
+            "no-answer",
+        ),
+    ] {
+        place.add(&counts(&place, &hello, &answer), true);
+        assert_eq!(place.questions(), unknown("ready", why), "{what}");
+    }
+}
+
+#[test]
+fn a_module_is_asked_only_for_what_it_offers_itself() {
+    let place = Place::new("each-word");
+    // One that counts messages alone, one of before both words, and one that knows only its questions.
+    for list in [json!(["unread"]), json!([])] {
+        place.add(
+            &counts(&place, &offering(&place, list.clone()), THREE),
+            true,
+        );
+        assert_eq!(place.row()["counts"], list);
+        place.started();
+        assert_eq!(place.questions(), unknown("ready", "no-questions"));
+        assert_eq!(place.started(), [json!(["hello"])]);
+    }
+    let own = offering(&place, json!(["questions"]));
+    place.add(&counts(&place, &own, THREE), true);
+    assert_eq!(place.row()["counts"], json!(["questions"]));
+    place.started();
+    assert_eq!(place.count(None)["why"], "no-count");
+    assert_eq!(place.started(), [json!(["hello"])]);
+    // Switched off, it is not started; and another program than the one in the list is not either.
+    place.add(&counts(&place, &own, THREE), false);
+    assert_eq!(place.questions(), unknown("disabled", "disabled"));
+    assert_eq!(place.started(), Vec::<Value>::new());
+    place.add(&counts(&place, &own, THREE), true);
+    private(&place.program(), &module("print('another one')"));
+    assert_eq!(place.questions(), unknown("missing", "changed"));
+    // It says who it is, and writes over itself.
+    let main = format!(
+        "import sys\n{}\nopen(sys.argv[0], 'ab').write(b' ')",
+        place.says(&own)
+    );
+    place.add(&main, true);
+    assert_eq!(place.questions(), unknown("missing", "changed"));
+    place.list(r#"{"version":1,"modules":{}}"#);
+    let none = questioned(&place.ground, &place.home(), NAME).unwrap_err();
+    assert_eq!(none.kind(), io::ErrorKind::NotFound);
 }

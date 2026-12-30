@@ -716,6 +716,7 @@ kovan modules off NAME
 kovan modules forget NAME
 kovan modules --json
 kovan modules count NAME [--as LABEL] --json
+kovan modules questions NAME --json
 ```
 
 Linux'ta kurulu arşivi tam yoluyla ekleyin. İlk kayıt kapalıdır.
@@ -724,7 +725,7 @@ Linux'ta kurulu arşivi tam yoluyla ekleyin. İlk kayıt kapalıdır.
 `forget` yalnızca kapalı bir kaydı listeden çıkarır. Dosyalar ve kayıtlar kalır.
 [Liste yönetimi ve güncelleme](modules.md) sayfasında onay ve çıkış kodları açıklanır.
 
-Modül, KOVAN'a sizin eklediğiniz ve geri çıkarabildiğiniz ayrı bir programdır. Bu komut modüllerinizi listeler ve açık olan her birine kim olduğunu sorar. `count` ile bunlardan birine kaç mesajın beklediğini sorar. KOVAN yalnızca sayıyı alır; mesajı, göndereni ve uzunluğu almaz. Hiçbir şeyi değiştirmez. Şimdilik yalnızca Linux'ta çalışır.
+Modül, KOVAN'a sizin eklediğiniz ve geri çıkarabildiğiniz ayrı bir programdır. Bu komut modüllerinizi listeler ve açık olan her birine kim olduğunu sorar. `count` ile bunlardan birine kaç mesajın beklediğini sorar, `questions` ile birkaç kişiye sorulan sorular hakkında üç sayı ister. KOVAN yalnızca sayıları alır; mesajı, göndereni ve uzunluğu almaz. Hiçbir şeyi değiştirmez. Şimdilik yalnızca Linux'ta çalışır.
 
 Listeniz `~/.config/kovan/modules-v1.json` dosyasıdır. KOVAN başka bir yere bakmaz ve başka bir şey başlatmaz:
 
@@ -738,11 +739,15 @@ Listeniz `~/.config/kovan/modules-v1.json` dosyasıdır. KOVAN başka bir yere b
 
 JSON dizisiyle 0 döner; modül eklemediyseniz dizi `[]` olur. Listenin kendisi okunamıyor ya da ona güvenilemiyorsa komut nedenini söyler ve 1 ile çıkar; buna hiçbir zaman "yok" demez. Başlatılmayan bir modülde standart hata klasörü ya da dosyayı söyler. [Alanlar](json-api.md#modules---json)
 
-**`count`**, satırında `"counts": ["unread"]` yazan bir modülle çalışır. Modül kendi kayıtlarında sayar.
+**`count`**, satırındaki `counts` alanında `unread` bulunan bir modülle çalışır. Modül kendi kayıtlarında sayar.
 
 - `--as LABEL` ile sayı tek bir ad içindir, örneğin `--as codex`; bu seçenek olmadan bütün adların toplamıdır. Ad bir harf ya da rakamla başlar; ardından harf, rakam, `-` ve `_` gelebilir. En çok 48 karakterdir ve yalnızca a-z arası büyük ya da küçük harfler kullanılır; ç, ğ, ı, ö, ş, ü olmaz.
 - Bu adı herkes yazabilir. Kimsenin kullanmadığı bir ad, bütün mesajları okunmuş bir ad gibi 0 verir. Hesabınızdaki her program bu sayıyı sorabilir ve bu bilgisayardaki diğer hesaplar adı o anda görebilir; bu yüzden bir kişinin tam adını kullanmayın.
 - `"unread": null`, sayının **bilinmediğini** söyler; nedeni `why` alanındadır. Bu, 0'dan farklıdır.
+
+**`questions`**, satırındaki `counts` alanında `questions` bulunan bir modülle çalışır. Böyle bir modül, aynı anda birkaç ada sorulan soruları saklar. Yanıtta bütün adlar için birlikte üç sayı vardır: `waiting` (beklemesi süren sorular), `unhandled` (beklemesi biten, ama soranın sonucunu henüz işaretlemediği sorular) ve `newer` (bekleme bittikten sonra gelen ve henüz işaretlenmeyen yanıtlar, tek tek). Bu sayıları toplamayın: Bir soru `unhandled` içinde sayılırken geç gelen yanıtları `newer` içinde sayılabilir. `null`, sayının **bilinmediğini** söyler; nedeni `why` alanındadır. Çıkış kodları `count` ile aynıdır. Burada `--as` yoktur; verilirse komut 2 ile çıkar. [Alanlar](json-api.md#modules-questions)
+
+Bunun, bir ajanın ekranında ne sorduğunu gösteren [`kovan question`](#question) ile ilgisi yoktur.
 
 Tek bir JSON nesnesiyle 0 döner; sayı bilinmediğinde de öyle. Modül listenizde yoksa ya da listeye güvenilemiyorsa 1 ile çıkar. Modülün adı ya da `--as` ile verilen ad geçerli değilse 2 ile çıkar. [Alanlar](json-api.md#modules-count)
 
@@ -989,4 +994,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: 550316f9c867 -->
+<!-- en: ee3b34628c20 -->

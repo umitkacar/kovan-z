@@ -47,6 +47,8 @@ Modülünüz mesaj saklıyorsa KOVAN ona kaç mesajın beklediğini sorabilir. B
 
 `{"unread": 3}` biçiminde, sonunda tek bir LF bulunan tek bir satır yazın; başka alan eklemeyin ve iki saniye içinde 0 koduyla çıkın. Sayı 0 ile 999999 arasında bir tam sayı olmalıdır. Ad verilmediyse bütün adların mesajlarını birlikte sayın. Kimsenin kullanmadığı bir ad için 0 yazın. Yalnızca sayın: Hiçbir kaydı değiştirmeyin, hiçbir mesajı okundu diye işaretlemeyin. Sayıyı bilemiyorsanız 0'dan başka bir kodla çıkın. KOVAN o zaman sayıyı 0 diye değil, bilinmiyor diye bildirir. Bkz. [alanlar ve nedenler](json-api.md#modules-count).
 
+Modülünüz birkaç ada birden sorulan soruları da saklıyorsa bunlar için üç sayı sunabilir. `counts` alanına `"questions"` ekleyin; `"unread"` olsa da olmasa da geçerlidir. `kovan modules questions mesh-sundial --json` için KOVAN önce `hello` isteğini gönderir, sonra `sundial questions --json` komutunu başlatır. `{"waiting": 0, "unhandled": 1, "newer": 1}` biçiminde, sonunda tek bir LF bulunan tek bir satır yazın; yalnızca bu üç alanı kullanın ve iki saniye içinde 0 koduyla çıkın. Her biri 0 ile 999999 arasında bir tam sayıdır; bütün adları birlikte ve üçünü de aynı an için sayın: `waiting` beklemesi süren soruları, `unhandled` beklemesi biten, ama soranın sonucunu henüz işaretlemediği soruları, `newer` bekleme bittikten sonra gelen ve henüz işaretlenmeyen yanıtları tek tek sayar. İçine metin, başlık ya da ad koymayın, hiçbir kaydı değiştirmeyin. Birini bilemiyorsanız 0'dan başka bir kodla çıkın. Bkz. [alanlar ve nedenler](json-api.md#modules-questions).
+
 ## Derleyin, listeye ekleyin ve denetleyin
 
 Sürümü göstermek için arşivin köküne isteğe bağlı, sıkıştırılmamış bir
@@ -147,4 +149,4 @@ Liste en çok 65.536 bayt ve 32 modül olabilir. Her modüle ayrı bir klasör v
 
 Sonuç, ada göre sıralı bir dizidir. Boş dizi, listede modül olmadığını gösterir. Biçimi bozuk tek bir kayıt, örneğin değiştirilmemiş bir SHA-256 değeri, listenin tamamını okunamaz yapar (çıkış kodu 1). `usable` yalnızca `ready` durumunda `true` olur. Modülün kayıtlarının sağlam olup olmadığı ve içeriği bilinmez. Bkz. [JSON alanları ve nedenler](json-api.md#modules---json).
 
-<!-- en: 93ae7b5b0475 -->
+<!-- en: 1c9d033c041a -->
