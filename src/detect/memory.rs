@@ -163,9 +163,10 @@ fn cached(path: PathBuf, file: File) -> Option<Memory> {
             previous.map(|old| old.seen).unwrap_or_default(),
         ),
     };
-    // Do not cache a reading assembled across two revisions.
+    // Do not cache a reading assembled across two revisions. An agent at work writes all the time: what was known of this very record
+    // stands until the next look, so that the sign does not go and come.
     if stamp(&file)? != current {
-        return None;
+        return previous.and_then(|old| old.seen.memory());
     }
     let mut seen = SEEN.lock().ok()?;
     let seen = seen.get_or_insert_with(HashMap::new);
