@@ -1,0 +1,22 @@
+{
+ "hash": "7eeab7072d25b8d5e7efee8ccfebe52d9373d94175ac14119e5a582948469c55",
+ "kind": "start",
+ "title": "Detected a custom API key in your environment",
+ "detail": "ANTHROPIC_API_KEY: (made up, not a key)\nDo you want to use this API key?",
+ "command": "",
+ "choices": [
+  {
+   "n": null,
+   "label": "Yes",
+   "marked": false
+  },
+  {
+   "n": null,
+   "label": "No (recommended)",
+   "marked": true
+  }
+ ],
+ "truncated": false,
+ "altered": false,
+ "source": "screen"
+}

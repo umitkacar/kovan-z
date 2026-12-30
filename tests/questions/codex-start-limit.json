@@ -1,0 +1,22 @@
+{
+ "hash": "1879225689199b62d14f48c0a1b048de894bfa4dee8a94c00c22894497ff5381",
+ "kind": "start",
+ "title": "Usage limit reached",
+ "detail": "Request a limit increase from your owner to continue using codex. Request increase?",
+ "command": "",
+ "choices": [
+  {
+   "n": 1,
+   "label": "Yes (y)",
+   "marked": false
+  },
+  {
+   "n": 2,
+   "label": "No (default) (n)",
+   "marked": true
+  }
+ ],
+ "truncated": false,
+ "altered": false,
+ "source": "screen"
+}

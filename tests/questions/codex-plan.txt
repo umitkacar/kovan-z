@@ -1,0 +1,13 @@
+• 1. Read the seeds from beds.csv.
+  2. Sort them by the week in which they go out.
+  3. Write the list for each bed.
+
+
+  Implement this plan?
+
+
+› 1. Yes, implement this plan          Switch to Default and start coding
+  2. Yes, clear context and implement  Fresh thread with this plan
+  3. No, stay in Plan mode             Continue planning with the model
+
+  enter select · esc back

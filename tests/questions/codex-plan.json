@@ -1,0 +1,27 @@
+{
+ "hash": "cce0e8c4a5c7f0d14e30bd894a0c0f0250c863938e43f7eda601166e60f8ebb7",
+ "kind": "choice",
+ "title": "Implement this plan?",
+ "detail": "",
+ "command": "",
+ "choices": [
+  {
+   "n": 1,
+   "label": "Yes, implement this plan          Switch to Default and start coding",
+   "marked": true
+  },
+  {
+   "n": 2,
+   "label": "Yes, clear context and implement  Fresh thread with this plan",
+   "marked": false
+  },
+  {
+   "n": 3,
+   "label": "No, stay in Plan mode             Continue planning with the model",
+   "marked": false
+  }
+ ],
+ "truncated": false,
+ "altered": false,
+ "source": "screen"
+}

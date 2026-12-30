@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# Run the real CLI from two different panes with no inherited live socket.
+set -euo pipefail
+fail() { printf 'FAIL %s:%s %s\n' "${0##*/}" "${BASH_LINENO[0]}" "$*" >&2; exit 1; }
+unset TMUX TMUX_PANE
+dir=$(mktemp -d "${TMPDIR:-/tmp}/kv-state.XXXXXX")
+socket="$dir/session.sock"
+bin=${KOVAN_BIN:-"$PWD/target/debug/kovan"}
+export HOME="$dir" SHELL=/bin/sh XDG_RUNTIME_DIR="$dir"
+trap 'if [[ -S $socket ]]; then tmux -S "$socket" kill-session -t "=states"; fi' EXIT
+tmux -S "$socket" -f /dev/null new-session -d -s states -n first -x 128 -y 35 /bin/cat
+pane=$(tmux -S "$socket" new-window -d -n second -P -F '#{pane_id}' /bin/sh -c '
+    "$1" report claude blocked || exit 1
+    echo READY
+    while [ ! -f "$2/continue" ]; do sleep 0.1; done
+    "$1" report clear || exit 1
+    echo CLEARED
+    tmux wait-for stale
+    "$1" report claude working || exit 1
+    echo WORKING
+    tmux wait-for finish
+    "$1" report claude done || exit 1
+    echo FINISHED
+    cat
+    exit 0
+' kovan-report "$bin" "$dir")
+wait_line() {
+    for try in {1..80}; do
+        if tmux -S "$socket" capture-pane -pt "$pane" | grep -q "^$1$"; then return 0; fi
+        sleep 0.05
+    done
+    echo "Timed out waiting for $1" >&2
+    return 1
+}
+wait_line READY
+for lang in en tr; do
+    expected='NEEDS YOU'
+    if [[ $lang == tr ]]; then expected="SİZİ BEKLİYOR"; fi
+    result=$(KOVAN_LANGUAGE="$lang" "$bin" -S "$socket" wait "$pane" --until blocked --timeout-ms 2000)
+    [[ $result == "$pane $expected" ]] || fail "wait label: $result"
+    rc=0
+    result=$(KOVAN_LANGUAGE="$lang" "$bin" -S "$socket" wait "$pane" --until idle --timeout-ms 500 2>&1) || rc=$?
+    [[ $rc == 124 && $result == *"last observation: $expected,"* ]] || fail "timeout label: $rc $result"
+    KOVAN_LANGUAGE="$lang" "$bin" -S "$socket" wait "$pane" --until blocked --timeout-ms 2000 --json |
+        jq -e '.matched and .state=="blocked"' >/dev/null || fail "wait JSON"
+done
+report=$(tmux -S "$socket" show-options -pqv -t "$pane" @kovan-report)
+[[ $report == */claude/blocked ]] || fail
+"$bin" -S "$socket" list | jq -e --arg p "$pane" --arg report "$report" '
+    any(.[]; .id==$p and .report==$report)
+' >/dev/null
+tmux -S "$socket" copy-mode -t "$pane"
+"$bin" -S "$socket" -t states list | jq -e --arg p "$pane" '
+    length==2 and any(.[]; .id==$p and .state=="blocked" and .agent=="claude" and .detail=="pane_report")
+' >/dev/null
+"$bin" -S "$socket" -t states list | jq -e --arg p "$pane" '
+    any(.[]; .id==$p and .attention==true) and
+    any(.[]; .id!=$p and .attention==false)
+' >/dev/null
+"$bin" -S "$socket" -t states next
+[[ $(tmux -S "$socket" display-message -pt states: '#{pane_id}') == "$pane" ]] || fail
+tmux -S "$socket" send-keys -t "$pane" -X cancel
+touch "$dir/continue"
+wait_line CLEARED
+"$bin" -S "$socket" list | jq -e --arg p "$pane" '
+    any(.[]; .id==$p and has("report") and .report==null)
+' >/dev/null
+"$bin" -S "$socket" list | jq -e --arg p "$pane" 'any(.[]; .id==$p and .state=="unknown")' >/dev/null
+tmux -S "$socket" wait-for -S stale
+wait_line WORKING
+working=$(tmux -S "$socket" show-options -pqv -t "$pane" @kovan-report)
+[[ $working == */claude/working && $(tmux -S "$socket" show-options -pqv -t "$pane" @kovan-report-owner) == */"$working" ]] || fail "unbound stale report"
+"$bin" -S "$socket" list | jq -e --arg p "$pane" 'any(.[]; .id==$p and .state=="working" and .detail=="pane_report")' >/dev/null
+sleep 31
+"$bin" -S "$socket" list | jq -e --arg p "$pane" 'any(.[]; .id==$p and .state=="unknown")' >/dev/null
+if "$bin" -S "$socket" report codex working 2>/dev/null; then exit 1; fi
+# A fresh sidebar marks an explicit completion only while it is unfocused.
+tmux -S "$socket" wait-for -S finish
+wait_line FINISHED
+done_report=$(tmux -S "$socket" show-options -pqv -t "$pane" @kovan-report)
+[[ $done_report == */claude/done && $(tmux -S "$socket" show-options -pqv -t "$pane" @kovan-report-owner) == */"$done_report" ]] || fail "unbound completion"
+"$bin" -S "$socket" list | jq -e --arg p "$pane" '
+    any(.[]; .id==$p and .state=="done" and .attention==false)
+' >/dev/null
+tmux -S "$socket" select-window -t states:first
+"$bin" -S "$socket" list | jq -e --arg p "$pane" '
+    any(.[]; .id==$p and .state=="done" and .attention==true)
+' >/dev/null
+
+for state in waiting paused; do
+    pane=$(tmux -S "$socket" new-window -d -P -F '#{pane_id}' /bin/sh -c '
+        "$1" report codex "$2" || exit 1
+        echo PUBLISHED
+        tmux wait-for "finish-$2"
+    ' kovan-report "$bin" "$state")
+    wait_line PUBLISHED
+    if [[ $state == waiting ]]; then legacy=working; else legacy=blocked; fi
+    for want in "$state" "$legacy"; do
+        "$bin" -S "$socket" wait "$pane" --until "$want" --timeout-ms 2000 --json |
+            jq -e --arg want "$want" '.matched and .state==$want' >/dev/null || fail "wait $want"
+    done
+    "$bin" -S "$socket" snapshot | jq -e --argjson p "${pane#%}" --arg legacy "$legacy" '
+        any(.panes[]; .pin.pane==$p and .state==$legacy and .pane_state==$legacy and .state_source=="report"
+        and (if $legacy=="working" then .work_mode=="waiting" else .state_reason=="pane_report_paused" end))
+    ' >/dev/null || fail "snapshot $state"
+    "$bin" -S "$socket" inbox --all --json > "$dir/export.json"
+    "$bin" fleet "local=$dir/export.json" > "$dir/fleet"
+    if [[ $state == waiting ]]; then
+        jq -e '.working==1' "$dir/export.json" >/dev/null
+        grep -Fq '1 working' "$dir/fleet"
+    else
+        jq -e --arg p "$pane" 'any(.items[]; .id==$p and .state=="blocked")' "$dir/export.json" >/dev/null
+        grep -F " $pane " "$dir/fleet" | grep -q blocked
+    fi
+    tmux -S "$socket" wait-for -S "finish-$state"
+done
+
+# A report of rest or of an end speaks for the agent, and not for its box: there a line of a person can stand that nobody has sent.
+rule=$(printf '─%.0s' {1..60})
+in_box() { # AGENT LINE: its screen behind a turn
+    if [[ $1 == claude ]]; then
+        printf '❯ please ring\n\n⏺ Three tests pass.\n\n✻ Crunched for 9s\n\n%s\n❯ %s\n%s\n  ? for shortcuts' "$rule" "$2" "$rule"
+    else
+        printf '• Three tests pass.\n\n› %s\n\n  GPT-6.x Astra · demo · medium' "${2:-Ask Codex to do anything}"
+    fi
+}
+for agent in claude codex; do
+    for line in '' 'half a line'; do
+        for state in idle done working; do
+            in_box "$agent" "$line" > "$dir/page"
+            pane=$(tmux -S "$socket" new-window -d -P -F '#{pane_id}' /bin/sh -c '
+                cat "$1"
+                "$2" report "$3" "$4" || exit 1
+                tmux wait-for -S reported
+                tmux wait-for box-seen
+            ' kovan-box "$dir/page" "$bin" "$agent" "$state")
+            tmux -S "$socket" wait-for reported
+            want=$state why=pane_report from=report
+            if [[ -n $line && $state != working ]]; then want=unknown why=composer_has_text from=pane; fi
+            for mode in 0 1; do
+                if [[ $mode == 1 ]]; then tmux -S "$socket" copy-mode -t "$pane"; fi
+                "$bin" -S "$socket" list | jq -e --arg p "$pane" --arg want "$want" --arg why "$why" --arg from "$from" '
+                    any(.[]; .id==$p and .state==$want and .detail==$why and .state_source==$from and (.draft // false)==($want=="unknown"))
+                ' >/dev/null || fail "list, $agent, '$line', reported $state, mode $mode"
+                "$bin" -S "$socket" snapshot | jq -e --argjson p "${pane#%}" --arg want "$want" --arg why "$why" '
+                    any(.panes[]; .pin.pane==$p and .state==$want and .state_reason==$why and (.draft // false)==($want=="unknown")
+                    and (.captured_ms==.evidence_ms)==($want=="unknown"))
+                ' >/dev/null || fail "snapshot, $agent, '$line', reported $state, mode $mode"
+                rc=0
+                "$bin" -S "$socket" wait "$pane" --until idle,done --timeout-ms 700 >/dev/null 2>&1 || rc=$?
+                case $want in idle | done) [[ $rc == 0 ]] ;; *) [[ $rc == 124 ]] ;; esac ||
+                    fail "wait, $agent, '$line', reported $state, mode $mode: $rc"
+            done
+            tmux -S "$socket" wait-for -S box-seen
+        done
+    done
+done
+
+# A new foreground job must not inherit a recent report from the same shell.
+if [[ $(uname) == Linux ]]; then
+    pane=$(tmux -S "$socket" new-window -d -P -F '#{pane_id}' /bin/sh -c '
+        "$1" report claude blocked || exit 1
+        echo REPORTED
+        tmux wait-for start-job
+        set -m
+        sleep 300
+        :
+    ' kovan-job "$bin")
+    wait_line REPORTED
+    "$bin" -S "$socket" list | jq -e --arg p "$pane" '
+        any(.[]; .id==$p and .state=="blocked" and .detail=="pane_report")' >/dev/null || fail "shell report"
+    tmux -S "$socket" wait-for -S start-job
+    for _ in {1..100}; do
+        [[ $(tmux -S "$socket" display-message -pt "$pane" '#{pane_current_command}') == sleep ]] && break
+        sleep .05
+    done
+    [[ $(tmux -S "$socket" display-message -pt "$pane" '#{pane_current_command}') == sleep ]] || fail "sleep did not start"
+    "$bin" -S "$socket" list | jq -e --arg p "$pane" '
+        any(.[]; .id==$p and .state=="unknown" and .state_source!="report")' >/dev/null || fail "new job inherited report"
+    "$bin" -S "$socket" snapshot | jq -e --argjson p "${pane#%}" '
+        any(.panes[]; .pin.pane==$p and .state_source!="report" and .captured_ms==.evidence_ms)' >/dev/null ||
+        fail "snapshot retained stale evidence"
+fi
+# Job control gives each command its own foreground group. A shell builtin
+# keeps the returning shell in the foreground while the report is read.
+inner='set -m
+"$1" report codex done || exit 1
+echo NESTED
+read -r line'
+pane=$(tmux -S "$socket" new-window -d -P -F '#{pane_id}' /bin/sh -c '
+    set -m
+    /bin/sh -c "$1" inner "$2"
+    :
+' outer "$inner" "$bin")
+wait_line NESTED
+lost=0
+check_done() {
+    "$bin" -S "$socket" list | jq -e --arg p "$pane" '
+        any(.[]; .id==$p and .state=="done" and .detail=="pane_report")' >/dev/null ||
+        { echo "lost report: $1" >&2; lost=1; }
+}
+check_done nested
+printf '%s\n' '"$1" report codex done' > "$dir/report-last.sh"
+pane=$(tmux -S "$socket" new-window -d -P -F '#{pane_id}' /bin/sh -c '
+    set -m
+    /bin/sh "$1" "$2" || exit 1
+    echo RETURNED
+    set +m
+    tmux wait-for next-job
+    set -m
+    sleep 300
+    :
+' outer "$dir/report-last.sh" "$bin")
+wait_line RETURNED
+check_done script
+tmux -S "$socket" wait-for -S next-job
+for _ in {1..100}; do
+    [[ $(tmux -S "$socket" display-message -pt "$pane" '#{pane_current_command}') == sleep ]] && break
+    sleep .05
+done
+[[ $(tmux -S "$socket" display-message -pt "$pane" '#{pane_current_command}') == sleep ]] || fail "next job did not start"
+"$bin" -S "$socket" list | jq -e --arg p "$pane" '
+    any(.[]; .id==$p and .state=="unknown" and .state_source!="report")' >/dev/null || fail "next job inherited script report"
+[[ $lost == 0 ]] || fail "returning shell lost a successful report"
+echo 'PASS  pane report, nested shell, script exit, process binding, waiting, paused, a line in the box, focus, clearing, expiration and caller scope'

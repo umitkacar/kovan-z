@@ -1,0 +1,27 @@
+{
+ "hash": "22d1138e4d405f884fa9a0c0f7d389a5b38dbffe6c1c946c31172221a93f016f",
+ "kind": "start",
+ "title": "Approaching rate limits",
+ "detail": "Switch to gpt-6-luna for lower credit usage?",
+ "command": "",
+ "choices": [
+  {
+   "n": 1,
+   "label": "Switch to gpt-6-luna                   Fast and affordable model for easier\ntasks.",
+   "marked": true
+  },
+  {
+   "n": 2,
+   "label": "Keep current model",
+   "marked": false
+  },
+  {
+   "n": 3,
+   "label": "Keep current model (never show again)  Hide future rate limit reminders\nabout switching models",
+   "marked": false
+  }
+ ],
+ "truncated": false,
+ "altered": false,
+ "source": "screen"
+}

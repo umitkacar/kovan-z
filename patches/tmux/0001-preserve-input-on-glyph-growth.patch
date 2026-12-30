@@ -1,0 +1,177 @@
+From f70acea398bf26e398a595dcbb08068f02809290 Mon Sep 17 00:00:00 2001
+From: umitkacar <28272120+umitkacar@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 04:55:27 +0000
+Subject: [PATCH] Preserve the suffix when an inserted glyph grows
+
+Insert the second column before writing padding and redraw the shifted row. A shell can also back up and rewrite the same base before adding its selector. Keep that repaint narrow when text already follows.
+---
+ screen-write.c | 39 ++++++++++++++++++++++++++++++++++++---
+ screen.c       |  3 +++
+ tmux.h         |  2 ++
+ 3 files changed, 41 insertions(+), 3 deletions(-)
+
+diff --git a/screen-write.c b/screen-write.c
+index 28e92b8..9ec5af1 100644
+--- a/screen-write.c
++++ b/screen-write.c
+@@ -1,4 +1,5 @@
+ /* $OpenBSD: screen-write.c,v 1.299 2026/10/05 08:41:23 nicm Exp $ */
++/* Modified for KOVAN 2026: preserve the suffix of a growing glyph. */
+ 
+ /*
+  * Copyright (c) 2007 Nicholas Marriott <nicholas.marriott@gmail.com>
+@@ -96,6 +97,7 @@ screen_write_set_cursor(struct screen_write_ctx *ctx, int cx, int cy)
+ 	struct screen		*s = ctx->s;
+ 	struct timeval		 tv = { .tv_usec = 10000 };
+ 
++	s->after_bs = s->repainted_base = 0;
+ 	if (cx != -1 && (u_int)cx == s->cx && cy != -1 && (u_int)cy == s->cy)
+ 		return;
+ 
+@@ -1188,10 +1190,13 @@ screen_write_backspace(struct screen_write_ctx *ctx)
+ 	struct screen		*s = ctx->s;
+ 	struct grid_line	*gl;
+ 	u_int			 cx = s->cx, cy = s->cy;
++	int			 moved = (cx != 0);
+ 
+ 	if (cx == 0) {
+-		if (cy == 0)
++		if (cy == 0) {
++			s->after_bs = s->repainted_base = 0;
+ 			return;
++		}
+ 		gl = grid_get_line(s->grid, s->grid->hsize + cy - 1);
+ 		if (gl->flags & GRID_LINE_WRAPPED) {
+ 			cy--;
+@@ -1201,6 +1206,7 @@ screen_write_backspace(struct screen_write_ctx *ctx)
+ 		cx--;
+ 
+ 	screen_write_set_cursor(ctx, cx, cy);
++	s->after_bs = moved;
+ }
+ 
+ /* Is this cell a single ASCII character? */
+@@ -2692,6 +2698,7 @@ screen_write_cell(struct screen_write_ctx *ctx, const struct grid_cell *gc)
+ 	u_int			 sx = screen_size_x(s), sy = screen_size_y(s);
+ 	u_int			 width = ud->width, xx, not_wrap, i, n, vis;
+ 	int			 selected, skip = 1, redraw = 0;
++	int			 repaint = 0;
+ 	int			 yoff = 0, xoff = 0;
+ 	struct visible_ranges	*r;
+ 	struct visible_range	*ri;
+@@ -2736,6 +2743,12 @@ screen_write_cell(struct screen_write_ctx *ctx, const struct grid_cell *gc)
+ 	gl = grid_get_line(s->grid, s->grid->hsize + s->cy);
+ 	if (gl->flags & GRID_LINE_EXTENDED) {
+ 		grid_view_get_cell(gd, s->cx, s->cy, &now_gc);
++		/* A shell may back up and repaint the same narrow base
++		 * before a suffix it does not write again. */
++		repaint = s->after_bs && (~s->mode & MODE_INSERT) &&
++		    width == 1 && ud->size > 1 && s->cx + 1 < gl->cellused &&
++		    now_gc.data.width == 1 && now_gc.data.size == ud->size &&
++		    memcmp(now_gc.data.data, ud->data, ud->size) == 0;
+ 		if (screen_write_overwrite(ctx, &now_gc, width)) {
+ 			redraw = 1;
+ 			skip = 0;
+@@ -2808,6 +2821,7 @@ screen_write_cell(struct screen_write_ctx *ctx, const struct grid_cell *gc)
+ 		screen_write_set_cursor(ctx, s->cx + width, -1);
+ 	else
+ 		screen_write_set_cursor(ctx, sx - not_wrap, -1);
++	s->repainted_base = repaint;
+ 
+ 	/* Create space for character in insert mode. */
+ 	if (s->mode & MODE_INSERT) {
+@@ -2876,7 +2890,7 @@ screen_write_combine(struct screen_write_ctx *ctx, const struct grid_cell *gc)
+ 	const struct utf8_data	*ud = &gc->data;
+ 	struct options		*oo = global_options;
+ 	u_int			 i, n, cx = s->cx, cy = s->cy, vis;
+-	struct grid_cell	 last;
++	struct grid_cell	 last, edge;
+ 	struct tty_ctx		 ttyctx;
+ 	int			 force_wide = 0, zero_width = 0;
+ 	int			 xoff = 0, yoff = 0;
+@@ -2895,7 +2909,8 @@ screen_write_combine(struct screen_write_ctx *ctx, const struct grid_cell *gc)
+ 		zero_width = 1;
+ 	else if (utf8_is_vs(ud)) {
+ 		zero_width = 1;
+-		if (options_get_number(oo, "variation-selector-always-wide"))
++		if (!s->repainted_base &&
++		    options_get_number(oo, "variation-selector-always-wide"))
+ 			force_wide = 1;
+ 	} else if (ud->width == 0)
+ 		zero_width = 1;
+@@ -2957,6 +2972,14 @@ screen_write_combine(struct screen_write_ctx *ctx, const struct grid_cell *gc)
+ 
+ 	/* Force the width to 2 for modifiers and variation selector. */
+ 	if (last.data.width == 1 && force_wide) {
++		/* Insert mode reserved only the original column. */
++		if ((s->mode & MODE_INSERT) && cx < gd->sx) {
++			grid_view_insert_cells(gd, cx, cy, 1, 8);
++			/* Do not leave half a wide glyph at the right edge. */
++			grid_view_get_cell(gd, gd->sx - 1, cy, &edge);
++			if (edge.data.width > 1)
++				grid_view_clear(gd, gd->sx - 1, cy, 1, 1, 8);
++		}
+ 		last.data.width = 2;
+ 		n = 2;
+ 		cx++;
+@@ -2968,6 +2991,16 @@ screen_write_combine(struct screen_write_ctx *ctx, const struct grid_cell *gc)
+ 	if (force_wide)
+ 		grid_view_set_padding(gd, cx - 1, cy, last.bg);
+ 
++	/* A client needs the shifted suffix as well as the combined cell. */
++	if (force_wide && (s->mode & MODE_INSERT) && wp != NULL) {
++		screen_write_set_cursor(ctx, cx, cy);
++		if (screen_write_should_draw_line(ctx, cy)) {
++			screen_write_initctx(ctx, &ttyctx, 1, 1);
++			screen_write_redraw_line(ctx, &ttyctx, cy);
++		}
++		return (1);
++	}
++
+ 	/*
+ 	 * Check if all of this character is visible. No character will be
+ 	 * obscured in the middle, only on left or right, but there could be an
+diff --git a/screen.c b/screen.c
+index f9ca89a..6dca345 100644
+--- a/screen.c
++++ b/screen.c
+@@ -1,4 +1,5 @@
+ /* $OpenBSD: screen.c,v 1.107 2026/07/26 09:20:54 nicm Exp $ */
++/* Modified for KOVAN 2026: reset the shell repaint state. */
+ 
+ /*
+  * Copyright (c) 2007 Nicholas Marriott <nicholas.marriott@gmail.com>
+@@ -108,6 +109,7 @@ screen_init(struct screen *s, u_int sx, u_int sy, u_int hlimit)
+ void
+ screen_reinit(struct screen *s, int check)
+ {
++	s->after_bs = s->repainted_base = 0;
+ 	s->cx = 0;
+ 	s->cy = 0;
+ 
+@@ -356,6 +358,7 @@ screen_resize_cursor(struct screen *s, u_int sx, u_int sy, int reflow,
+ {
+ 	u_int	cx = s->cx, cy = s->grid->hsize + s->cy;
+ 
++	s->after_bs = s->repainted_base = 0;
+ 	if (s->write_list != NULL)
+ 		screen_write_free_list(s);
+ 
+diff --git a/tmux.h b/tmux.h
+index b577e48..a756e42 100644
+--- a/tmux.h
++++ b/tmux.h
+@@ -1,4 +1,5 @@
+ /* $OpenBSD: tmux.h,v 1.1456 2026/10/12 10:39:05 nicm Exp $ */
++/* Modified for KOVAN 2026: remember a shell repaint across input reads. */
+ 
+ /*
+  * Copyright (c) 2007 Nicholas Marriott <nicholas.marriott@gmail.com>
+@@ -1081,6 +1082,7 @@ struct screen {
+ 
+ 	u_int				 cx;	  /* cursor x */
+ 	u_int				 cy;	  /* cursor y */
++	int				 after_bs, repainted_base;
+ 
+ 	enum screen_cursor_style	 cstyle;  /* cursor style */
+ 	enum screen_cursor_style	 default_cstyle;

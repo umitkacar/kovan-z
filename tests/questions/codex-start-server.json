@@ -1,0 +1,22 @@
+{
+ "hash": "ccf86b0c1d9415e86768aafb09c2f6b07d63a514365ab919603355f40088ad39",
+ "kind": "start",
+ "title": "Couldn't reconnect to the app server",
+ "detail": "Check that the server is running. Copy unsent work before exiting.",
+ "command": "",
+ "choices": [
+  {
+   "n": 1,
+   "label": "Try again",
+   "marked": true
+  },
+  {
+   "n": 2,
+   "label": "Exit",
+   "marked": false
+  }
+ ],
+ "truncated": false,
+ "altered": false,
+ "source": "screen"
+}

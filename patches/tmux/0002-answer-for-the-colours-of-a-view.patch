@@ -1,0 +1,150 @@
+From: umitkacar <28272120+umitkacar@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 17:00:00 +0000
+Subject: [PATCH] Answer for the colours of a view
+
+A program asks for its colours, and tmux knows them only from the terminal of an attached client. A view of KOVAN shows a pane without being one and leaves them in @kovan-look. They count while no attached client knows its own, and a program that listens for the theme hears of a change, as long as it is in front: a shell behind a program that was killed would take the word for keys.
+---
+ input.c   |  3 +++
+ options.c |  5 +++++
+ tmux.h    |  3 ++-
+ window.c  | 35 ++++++++++++++++++++++++++++++++++-
+ 4 files changed, 44 insertions(+), 2 deletions(-)
+
+diff --git a/input.c b/input.c
+index 2fef558..da39720 100644
+--- a/input.c
++++ b/input.c
+@@ -1,4 +1,5 @@
+ /* $OpenBSD: input.c,v 1.271 2026/08/31 19:34:09 nicm Exp $ */
++/* Modified for KOVAN 2026: remember who listens for the theme. */
+ 
+ /*
+  * Copyright (c) 2007 Nicholas Marriott <nicholas.marriott@gmail.com>
+@@ -25,6 +26,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
++#include <unistd.h>
+ 
+ #include "tmux.h"
+ 
+@@ -2085,6 +2087,7 @@ input_csi_dispatch_sm_private(struct input_ctx *ictx)
+ 			screen_write_mode_set(sctx, MODE_THEME_UPDATES);
+ 			if (ictx->wp != NULL) {
+ 				ictx->wp->last_theme = window_pane_get_theme(ictx->wp);
++				ictx->wp->theme_pgrp = tcgetpgrp(ictx->wp->fd);
+ 				ictx->wp->flags &= ~PANE_THEMECHANGED;
+ 			}
+ 			break;
+diff --git a/options.c b/options.c
+index fa10d8a..c56138e 100644
+--- a/options.c
++++ b/options.c
+@@ -1,4 +1,5 @@
+ /* $OpenBSD: options.c,v 1.92 2026/07/27 19:15:58 nicm Exp $ */
++/* Modified for KOVAN 2026: tell a program when the colours of a view change. */
+ 
+ /*
+  * Copyright (c) 2008 Nicholas Marriott <nicholas.marriott@gmail.com>
+@@ -1430,6 +1431,10 @@ options_push_changes(const char *name)
+ 		RB_FOREACH(wp, window_pane_tree, &all_window_panes)
+ 			wp->flags |= PANE_STYLECHANGED;
+ 	}
++	if (strcmp(name, "@kovan-look") == 0) {
++		RB_FOREACH(wp, window_pane_tree, &all_window_panes)
++			wp->flags |= PANE_THEMECHANGED;
++	}
+ 	if (strcmp(name, "pane-colours") == 0) {
+ 		RB_FOREACH(wp, window_pane_tree, &all_window_panes)
+ 			colour_palette_from_option(&wp->palette, wp->options);
+diff --git a/tmux.h b/tmux.h
+index a756e42..3cc46e2 100644
+--- a/tmux.h
++++ b/tmux.h
+@@ -1,5 +1,5 @@
+ /* $OpenBSD: tmux.h,v 1.1456 2026/10/12 10:39:05 nicm Exp $ */
+-/* Modified for KOVAN 2026: remember a shell repaint across input reads. */
++/* Modified for KOVAN 2026: remember a shell repaint across input reads, and who listens for the theme. */
+ 
+ /*
+  * Copyright (c) 2007 Nicholas Marriott <nicholas.marriott@gmail.com>
+@@ -1392,6 +1392,7 @@ struct window_pane {
+ 	u_int		 cached_active_dim;
+ 	struct colour_palette palette;
+ 	enum client_theme last_theme;
++	pid_t		 theme_pgrp;
+ 	struct style_line_entry border_status_line;
+ 
+ 	int		 pipe_fd;
+diff --git a/window.c b/window.c
+index 775afcb..b233188 100644
+--- a/window.c
++++ b/window.c
+@@ -1,4 +1,5 @@
+ /* $OpenBSD: window.c,v 1.383 2026/09/28 10:42:01 nicm Exp $ */
++/* Modified for KOVAN 2026: answer for the colours of a view, and tell of a change only who has asked. */
+ 
+ /*
+  * Copyright (c) 2007 Nicholas Marriott <nicholas.marriott@gmail.com>
+@@ -2695,6 +2696,30 @@ window_pane_scrollbar_hide(struct window_pane *wp)
+ 	window_pane_scrollbar_redraw_visibility(wp);
+ }
+ 
++/*
++ * A view of KOVAN shows a pane without being a client. It leaves the colours of
++ * its terminal in @kovan-look, as "#rrggbb,#rrggbb", text first. They count only
++ * while no attached client knows its own.
++ */
++static int
++window_pane_get_look(struct window_pane *wp, int bg)
++{
++	struct options_entry	*o;
++	const char		*look;
++	char			 fg[8];
++
++	o = options_get(wp->options, "@kovan-look");
++	if (o == NULL || !options_is_string(o))
++		return (-1);
++	look = options_get_string(wp->options, "@kovan-look");
++	if (strlen(look) != 15 || look[7] != ',')
++		return (-1);
++	if (bg)
++		return (colour_fromstring(look + 8));
++	strlcpy(fg, look, sizeof fg);
++	return (colour_fromstring(fg));
++}
++
+ int
+ window_pane_get_bg(struct window_pane *wp)
+ {
+@@ -2709,6 +2734,8 @@ window_pane_get_bg(struct window_pane *wp)
+ 		else
+ 			c = defaults.bg;
+ 	}
++	if (c == -1)
++		c = window_pane_get_look(wp, 1);
+ 	return (c);
+ }
+ 
+@@ -2769,7 +2796,7 @@ window_pane_get_fg(struct window_pane *wp)
+ 			continue;
+ 		return (loop->tty.fg);
+ 	}
+-	return (-1);
++	return (window_pane_get_look(wp, 0));
+ }
+ 
+ /*
+@@ -2845,6 +2872,12 @@ window_pane_send_theme_update(struct window_pane *wp)
+ 		return;
+ 	if (~wp->screen->mode & MODE_THEME_UPDATES)
+ 		return;
++	/*
++	 * A program that was killed cannot take its wish back. What is in front
++	 * behind it, as a rule a shell, would take the word for keys.
++	 */
++	if (wp->theme_pgrp > 0 && tcgetpgrp(wp->fd) != wp->theme_pgrp)
++		return;
+ 
+ 	theme = window_pane_get_theme(wp);
+ 	if (theme == wp->last_theme)

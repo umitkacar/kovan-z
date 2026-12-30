@@ -1,0 +1,11 @@
+• I have read the four files and the test. The change is small.
+
+
+  Couldn't reconnect to the app server
+  Check that the server is running. Copy unsent work before exiting.
+
+
+› 1. Try again
+  2. Exit
+
+  enter select · esc back
