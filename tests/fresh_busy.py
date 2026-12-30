@@ -259,7 +259,7 @@ def slow(name):
 
 
 def halting(name, stop, pause, question=False):
-    """tmux gets 4 ms, stands still for `stop` seconds, and so on, while the program draws every `pause` seconds and somebody types. A look and
+    """tmux gets a few ms (LET), stands still for `stop` seconds, and so on, while the program draws every `pause` seconds and somebody types. A look and
     a key need a moment each. So with one key at a time KOVAN is slower than the hand, and a picture can come between the two again and again."""
     view = View(name, sys.executable, "-I", str(root / "program.py"), str(root / name.replace(" ", "-")), str(pause), "whole")
     server = int(subprocess.run([*view.tmux, "display-message", "-p", "#{pid}"], env=env, capture_output=True, text=True, check=True).stdout)
@@ -270,7 +270,7 @@ def halting(name, stop, pause, question=False):
             os.kill(server, signal.SIGSTOP)
             time.sleep(stop)
             os.kill(server, signal.SIGCONT)
-            time.sleep(0.004)
+            time.sleep(LET)
 
     text = ", ".join([LINE] * 3).encode()
     helper = threading.Thread(target=halts, daemon=True)
@@ -531,6 +531,9 @@ def another_size():
 # The program itself says which it is, wherever it lies: only a build that checks its sums carries this sentence.
 CHECKED = b"attempt to add with overflow" in pathlib.Path(KOVAN).read_bytes()
 PAUSE = 0.02 if CHECKED else 0.004
+# The look and the sending have to fit into one such moment of tmux, or a picture lies between them each time. An optimised build needs less
+# than 4 ms for both, an unoptimised one more: with 4 it lost the race in each of six runs, with 8 in none of three.
+LET = 0.02 if CHECKED else 0.004
 cases = [("parts", PAUSE, "parts"), ("whole pictures", PAUSE, "whole")]
 for one in cases:
     case(*one)

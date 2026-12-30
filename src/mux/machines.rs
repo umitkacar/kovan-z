@@ -1153,7 +1153,8 @@ const OFFERED: Duration = Duration::from_millis(300);
 /// The same where nothing was asked and nothing is. A program that draws without a pause is ahead of us again and again when the computer
 /// gives us little time, and there is no question that the key could answer. Its receipt has to be good all the while.
 const OFFERED_CALM: Duration = Duration::from_secs(1);
-/// So many bytes of letters go to a program at once when they have waited here. No agent takes so few for a paste.
+/// At most so many bytes of letters go to a program at once when they have waited here. Nobody looks between two of them: if the first
+/// one opened a question, the others would go into it. In the box of an agent a letter does not do that. Enter does, so it goes alone.
 const TOGETHER: usize = 64;
 /// How long we remember whether an agent stands in a pane that a view follows.
 const ASKED_AGAIN: Duration = Duration::from_millis(500);
@@ -2695,7 +2696,8 @@ impl OwnWindow<'_> {
                                 }
                                 Ok(next) => {
                                     let own = receipts.typed(typed.arrived, hook::since_boot());
-                                    if next.plain() && own.is_ok_and(|r| r.is_calm()) {
+                                    let fits = batch.bytes.len() + next.bytes.len() <= TOGETHER;
+                                    if fits && next.plain() && own.is_ok_and(|r| r.is_calm()) {
                                         batch.bytes.extend(next.bytes);
                                     } else {
                                         typed.back(next);
