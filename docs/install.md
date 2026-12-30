@@ -21,7 +21,7 @@ Use a regular terminal outside tmux. You can try the demo without a model accoun
 
 ## Install from source
 
-After installing the prerequisites below, run `bash Install.command` in your checkout or use the [source bootstrap](../install.sh). The bootstrap downloads [0.9.0-alpha.20 at 13eda6a6](https://github.com/umitkacar/kovan-z/commit/13eda6a6b7a05968eccaa2c80446909c8d6f1a24), checks the archive SHA-256 and installs under `~/.local`. This path requires the build toolchain. It runs a script fetched from the repository, so inspect the script first if you prefer. The installer never edits your shell profile or overwrites an unrelated installation.
+After installing the prerequisites below, run `bash Install.command` in your checkout or use the [source bootstrap](../install.sh). The bootstrap downloads [0.9.0-alpha.21 at 936f0779](https://github.com/umitkacar/kovan-z/commit/936f0779f341aed5481358d835caa3531b10372e), checks the archive SHA-256 and installs under `~/.local`. This path requires the build toolchain. It runs a script fetched from the repository, so inspect the script first if you prefer. The installer never edits your shell profile or overwrites an unrelated installation.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh

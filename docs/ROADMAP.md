@@ -2,7 +2,7 @@
 
 # Roadmap
 
-Released version 0.9.0-alpha.20 · 30 December 2026. The [backlog](BACKLOG.md) records what each trial covered.
+Released version 0.9.0-alpha.21 · 30 December 2026. The [backlog](BACKLOG.md) records what each trial covered.
 
 ## What works
 
