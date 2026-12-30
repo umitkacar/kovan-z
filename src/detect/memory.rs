@@ -4,10 +4,11 @@
 use super::conversation;
 use regex::bytes::Regex;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     fs::File,
-    os::unix::fs::FileExt,
+    os::unix::fs::{FileExt, MetadataExt},
     path::PathBuf,
     sync::{Mutex, OnceLock},
 };
@@ -99,35 +100,93 @@ struct Seen {
     shortened_at: Option<u64>,
 }
 
-/// What was read of a record and up to where, so that a list that looks every second reads only what is new.
-static SEEN: Mutex<Option<HashMap<PathBuf, Seen>>> = Mutex::new(None);
+#[derive(Clone, Copy, Eq, PartialEq)]
+struct Stamp {
+    identity: (u64, u64),
+    len: u64,
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
+
+fn stamp(file: &File) -> Option<Stamp> {
+    let m = file.metadata().ok()?;
+    Some(Stamp {
+        identity: (m.dev(), m.ino()),
+        len: m.len(),
+        modified: (m.mtime(), m.mtime_nsec()),
+        changed: (m.ctime(), m.ctime_nsec()),
+    })
+}
+
+// A fast rewrite can preserve timestamps, and truncate followed by growth can
+// look like an append. Keep only a digest of the old end, never the text.
+fn boundary(file: &File, len: u64) -> Option<[u8; 32]> {
+    Some(Sha256::digest(part(file, len.saturating_sub(4096), len)?).into())
+}
+
+#[derive(Clone, Copy)]
+struct Cached {
+    stamp: Stamp,
+    boundary: [u8; 32],
+    seen: Seen,
+}
+
+static SEEN: Mutex<Option<HashMap<PathBuf, Cached>>> = Mutex::new(None);
 
 /// Of the Claude Code in this pane. None for every other program, and whenever anything does not fit.
 pub(crate) fn of(pane_pid: u32) -> Option<Memory> {
     let (path, file) = conversation::record(pane_pid)?;
-    let len = file.metadata().ok()?.len();
+    cached(path, file)
+}
+
+fn cached(path: PathBuf, file: File) -> Option<Memory> {
+    let current = stamp(&file)?;
     let before = {
         let seen = SEEN.lock().ok()?;
         seen.as_ref().and_then(|seen| seen.get(&path).copied())
     };
-    let now = match before {
-        Some(before) if before.len == len => before,
-        before => read(&file, len, before.unwrap_or_default()),
+    let end = boundary(&file, current.len)?;
+    if let Some(hit) = before.filter(|old| old.stamp == current && old.boundary == end) {
+        return hit.seen.memory();
+    }
+    let previous = before.filter(|old| {
+        old.stamp.identity == current.identity
+            && old.stamp.len < current.len
+            && boundary(&file, old.stamp.len) == Some(old.boundary)
+    });
+    let now = Cached {
+        stamp: current,
+        boundary: end,
+        seen: read(
+            &file,
+            current.len,
+            previous.map(|old| old.seen).unwrap_or_default(),
+        ),
     };
+    // Do not cache a reading assembled across two revisions.
+    if stamp(&file)? != current {
+        return None;
+    }
     let mut seen = SEEN.lock().ok()?;
     let seen = seen.get_or_insert_with(HashMap::new);
     if seen.len() >= 256 && !seen.contains_key(&path) {
         seen.clear();
     }
     seen.insert(path, now);
-    Some(Memory {
-        tokens: now.tokens?,
-        shortened_at: now.shortened_at,
-    })
+    now.seen.memory()
+}
+
+impl Seen {
+    fn memory(self) -> Option<Memory> {
+        Some(Memory {
+            tokens: self.tokens?,
+            shortened_at: self.shortened_at,
+        })
+    }
 }
 
 fn read(file: &File, len: u64, before: Seen) -> Seen {
-    // A record only grows. One that is shorter now is another one.
+    // Never use offsets beyond the end of a shortened record.
     let before = if len < before.len {
         Seen::default()
     } else {
@@ -255,6 +314,9 @@ mod tests {
         fn read(&self, before: Seen) -> Seen {
             read(&self.1, self.1.metadata().unwrap().len(), before)
         }
+        fn refresh(&self) -> Option<Memory> {
+            cached(self.0.clone(), File::open(&self.0).unwrap())
+        }
     }
     impl Drop for Record {
         fn drop(&mut self) {
@@ -329,16 +391,68 @@ mod tests {
     }
 
     #[test]
+    fn refresh_after_an_equal_length_rewrite() {
+        let mut record = Record::new("rewrite");
+        record.add(&answer(120_000));
+        record.1.set_modified(std::time::UNIX_EPOCH).unwrap();
+        let len = record.1.metadata().unwrap().len();
+        assert_eq!(record.refresh().unwrap().tokens, 120_000);
+        record.1.set_len(0).unwrap();
+        record.add(&answer(340_000));
+        assert_eq!(record.1.metadata().unwrap().len(), len);
+        assert_eq!(record.refresh().unwrap().tokens, 340_000);
+    }
+
+    #[test]
+    fn refresh_after_a_replacement_with_the_same_size_and_mtime() {
+        let mut record = Record::new("original");
+        record.add(&answer(120_000));
+        let mut replacement = Record::new("restored");
+        replacement.add(&answer(340_000));
+        for file in [&record.1, &replacement.1] {
+            file.set_modified(std::time::UNIX_EPOCH).unwrap();
+        }
+        assert_eq!(record.refresh().unwrap().tokens, 120_000);
+        std::fs::rename(&replacement.0, &record.0).unwrap();
+        assert_eq!(record.refresh().unwrap().tokens, 340_000);
+    }
+
+    #[test]
+    fn refresh_after_a_larger_replacement_forgets_the_old_limit() {
+        let mut record = Record::new("limit");
+        record.add(&cut("auto", 571_000, 9));
+        record.add(&answer(120_000));
+        assert_eq!(record.refresh().unwrap().shortened_at, Some(571_000));
+        let mut replacement = Record::new("larger");
+        replacement.add(&words(1000));
+        replacement.add(&answer(340_000));
+        std::fs::rename(&replacement.0, &record.0).unwrap();
+        assert_eq!(record.refresh().unwrap().sign(false), "340k");
+    }
+
+    #[test]
+    fn refresh_after_a_longer_rewrite_forgets_the_old_answer() {
+        let mut record = Record::new("regrown");
+        record.add(&answer(120_000));
+        assert_eq!(record.refresh().unwrap().tokens, 120_000);
+        record.1.set_len(0).unwrap();
+        record.add(&words(1000));
+        assert_eq!(record.refresh(), None);
+    }
+
+    #[test]
     fn what_is_known_stays_while_the_record_grows_and_goes_with_it() {
         let mut record = Record::new("grows");
         record.add(&cut("auto", 571_000, 9));
         record.add(&answer(100_000));
         let first = record.read(Seen::default());
+        let warm = record.refresh().unwrap();
         for _ in 0..40 {
             record.add(&words(STEP as usize));
         }
         // No answer in the near end and the shortening far away: both are still known.
         assert_eq!(two(record.read(first)), (Some(100_000), Some(571_000)));
+        assert_eq!(record.refresh(), Some(warm));
         record.add(&cut("auto", 967_000, 44_000));
         assert_eq!(two(record.read(first)), (Some(44_000), Some(967_000)));
         // Another record under the same name.
