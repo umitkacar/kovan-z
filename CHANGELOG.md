@@ -5,6 +5,9 @@
 - **Back to the very conversation behind a restart.** When KOVAN brings a layout back, it names for each Claude Code the conversation that was open in that pane: `claude --resume NUMBER`, for you to type. Where that is not certain, the line opens the program's list as before. KOVAN still starts no agent and types nothing. Not yet for Codex. See [Get an agent back](docs/workspace-recovery.md#get-an-agent-back).
 - **How full the memory of a Claude Code is** stands beside its name in the sidebar: `82%` of the way to the next shortening, gold from 75 % and red from 90 %. KOVAN takes the limit from the conversation's own past and guesses none, so a new conversation shows the number of tokens alone. `snapshot` has it as `memory`. Not yet for Codex. See [How full the memory is](docs/terminal-guide.md#how-full-the-memory-is).
 - **The one command says in plain words when it cannot fetch the source:** nothing was installed, and where the newest `install.sh` lies.
+- **[Flow](docs/flow.md) says why a task waits:** no worker for the skill, all of them busy or paused, or an answer that is still to come. Beside it stands what an automatic wake would need. It is a preview: KOVAN wakes nobody by itself.
+- **Flow's list keeps the title and the number of a task** in a window of 80 columns. The whole reason stands in the thread.
+- **A long queue on another computer** comes page by page with `status --page N`, instead of an answer that says "delivery unconfirmed".
 
 ## 0.9.0-alpha.21 · distribution candidate
 
