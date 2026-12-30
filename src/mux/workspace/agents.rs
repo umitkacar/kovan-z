@@ -106,11 +106,13 @@ pub(super) fn write(
         session: session.map(str::to_owned),
         before: None,
     };
+    let mut stale = false;
     if let Some(mut now) = open(&place) {
         let before = now.before.take();
         if now == sheet {
             return Ok(());
         }
+        stale = now.layout == sheet.layout;
         let there = fs::read(checkpoint).map(|bytes| mark(&bytes)).ok();
         sheet.before = [Some(Box::new(now)), before]
             .into_iter()
@@ -135,6 +137,11 @@ pub(super) fn write(
     })();
     if written.is_err() {
         let _ = fs::remove_file(&tmp);
+        // The old file belongs to this very layout and says something else, for example the conversation of before as if it were
+        // certain. Without it a recovery names nobody. A removal needs no room, so it goes on a full disk as well.
+        if stale {
+            fs::remove_file(&place)?;
+        }
     }
     written
 }
@@ -446,6 +453,38 @@ mod tests {
         assert_eq!(odd, [("codex resume".to_owned(), CHOOSE)]);
         assert_eq!(lines(&[with(A, seat(0, 0, "codex"))], "/gone/x")[0].0, "");
         assert_eq!(lines(&[with(A, seat(0, 0, "claude"))], "/gone/x")[0].0, "");
+    }
+
+    #[test]
+    fn a_failed_write_takes_back_what_is_not_true_any_more() {
+        const A: &str = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        const B: &str = "1b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        let root = std::env::temp_dir().join(format!("kovan-agents-full-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let checkpoint = root.join("workspace-v1-full.json");
+        fs::write(&checkpoint, b"one").unwrap();
+        let had = |id: &str| vec![with(id, seat(0, 0, "claude")), seat(1, 0, "codex")];
+        let save = |seats| write(&checkpoint, b"one", seats, None, None);
+        save(had(A)).unwrap();
+        // The new file cannot be written, as on a full disk.
+        let full = checkpoint.with_extension(format!("agents.{}.tmp", std::process::id()));
+        fs::create_dir(&full).unwrap();
+        // Nothing has changed: nothing has to be written, and what stands there is still so.
+        save(had(A)).unwrap();
+        assert_eq!(read(&checkpoint, b"one"), had(A));
+        // Another conversation: the word of before is not true any more.
+        assert!(save(had(B)).is_err());
+        assert_eq!(read(&checkpoint, b"one"), []);
+        // The layout itself stays, and the next save that succeeds has it all again.
+        assert_eq!(fs::read(&checkpoint).unwrap(), b"one");
+        fs::remove_dir(&full).unwrap();
+        save(had(B)).unwrap();
+        assert_eq!(read(&checkpoint, b"one"), had(B));
+        // Another layout comes, and neither it nor its agents can be written: the old layout keeps its own words.
+        fs::create_dir(&full).unwrap();
+        assert!(write(&checkpoint, b"two", had(A), None, None).is_err());
+        assert_eq!(read(&checkpoint, b"one"), had(B));
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
