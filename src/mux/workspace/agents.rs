@@ -112,7 +112,11 @@ pub(super) fn write(
         if now == sheet {
             return Ok(());
         }
-        stale = now.layout == sheet.layout;
+        // What was kept of the layout before counts as well: this one can be that layout again.
+        stale = now.layout == sheet.layout
+            || before
+                .as_ref()
+                .is_some_and(|old| old.layout == sheet.layout);
         let there = fs::read(checkpoint).map(|bytes| mark(&bytes)).ok();
         sheet.before = [Some(Box::new(now)), before]
             .into_iter()
@@ -673,5 +677,36 @@ mod tests {
         forget(&checkpoint).unwrap();
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_layout_that_comes_back_does_not_bring_an_old_conversation() {
+        const A: &str = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        const B: &str = "1b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        let root = std::env::temp_dir().join(format!("kovan-agents-back-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let checkpoint = root.join("workspace-v1-back.json");
+        let had = |id: &str| {
+            vec![Seat {
+                window: 0,
+                pane: 0,
+                agent: "claude".into(),
+                alone: true,
+                conversation: Some(id.to_owned()),
+            }]
+        };
+        // One window with A in it; then a second window: the agents first, then the layout, as the sidebar does it.
+        write(&checkpoint, b"one", had(A), None, None).unwrap();
+        fs::write(&checkpoint, b"one").unwrap();
+        write(&checkpoint, b"two", had(A), None, None).unwrap();
+        fs::write(&checkpoint, b"two").unwrap();
+        // The second window is closed again and B is open now. The agents cannot be noted, the layout can.
+        let full = checkpoint.with_extension(format!("agents.{}.tmp", std::process::id()));
+        fs::create_dir(&full).unwrap();
+        assert!(write(&checkpoint, b"one", had(B), None, None).is_err());
+        fs::write(&checkpoint, b"one").unwrap();
+        let read = read(&checkpoint, b"one");
+        fs::remove_dir_all(&root).unwrap();
+        assert!(read != had(A), "the conversation of before is named");
     }
 }

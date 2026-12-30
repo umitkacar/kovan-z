@@ -165,7 +165,12 @@ fn cached(path: PathBuf, file: File) -> Option<Memory> {
     };
     // Do not cache a reading assembled across two revisions. An agent at work writes all the time: what was known of this very record
     // stands until the next look, so that the sign does not go and come.
-    if stamp(&file)? != current {
+    // Where the record has only grown meanwhile, what was read up to the old end is whole and holds.
+    let after = stamp(&file)?;
+    let grown = after.identity == current.identity
+        && after.len >= current.len
+        && boundary(&file, current.len) == Some(end);
+    if after != current && !grown {
         return previous.and_then(|old| old.seen.memory());
     }
     let mut seen = SEEN.lock().ok()?;
