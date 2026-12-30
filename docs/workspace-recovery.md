@@ -61,7 +61,7 @@ kovan -L kovan start --detach studio
 kovan -L kovan -t studio save-workspace before-review
 ```
 
-KOVAN stores a private JSON file under `$XDG_STATE_HOME/kovan`, falling back to `~/.local/state/kovan`. It stores directory paths, window names and indices, pane layout and selection, sidebar presence, task labels and manual lanes. The file is plaintext. A second small file beside it, `workspace-v1-NAME.agents`, says in which panes Claude Code or Codex ran and whether another one of its kind sat in the same folder. It holds nothing of a command line, a session number or a conversation. A save refuses to overwrite an existing checkpoint. Use a new name after changing the layout. Beside an automatic save it also says on which computer and in which of its runs it was made, as two hashes: a [layout is offered](#after-a-crash) only where its server is known to have ended.
+KOVAN stores a private JSON file under `$XDG_STATE_HOME/kovan`, falling back to `~/.local/state/kovan`. It stores directory paths, window names and indices, pane layout and selection, sidebar presence, task labels and manual lanes. The file is plaintext. A second small file beside it, `workspace-v1-NAME.agents`, says in which panes Claude Code or Codex ran and whether another one of its kind sat in the same folder. For a Claude Code it also keeps the number of the conversation that was open, when that is certain. It holds nothing of a command line and no word of a conversation. A save refuses to overwrite an existing checkpoint. Use a new name after changing the layout. Beside an automatic save it also says on which computer and in which of its runs it was made, as two hashes: a [layout is offered](#after-a-crash) only where its server is known to have ended.
 
 ## Automatic checkpoint
 
@@ -197,12 +197,12 @@ Recovery starts no agent and types nothing. A startup script can look like a pro
 ```text
 Agents that sat here. None was started. To get one back, type its line in its pane:
   %3  0:api  /home/you/work/api
-      claude --resume      check the folder, then choose from the list
+      claude --resume 0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9 the conversation that was open here
   %6  1:infra  /home/you/work/infra
       codex resume         check the folder, then choose from the list
 ```
 
-Even a single agent can have several conversations in one folder. Both commands open the program’s own list. A folder that is gone gets no line. An agent resumes with your current settings and permissions and may use credits.
+A line with a number opens just that conversation. KOVAN names it when Claude Code itself says which one was open in that pane. It leaves the number out when the same conversation stood in two panes or is open again somewhere, when its window was shown by two sessions, when nothing had been said in it yet, or when anything about it does not fit. If you bring the same layout back twice before you open the conversation, both copies name it: open it in one of them only. Without a number the command opens the program’s own list, and so does the one for Codex: even a single agent can have several conversations in one folder. On a Mac the list is all there is for now. A folder that is gone gets no line. An agent resumes with your current settings and permissions and may use credits.
 
 The names come from the small file beside the checkpoint. Without it, or when it belongs to another save, recovery works as before and names nobody. An older KOVAN ignores the file and leaves it lying when it removes a checkpoint; `kovan checkpoints --clean` of this version finds it.
 

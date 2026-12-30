@@ -9,6 +9,7 @@ pub(super) use last::Answer;
 pub(super) use lonely::Lonely;
 
 use super::{journal, session_name, valid_id, Mux};
+use crate::detect::conversation;
 use rustix::fs::{self as unix, AtFlags, FileType, Mode, OFlags, Stat};
 use rustix::process::{geteuid, test_kill_process, Pid};
 use serde::{Deserialize, Serialize};
@@ -446,7 +447,7 @@ fn snapshot(mux: &Mux) -> io::Result<Taken> {
         folder_of_a_pane!(),
         "\x1f#{s/[\x01-\x1f\x7f]+/ /:@kovan-task}\x1f",
         "#{s/[\x01-\x1f\x7f]+/ /:@kovan-lane}\x1f#{s/[\x01-\x1f\x7f]+/ /:@kovan-name}\x1f#{pane_active}\x1f",
-        "#{s/[\x01-\x1f\x7f]+/ /:@kovan-agent}\x1f#{s/[\x01-\x1f\x7f]+/ /:pane_current_command}\x1f#{pane_pid}\x1f#{pane_dead}\x1f#{pane_id}"
+        "#{s/[\x01-\x1f\x7f]+/ /:@kovan-agent}\x1f#{s/[\x01-\x1f\x7f]+/ /:pane_current_command}\x1f#{pane_pid}\x1f#{pane_dead}\x1f#{pane_id}\x1f#{window_linked}"
     );
     let mut windows: Vec<Window> = vec![];
     let mut seats = vec![];
@@ -454,7 +455,7 @@ fn snapshot(mux: &Mux) -> io::Result<Taken> {
     let raw = mux.query(&["-N", "list-panes", "-s", "-t", target, "-F", format])?;
     for row in raw.lines() {
         let cols: Vec<_> = row.split('\x1f').collect();
-        let [idx, current, title, layout, side, dir, task, lane, label, active, tag, command, pid, dead, id] =
+        let [idx, current, title, layout, side, dir, task, lane, label, active, tag, command, pid, dead, id, linked] =
             cols.as_slice()
         else {
             return Err(io::Error::other("unsupported pane metadata"));
@@ -490,11 +491,16 @@ fn snapshot(mux: &Mux) -> io::Result<Taken> {
             let agent = (*dead == "0").then(|| agents::kind(tag, command, pid));
             if let Some(agent) = agent.flatten() {
                 identities.push((*id, *pid));
+                // A window that two sessions show stands in the layout of each of them.
+                let open = (agent == "claude" && *linked != "1")
+                    .then(|| conversation::of(pid.parse().ok()?, Path::new(*dir)))
+                    .flatten();
                 seats.push(agents::Seat {
                     window: index,
                     pane: w.panes.len(),
                     agent: agent.into(),
                     alone: false,
+                    conversation: open,
                 });
             }
             w.panes.push(Pane {
@@ -525,6 +531,17 @@ fn snapshot(mux: &Mux) -> io::Result<Taken> {
     validate(&windows)?;
     let data = serde_json::to_vec(&windows)?;
     require(data.len() <= 4 * 1024 * 1024, "checkpoint exceeds 4 MiB")?;
+    // The same conversation in two panes: nobody can say to which one it belongs. The other pane can be of another session, which has
+    // a layout of its own.
+    if seats.iter().any(|seat| seat.conversation.is_some()) {
+        let open = conversation::open();
+        for seat in &mut seats {
+            seat.conversation = seat
+                .conversation
+                .take()
+                .filter(|id| open.get(id) == Some(&1));
+        }
+    }
     // Each session has a checkpoint of its own, but a conversation belongs to a folder: an agent of the same kind in another
     // session would take the same one. Without an answer nobody is alone, and the offer is the program's own list.
     let dir = |seat: &agents::Seat| {
@@ -1560,7 +1577,9 @@ fn rebuild(
             .unwrap_or_default()
     };
     let current = recovered_folders(&paths, &since);
-    let mut offers = agents::offers(&seats, |window, pane| {
+    // Somebody can have opened it meanwhile, here or in another terminal.
+    let open = conversation::open();
+    let mut offers = agents::offers(&seats, &open, |window, pane| {
         let at = windows.iter().position(|w| w.index == window)?;
         let folder = folders[at].get(pane)?.clone();
         let id = ids[at].get(pane)?.clone();
@@ -1577,7 +1596,7 @@ fn rebuild(
     let mut waiting = false;
     for offer in &mut offers {
         if !offer.at.gone && !matches!(current.get(offer.at.id.as_str()), Some((_, true))) {
-            offer.line = "";
+            offer.line.clear();
             offer.why = "sat here. KOVAN could not confirm the shell prompt or folder. Check the folder before resuming.";
             waiting = true;
         }

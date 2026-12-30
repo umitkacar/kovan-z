@@ -59,7 +59,7 @@ struct Pane {
     folder_gone: bool,
     agent: Option<&'static str>,
     /// What gets the agent back when a person types it in this pane. KOVAN types it for nobody.
-    line: Option<&'static str>,
+    line: Option<String>,
     why: Option<&'static str>,
 }
 
@@ -224,7 +224,7 @@ fn panes(mux: &Mux, back: &super::Back) -> io::Result<Vec<Pane>> {
             folder_gone: *folder_gone,
             agent: offer.map(|offer| offer.agent),
             line: offer
-                .map(|offer| offer.line)
+                .map(|offer| offer.line.clone())
                 .filter(|line| !line.is_empty()),
             why: offer.map(|offer| offer.why),
         });

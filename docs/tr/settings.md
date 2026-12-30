@@ -40,6 +40,7 @@ KOVAN'ın size ait tek bir küçük dosyası vardır; orada [neler yapabileceği
 | `KOVAN_SERVER_SOCKET` | `kovan` adlı sunucu | KOVAN'ın başlattığı ve kendi saydığı sunucunun soketi; `kovan launch` için de geçerlidir. Sizinkinin yanında kendi KOVAN'ını çalıştıran bir program içindir: içindeki kabuklar için `TMUX_TMPDIR` değerini değiştirmesi gerekmez. Sizin olan ve başkasının yazamadığı bir klasörde, tam yol olmalıdır; başka her değer reddedilir. `kovan check-up --json` bu değişkeni ve bir üsttekini `places` içinde sayar: saymayan bir KOVAN, haber vermeden sizin kendi sunucunuza giderdi |
 | `XDG_STATE_HOME` | `~/.local/state` | `kovan/`: devir defteri, kayıt noktaları, Flow'un adımları ve üstlenmeleri, açık görünümlerin listesi. Tam yol olmalıdır, değilse yok sayılır |
 | `XDG_RUNTIME_DIR` | `~/.cache` | `kovan/`: iki başlatma birbirine girmesin diye kilit yerine geçen boş klasörler. Tam yol olmalıdır, değilse yok sayılır |
+| `CLAUDE_CONFIG_DIR` | `~/.claude` | Hiçbir şey. Claude Code'un kendi değişkenidir: KOVAN bir panelde hangi konuşmanın açık olduğunu, [onu geri getirmek için](workspace-recovery.md#bir-ajanı-geri-getirin) oradan okur. Tam yol olmalıdır, değilse yok sayılır |
 | `TMUX_TMPDIR` | `/tmp` | tmux'un bir ayarı: soketlerinin klasörü, `tmux-UID/AD`. KOVAN, `-L AD` ile verilen [sunucuyu](wiki/server.md) orada arar. Klasör yerinde olmalı: KOVAN silinmiş bir klasörü ve boş bir değeri kabul etmez. tmux tek başına o zaman haber vermeden `/tmp` klasörünü, yani başka bir sunucuyu alır |
 
 ## Kurarken ya da derlerken
@@ -95,4 +96,4 @@ Komut, hangi programın çalıştığını doğrulayamadığı kenar çubuğuna 
 | `@kovan-look` | Bu paneli gösteren pencerenin renkleri, `#yazı,#zemin`; `--look` ile açılan görünüm yazar. KOVAN ile gelen tmux, renklerini soran programa bağlı bir terminal kendi rengini bilmiyorsa bunlarla yanıt verir | yok |
 | `@kovan-title` | Bir masanın pencere başlığı, masanın kendi sunucusunda | `kovan desk` |
 
-<!-- en: 29c104819d5c -->
+<!-- en: fd0844656c3e -->

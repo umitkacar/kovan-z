@@ -1,0 +1,222 @@
+//! Which conversation a Claude Code has open, out of the small file that it keeps about itself: `sessions/PID.json` in its folder.
+//! That file is no promised interface. Everything in it is held against what the system says of the process, and whatever does
+//! not fit is no answer: then a person chooses from the program's own list, as without this file. No text of a conversation is read.
+use super::launcher;
+use serde::Deserialize;
+use std::{
+    collections::HashMap,
+    fs::{self, OpenOptions},
+    io::Read,
+    os::unix::fs::{MetadataExt, OpenOptionsExt},
+    path::{Path, PathBuf},
+};
+
+const LIMIT: u64 = 64 * 1024;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Told {
+    pid: u32,
+    /// As the system numbers it: on Linux the clock ticks of `/proc/PID/stat`, as text.
+    proc_start: String,
+    session_id: String,
+    cwd: PathBuf,
+}
+
+/// Only the form that Claude Code gives them. The word goes into a line that a person types into a shell.
+pub(crate) fn is_id(text: &str) -> bool {
+    text.len() == 36
+        && text.bytes().enumerate().all(|(at, b)| match at {
+            8 | 13 | 18 | 23 => b == b'-',
+            _ => matches!(b, b'0'..=b'9' | b'a'..=b'f'),
+        })
+}
+
+/// Where this person's Claude Code keeps its things. One that was begun with another folder is not found there.
+fn home() -> Option<PathBuf> {
+    std::env::var_os("CLAUDE_CONFIG_DIR")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".claude")))
+        .filter(|dir| dir.is_absolute())
+}
+
+/// The conversation of the Claude Code in this pane, when it stands in `folder` and can be opened again there.
+pub(crate) fn of(pane_pid: u32, folder: &Path) -> Option<String> {
+    let (pid, started) = launcher::subject(pane_pid)?;
+    told(&home()?, pid, started, folder)
+}
+
+/// How many living Claude Codes of this person have each conversation open now, in this server, in another one or in no tmux at all.
+/// Two that go on with the same one would write into each other's words.
+pub(crate) fn open() -> HashMap<String, usize> {
+    home().map_or_else(HashMap::new, |home| open_in(&home, launcher::began))
+}
+
+fn open_in(home: &Path, began: impl Fn(u32) -> Option<u64>) -> HashMap<String, usize> {
+    let mut open = HashMap::new();
+    let files = fs::read_dir(home.join("sessions")).into_iter().flatten();
+    for file in files.flatten() {
+        let name = file.file_name();
+        let pid = name.to_str().and_then(|name| name.strip_suffix(".json"));
+        let told = pid.and_then(|pid| {
+            let pid = pid.parse().ok()?;
+            says(home, pid, began(pid)?)
+        });
+        if let Some(told) = told {
+            *open.entry(told.session_id).or_insert(0) += 1;
+        }
+    }
+    open
+}
+
+fn told(home: &Path, pid: u32, started: u64, folder: &Path) -> Option<String> {
+    let told = says(home, pid, started).filter(|told| told.cwd == folder)?;
+    // A conversation in which nobody has said a word is not kept, and nothing could be opened again.
+    let kept = home
+        .join("projects")
+        .join(project(folder)?)
+        .join(format!("{}.jsonl", told.session_id));
+    fs::symlink_metadata(kept)
+        .is_ok_and(|meta| meta.is_file() && meta.len() > 0)
+        .then_some(told.session_id)
+}
+
+/// What this very process says of itself.
+fn says(home: &Path, pid: u32, started: u64) -> Option<Told> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(home.join(format!("sessions/{pid}.json")))
+        .ok()?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.uid() != rustix::process::geteuid().as_raw() || meta.len() > LIMIT {
+        return None;
+    }
+    let mut data = vec![];
+    file.take(LIMIT).read_to_end(&mut data).ok()?;
+    let told: Told = serde_json::from_slice(&data).ok()?;
+    // A number is given out again. The start says whether this file is about the process that runs now.
+    let same = told.pid == pid && told.proc_start.parse() == Ok(started);
+    (same && is_id(&told.session_id)).then_some(told)
+}
+
+/// The folder below `projects` that belongs to a working folder.
+fn project(folder: &Path) -> Option<String> {
+    let name = folder.to_str()?;
+    Some(
+        name.chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+            .collect(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ID: &str = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+
+    /// A folder as Claude Code has it, with one session that says `text`.
+    fn home_with(name: &str, text: &str) -> PathBuf {
+        let home =
+            std::env::temp_dir().join(format!("kovan-conversation-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        fs::create_dir_all(home.join("sessions")).unwrap();
+        fs::create_dir_all(home.join("projects/-w-a-b")).unwrap();
+        fs::write(home.join("sessions/77.json"), text).unwrap();
+        fs::write(home.join(format!("projects/-w-a-b/{ID}.jsonl")), "{}\n").unwrap();
+        home
+    }
+    fn said(pid: &str, start: &str, id: &str, cwd: &str) -> String {
+        format!(
+            r#"{{"pid":{pid},"procStart":{start},"sessionId":"{id}","cwd":"{cwd}","status":"idle","later":[1]}}"#
+        )
+    }
+
+    #[test]
+    fn the_conversation_of_this_very_process_in_this_folder() {
+        let folder = Path::new("/w/a_b");
+        let right = said("77", "\"4200\"", ID, "/w/a_b");
+        let home = home_with("right", &right);
+        assert_eq!(told(&home, 77, 4200, folder).as_deref(), Some(ID));
+        // Another process, one that had the number before, and another folder.
+        assert_eq!(told(&home, 78, 4200, folder), None);
+        assert_eq!(told(&home, 77, 4201, folder), None);
+        assert_eq!(told(&home, 77, 4200, Path::new("/w/a-b")), None);
+        // Nobody has said a word in it.
+        fs::remove_file(home.join(format!("projects/-w-a-b/{ID}.jsonl"))).unwrap();
+        assert_eq!(told(&home, 77, 4200, folder), None);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn whatever_does_not_fit_is_no_answer() {
+        let folder = Path::new("/w/a_b");
+        for (name, text) in [
+            ("empty", String::new()),
+            ("half", "{\"pid\":77,".into()),
+            ("pid", said("78", "\"4200\"", ID, "/w/a_b")),
+            ("number", said("77", "4200", ID, "/w/a_b")),
+            (
+                "date",
+                said("77", "\"Wed Dec 30 17:00:00 2026\"", ID, "/w/a_b"),
+            ),
+            ("id", said("77", "\"4200\"", "../../x", "/w/a_b")),
+            (
+                "long",
+                said("77", "\"4200\"", ID, "/w/a_b") + &" ".repeat(70_000),
+            ),
+        ] {
+            let home = home_with(name, &text);
+            assert_eq!(told(&home, 77, 4200, folder), None, "{name}");
+            fs::remove_dir_all(&home).unwrap();
+        }
+    }
+
+    #[test]
+    fn only_the_living_ones_count_and_each_once() {
+        const OTHER: &str = "1b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        let home = home_with("open", &said("77", "\"4200\"", ID, "/w/a_b"));
+        for (pid, start, id) in [
+            ("78", "5000", ID),
+            ("79", "6000", OTHER),
+            ("80", "7000", OTHER),
+        ] {
+            let text = said(pid, &format!("\"{start}\""), id, "/elsewhere");
+            fs::write(home.join(format!("sessions/{pid}.json")), text).unwrap();
+        }
+        fs::write(home.join("sessions/notes.json"), "{}").unwrap();
+        // 79 has ended, and its number belongs to another program now; 80 is there.
+        let began = |pid| match pid {
+            77 => Some(4200),
+            78 => Some(5000),
+            79 => Some(6001),
+            80 => Some(7000),
+            _ => None,
+        };
+        let open = open_in(&home, began);
+        assert_eq!((open.len(), open[ID], open[OTHER]), (2, 2, 1));
+        assert!(open_in(&home, |_| None).is_empty());
+        assert!(open_in(Path::new("/nowhere"), began).is_empty());
+        fs::remove_dir_all(&home).unwrap();
+        // This very process lives, and nobody has the number 0.
+        assert!(launcher::began(std::process::id()).is_some());
+        assert_eq!(launcher::began(0), None);
+    }
+
+    #[test]
+    fn an_id_is_one_word_of_a_shell() {
+        assert!(is_id(ID));
+        for odd in [
+            "",
+            "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f",
+            "0B1C2D3E-4F50-4617-8293-A4B5C6D7E8F9",
+            "0b1c2d3e_4f50-4617-8293-a4b5c6d7e8f9",
+            "0b1c2d3e-4f50-4617-8293-a4b5c6d7;rm ",
+            "--dangerously-skip-permissions-x-y-z",
+        ] {
+            assert!(!is_id(odd), "{odd:?}");
+        }
+    }
+}

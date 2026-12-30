@@ -1,13 +1,13 @@
 //! Which agent sat in which pane, in a small file beside a layout checkpoint, and the offer to get it back after a recovery.
-//! Two words can come out of the file, `claude` and `codex`. No session number, no command line and no text of a conversation
-//! goes in. The file names the bytes of the layout that it belongs to. When it is missing, unreadable or of another save, a
+//! Two words can come out of the file, `claude` and `codex`, and for a Claude Code the number of the conversation that it had
+//! open, in the one form that such a number has. No command line and no text of a conversation goes in. The file names the bytes of the layout that it belongs to. When it is missing, unreadable or of another save, a
 //! recovery is what it is without it: a comfort never costs a layout.
 use super::made::Made;
-use crate::detect;
+use crate::detect::{self, conversation};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs::{self, OpenOptions},
     io::{self, Write},
     os::unix::fs::{OpenOptionsExt, PermissionsExt},
@@ -24,6 +24,9 @@ pub(super) struct Seat {
     pub agent: String,
     /// No other pane of the whole server had an agent of this kind in this folder.
     pub alone: bool,
+    /// What it had open, when that was certain. A KOVAN of before neither writes it nor minds it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, PartialEq)]
@@ -167,7 +170,11 @@ pub(super) fn covers_move(
                 return false;
             }
             seat.window = index;
-            destination.agents.contains(&seat)
+            // An agent can begin another conversation between the two saves. It sits there all the same.
+            destination.agents.iter().any(|there| {
+                (there.window, there.pane, &there.agent, there.alone)
+                    == (seat.window, seat.pane, &seat.agent, seat.alone)
+            })
         })
 }
 
@@ -193,13 +200,15 @@ fn open(place: &Path) -> Option<Sheet> {
 
 const CHOOSE: &str = "check the folder, then choose from the list";
 const MANY: &str = "more than one sat in this folder, choose from its list";
+const THIS: &str = "the conversation that was open here";
 
-/// Where an agent sat, and the fixed line that gets a conversation back in that pane. The line never holds a folder or a name:
-/// it is typed in a pane that is in the folder already. It is empty where there is none.
+/// Where an agent sat, and the line that gets a conversation back in that pane. The line never holds a folder or a name: it is
+/// typed in a pane that is in the folder already. All that can change in it is the number of a conversation. It is empty where
+/// there is none.
 pub(super) struct Offer {
     pub at: Place,
     pub agent: &'static str,
-    pub line: &'static str,
+    pub line: String,
     pub why: &'static str,
 }
 
@@ -231,35 +240,56 @@ pub(super) fn known_seats(seats: &[Seat]) -> impl Iterator<Item = (&Seat, &'stat
 }
 
 /// One entry for each agent that has a place.
-pub(super) fn offers(seats: &[Seat], place: impl Fn(u32, usize) -> Option<Place>) -> Vec<Offer> {
+pub(super) fn offers(
+    seats: &[Seat],
+    open: &HashMap<String, usize>,
+    place: impl Fn(u32, usize) -> Option<Place>,
+) -> Vec<Offer> {
     // Older checkpoints may claim two agents are each alone in one folder.
     let places: Vec<_> = known_seats(seats)
         .filter_map(|(seat, agent)| Some((seat, agent, place(seat.window, seat.pane)?)))
         .collect();
-    let mut unique = std::collections::HashMap::new();
+    let mut unique = HashMap::new();
     for (_, agent, at) in &places {
         unique
             .entry((*agent, at.folder.clone()))
             .and_modify(|one| *one = false)
             .or_insert(true);
     }
+    // One conversation can stand in two panes, or somebody has it open again already. Two agents that go on with the same one would
+    // write into each other's words.
+    let mut open = open.clone();
+    for (seat, ..) in &places {
+        if let Some(id) = seat.conversation.clone() {
+            *open.entry(id).or_insert(0) += 1;
+        }
+    }
     places.into_iter()
         .map(|(seat, agent, at)| {
             let (line, why) = if at.gone {
                 (
-                    "",
+                    String::new(),
                     "sat here. This pane is not in its folder, and its conversations belong to that folder",
                 )
             } else {
                 let alone = seat.alone && unique[&(agent, at.folder.clone())];
+                let known = seat
+                    .conversation
+                    .as_ref()
+                    .filter(|id| agent == "claude" && conversation::is_id(id) && open[*id] == 1);
                 // An editing read in a login script can look just like a
                 // prompt. The directory can still change after our sample.
                 // Never select a conversation based on that observation.
+                // A number names one conversation whatever the folder is:
+                // typed in another one, Claude Code says that it has none.
                 let picker = match agent {
                     "claude" => "claude --resume",
                     _ => "codex resume",
                 };
-                (picker, if alone { CHOOSE } else { MANY })
+                match known {
+                    Some(id) => (format!("{picker} {id}"), THIS),
+                    None => (picker.to_owned(), if alone { CHOOSE } else { MANY }),
+                }
             };
             Offer {
                 at,
@@ -281,6 +311,13 @@ mod tests {
             pane,
             agent: agent.into(),
             alone: true,
+            conversation: None,
+        }
+    }
+    fn with(id: &str, seat: Seat) -> Seat {
+        Seat {
+            conversation: Some(id.into()),
+            ..seat
         }
     }
     fn one_of_many(agent: &str) -> Seat {
@@ -306,6 +343,7 @@ mod tests {
                 seat(1, 0, "codex"),
                 seat(2, 0, "claude"),
             ],
+            &HashMap::new(),
             |_, _| at("/project"),
         );
         assert_eq!(rows.len(), 3);
@@ -351,11 +389,56 @@ mod tests {
                 "codex sat here. This pane is not in its folder",
             ),
         ] {
-            let rows = offers(&[seat], |_, _| at(folder));
+            let rows = offers(&[seat], &HashMap::new(), |_, _| at(folder));
             let row = rows[0].to_string();
             let row = row.lines().nth(1).unwrap().trim();
             assert!(row.starts_with(line), "{row:?}");
         }
+    }
+
+    #[test]
+    fn a_known_conversation_is_named_and_never_twice() {
+        const A: &str = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        const B: &str = "1b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        let lines = |seats: &[Seat], folder: &str| -> Vec<(String, &str)> {
+            let rows = offers(seats, &HashMap::new(), |_, _| at(folder));
+            rows.into_iter().map(|row| (row.line, row.why)).collect()
+        };
+        let this = |id: &str| (format!("claude --resume {id}"), THIS);
+        let list = |why| ("claude --resume".to_owned(), why);
+        // Two in one folder, each with its own.
+        let two = [with(A, seat(0, 0, "claude")), with(B, seat(1, 0, "claude"))];
+        assert_eq!(lines(&two, "/a"), [this(A), this(B)]);
+        // The same in two panes: a person chooses. The third is not touched by it.
+        let same = [
+            with(A, seat(0, 0, "claude")),
+            with(A, seat(1, 0, "claude")),
+            with(B, seat(2, 0, "claude")),
+        ];
+        assert_eq!(lines(&same, "/a"), [list(MANY), list(MANY), this(B)]);
+        // It is open in a living agent: the list, and the other one is not touched by it.
+        let open = HashMap::from([(A.to_owned(), 1)]);
+        let rows = offers(&two, &open, |_, _| at("/a"));
+        let rows: Vec<_> = rows.into_iter().map(|row| (row.line, row.why)).collect();
+        assert_eq!(rows, [list(MANY), this(B)]);
+        // One is known, the other not.
+        let half = [with(A, seat(0, 0, "claude")), seat(1, 0, "claude")];
+        assert_eq!(lines(&half, "/a"), [this(A), list(MANY)]);
+        // A number of another form, one beside another agent, and a folder that is gone.
+        for odd in [
+            "",
+            "x; touch y",
+            "--continue",
+            "0B1C2D3E-4F50-4617-8293-A4B5C6D7E8F9",
+        ] {
+            assert_eq!(
+                lines(&[with(odd, seat(0, 0, "claude"))], "/a"),
+                [list(CHOOSE)]
+            );
+        }
+        let codex = lines(&[with(A, seat(0, 0, "codex"))], "/a");
+        assert_eq!(codex, [("codex resume".to_owned(), CHOOSE)]);
+        assert_eq!(lines(&[with(A, seat(0, 0, "claude"))], "/gone/x")[0].0, "");
     }
 
     #[test]
@@ -388,18 +471,20 @@ mod tests {
             "codex\u{1b}[2J",
         ] {
             assert!(
-                offers(&[seat(0, 0, odd)], |_, _| at("/a")).is_empty(),
+                offers(&[seat(0, 0, odd)], &HashMap::new(), |_, _| at("/a")).is_empty(),
                 "{odd:?}"
             );
         }
         // A pane that is not there, and one that is named twice.
-        assert!(offers(&[seat(9, 9, "claude")], |_, _| None).is_empty());
-        let twice = offers(&[seat(0, 0, "claude"), seat(0, 0, "codex")], |_, _| {
-            at("/a")
-        });
+        assert!(offers(&[seat(9, 9, "claude")], &HashMap::new(), |_, _| None).is_empty());
+        let twice = offers(
+            &[seat(0, 0, "claude"), seat(0, 0, "codex")],
+            &HashMap::new(),
+            |_, _| at("/a"),
+        );
         assert_eq!(twice.len(), 1);
         let folder = "/a $(touch x)\u{1b}[2J\u{202e}\n;rm";
-        let [row] = &offers(&[seat(0, 0, "claude")], |_, _| at(folder))[..] else {
+        let [row] = &offers(&[seat(0, 0, "claude")], &HashMap::new(), |_, _| at(folder))[..] else {
             panic!()
         };
         let row = row.to_string();
@@ -440,6 +525,11 @@ mod tests {
             Some("garden"),
         )
         .unwrap();
+        assert!(covered());
+        // It has begun another conversation meanwhile, or this save did not know it.
+        const A: &str = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
+        let seats = vec![with(A, seat(2, 1, "codex"))];
+        write(&old, b"before", seats, None, Some("source")).unwrap();
         assert!(covered());
     }
 

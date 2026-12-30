@@ -61,6 +61,24 @@ while read -r pane; do panes+=("$pane"); done < <(tmux -S "$sock" list-panes -s 
 for seat in 0:claude 1:claude 2:codex 3:claude 4:claude 5:claude; do
     tmux -S "$sock" set-option -pt "${panes[${seat%%:*}]}" @kovan-agent "${seat#*:}"
 done
+# What a Claude Code keeps about itself, for the first two panes. The second one has open what a pane of the other session has, too.
+one=0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9 two=1b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9
+told() { # PANE FOLDER ID
+    local pid
+    pid=$(tmux -S "$sock" display-message -p -t "$1" '#{pane_pid}')
+    mkdir -p "$root/.claude/sessions" "$root/.claude/projects/${2//[^a-zA-Z0-9]/-}"
+    echo '{}' > "$root/.claude/projects/${2//[^a-zA-Z0-9]/-}/$3.jsonl"
+    jq -n --argjson pid "$pid" --arg start "$(sed 's/.*) //' "/proc/$pid/stat" | cut -d' ' -f20)" --arg id "$3" --arg cwd "$2" \
+        '{pid: $pid, procStart: $start, sessionId: $id, cwd: $cwd, status: "idle"}' > "$root/.claude/sessions/$pid.json"
+}
+line="claude --resume      more than one sat in this folder, choose from its list"
+known=$line
+if [[ -r /proc/self/stat ]]; then
+    told "${panes[0]}" "$root/api" "$one"
+    told "${panes[1]}" "$root/api" "$two"
+    told "$(tmux -S "$sock" display-message -p -t '=guest:0' '#{pane_id}')" "$root/api" "$two"
+    known="claude --resume $one the conversation that was open here"
+fi
 for _ in $(seq 400); do
     # All six labels, and not a save in their middle.
     [[ $(jq '.agents | length' "${saved%.json}.agents" 2>/dev/null) != 5 ]] || break
@@ -71,6 +89,10 @@ done
     fail "$(cat "${saved%.json}.agents" 2>/dev/null || echo 'no file beside the checkpoint')"
 [[ $(jq -c 'keys' "${saved%.json}.agents") == '["agents","layout","made","session"]' ]] || fail 'something more is in the file'
 [[ $(cksum < "$saved") == "$before" ]] || fail 'the checkpoint itself has changed'
+if [[ -r /proc/self/stat ]]; then
+    [[ $(jq -r '.agents[] | .conversation // "-"' "${saved%.json}.agents" | tr '\n' ' ') == "$one - - - - " ]] ||
+        fail "$(cat "${saved%.json}.agents")"
+fi
 # An older KOVAN refuses a field that it does not know. The folders are left out: a person can have an agent in the name of one.
 rest=$(jq -c 'del(.[].panes[].dir)' "$saved") || fail 'the checkpoint cannot be read'
 [[ $rest == *'"panes"'* && ! $rest =~ claude|codex|agent ]] || fail "an older KOVAN could not read this checkpoint: $rest"
@@ -92,7 +114,7 @@ sed -n '/^Agents that sat here/,$p' "$root/said" > "$root/offer"
 cat > "$root/expected" <<E
 Agents that sat here. None was started. To get one back, type its line in its pane:
   ${ids[0]}  0:api  $root/api
-      claude --resume      more than one sat in this folder, choose from its list
+      $known
   ${ids[1]}  0:api  $root/api
       claude --resume      more than one sat in this folder, choose from its list
   ${ids[2]}  3:infra  $root/in fra \$(touch x)
@@ -114,7 +136,12 @@ echo 'PASS  each agent is named with its pane, folder and line, nothing is start
 # A folder was gone, so both files are kept. When it is back, the recovery is whole and both go.
 [[ -e $saved && -e ${saved%.json}.agents ]] || fail 'the files are gone although a folder was missing'
 mkdir "$root/gone"
+# Meanwhile somebody has opened the conversation in another session: nobody is asked to open it twice.
+if [[ -r /proc/self/stat ]]; then
+    told "$(tmux -S "$sock" new-window -d -P -F '#{pane_id}' -t '=fresh:' -c "$root/api" "${work[@]}")" "$root/api" "$one"
+fi
 "$bin" -S "$sock" recover-workspace "$name" second > "$root/said"
+if grep -qF "$one" "$root/said"; then fail "an open conversation is offered a second time: $(cat "$root/said")"; fi
 grep -qF 'claude --resume      check the folder, then choose from the list' "$root/said" || fail "$(cat "$root/said")"
 [[ ! -e $saved && ! -e ${saved%.json}.agents ]] || fail 'a used checkpoint was kept'
 

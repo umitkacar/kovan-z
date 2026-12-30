@@ -61,7 +61,7 @@ kovan -L kovan start --detach studio
 kovan -L kovan -t studio save-workspace before-review
 ```
 
-KOVAN, `$XDG_STATE_HOME/kovan` altında, o yoksa `~/.local/state/kovan` altında size özel bir JSON dosyası saklar. İçinde klasör yolları, pencere adları ve sıraları, panel düzeni ve seçimi, kenar çubuğunun olup olmadığı, görev başlıkları ve elle seçilmiş sütunlar bulunur. Dosya düz metindir. Yanındaki ikinci küçük dosya `workspace-v1-NAME.agents`, hangi panellerde Claude Code ya da Codex çalıştığını ve aynı klasörde kendi türünden başka biri olup olmadığını söyler. Komut satırından, oturum numarasından ya da konuşmadan hiçbir şey içermez. Kaydetme, var olan bir kaydın üzerine yazmaz; düzeni değiştirdikten sonra yeni bir ad verin. Kendiliğinden yapılan bir kayıtta, hangi bilgisayarda ve o bilgisayarın hangi açılışında yapıldığı da iki özet değer olarak durur: [düzen, yalnızca sunucusunun sona erdiği bilinen yerde önerilir](#bir-çökmeden-sonra).
+KOVAN, `$XDG_STATE_HOME/kovan` altında, o yoksa `~/.local/state/kovan` altında size özel bir JSON dosyası saklar. İçinde klasör yolları, pencere adları ve sıraları, panel düzeni ve seçimi, kenar çubuğunun olup olmadığı, görev başlıkları ve elle seçilmiş sütunlar bulunur. Dosya düz metindir. Yanındaki ikinci küçük dosya `workspace-v1-NAME.agents`, hangi panellerde Claude Code ya da Codex çalıştığını ve aynı klasörde kendi türünden başka biri olup olmadığını söyler. Claude Code için, kesin olarak biliniyorsa, açık olan konuşmanın numarasını da saklar. Komut satırından hiçbir şey, konuşmadan tek bir söz bile içermez. Kaydetme, var olan bir kaydın üzerine yazmaz; düzeni değiştirdikten sonra yeni bir ad verin. Kendiliğinden yapılan bir kayıtta, hangi bilgisayarda ve o bilgisayarın hangi açılışında yapıldığı da iki özet değer olarak durur: [düzen, yalnızca sunucusunun sona erdiği bilinen yerde önerilir](#bir-çökmeden-sonra).
 
 ## Kendiliğinden kayıt
 
@@ -169,12 +169,12 @@ Kurtarma hiçbir ajanı başlatmaz ve hiçbir şey yazmaz. Açılış betiği ko
 ```text
 Agents that sat here. None was started. To get one back, type its line in its pane:
   %3  0:api  /home/you/work/api
-      claude --resume      check the folder, then choose from the list
+      claude --resume 0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9 the conversation that was open here
   %6  1:infra  /home/you/work/infra
       codex resume         check the folder, then choose from the list
 ```
 
-Tek bir ajanın bile aynı klasörde birkaç konuşması olabilir. Her iki komut da programın kendi listesini açar. KOVAN her paneli ayrı kontrol eder. Klasör değiştiyse veya komut istemi algılanamadıysa kaydı saklar ve komut önermez. Bu durumda JSON yanıtında `"whole":false` ve `"line":null` görünür. Ajan mevcut ayarlarınız ve izinlerinizle devam eder ve kotanızdan harcayabilir.
+Numaralı satır doğrudan o konuşmayı açar. KOVAN numarayı, o panelde hangi konuşmanın açık olduğunu Claude Code kendisi söylüyorsa yazar. Aynı konuşma iki panelde açıksa ya da başka bir yerde yeniden açılmışsa, penceresini iki oturum birden gösteriyorsa, içinde henüz bir şey konuşulmamışsa ya da bilgilerden biri uymuyorsa numara yazılmaz. Konuşmayı açmadan aynı düzeni iki kez geri getirirseniz iki kopya da aynı numarayı söyler; konuşmayı yalnızca birinde açın. Numarasız komut programın kendi listesini açar; Codex komutu da öyledir, çünkü tek bir ajanın bile aynı klasörde birkaç konuşması olabilir. Mac’te şimdilik yalnızca liste vardır. KOVAN her paneli ayrı kontrol eder. Klasör değiştiyse veya komut istemi algılanamadıysa kaydı saklar ve komut önermez. Bu durumda JSON yanıtında `"whole":false` ve `"line":null` görünür. Ajan mevcut ayarlarınız ve izinlerinizle devam eder ve kotanızdan harcayabilir.
 
 Bu bilgiler kaydın yanındaki küçük dosyadan gelir. Dosya yoksa ya da başka bir kayda aitse kurtarma eskisi gibi çalışır ve kimseyi saymaz. Eski bir KOVAN bu dosyayı yok sayar ve bir kaydı silerken geride bırakır; bu sürümün `kovan checkpoints --clean` komutu onu bulur.
 
@@ -182,4 +182,4 @@ Kayıt biçimi, KOVAN'la gelen tmux 3.8a düzenine göredir. En çok 64 pencere,
 
 Tek bir devir için `kovan restore ID %PANEL` kullanın. Ayrı ortamda yapılan kabul denemeleri için [çalışma alanı testine](../../tests/workspace.sh) ve [başlatma testine](../../tests/launch.sh) bakın.
 
-<!-- en: b9f6b39206d0 -->
+<!-- en: c180239544d0 -->

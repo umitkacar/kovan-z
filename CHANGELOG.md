@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Back to the very conversation behind a restart.** When KOVAN brings a layout back, it names for each Claude Code the conversation that was open in that pane: `claude --resume NUMBER`, for you to type. Where that is not certain, the line opens the program's list as before. KOVAN still starts no agent and types nothing. Linux only for now, and not yet for Codex. See [Get an agent back](docs/workspace-recovery.md#get-an-agent-back).
+
 ## 0.9.0-alpha.21 · distribution candidate
 
 - **KOVAN opens in English on every system,** also on one that is set to Turkish. For Turkish type [`kovan language tr`](docs/cli.md#language); the choice stays. `kovan language system` follows your system as before, and `KOVAN_LANGUAGE` still goes before all of that. A session that runs keeps its language until `kovan start NAME`.

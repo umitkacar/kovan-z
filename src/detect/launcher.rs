@@ -124,6 +124,27 @@ pub fn is_shell(pid: u32) -> bool {
     }
 }
 
+/// The start of any living process, as `subject` numbers it. It needs no terminal of this server.
+pub(super) fn began(pid: u32) -> Option<u64> {
+    #[cfg(target_os = "linux")]
+    {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        // Behind the name, which can hold blanks and brackets: the state, and the start as the twentieth word.
+        let mut words = stat.rsplit_once(") ")?.1.split_ascii_whitespace();
+        let state = words.next()?;
+        (!matches!(state, "Z" | "X")).then(|| words.nth(18)?.parse().ok())?
+    }
+    #[cfg(target_os = "macos")]
+    return lifetime(pid)
+        .filter(|(state, _)| *state != 5)
+        .map(|(_, began)| began);
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = pid;
+        None
+    }
+}
+
 /// Any process of macOS, with a terminal or without: its state as the kernel numbers it, and its start in microseconds.
 /// None when it has ended.
 #[cfg(target_os = "macos")]
