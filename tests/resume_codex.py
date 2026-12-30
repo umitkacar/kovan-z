@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 if not os.path.exists("/proc/self/comm"):
@@ -23,7 +24,8 @@ ENV = {"PATH": os.environ["PATH"], "HOME": str(ROOT), "XDG_STATE_HOME": str(ROOT
 SOCK = ROOT / "s"
 DAY = ROOT / ".codex/sessions/2026/12/30"
 API = ROOT / "api"
-IDS = {name: f"01a2c8e2-{n}371-75a0-9b6c-143f5c6d7e8f" for n, name in enumerate(("one", "two", "left", "shared", "helper"))}
+# Of its own for each run: whoever holds a record open on this computer is counted, so also the stand-ins of a second run beside this one.
+IDS = {name: str(uuid.uuid4()) for name in ("one", "two", "left", "shared", "helper")}
 # It opens the records that its file names, in that order, and keeps them open; a word more in one of them is said by the test.
 STANDIN = """import sys, time
 open('/proc/self/comm', 'w').write('codex')
