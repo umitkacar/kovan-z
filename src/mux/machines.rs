@@ -1150,6 +1150,9 @@ const LONGEST: Duration = Duration::from_millis(400);
 /// How long a key is offered again while the program writes between our look and the sending.
 /// It bounds when another try is begun after a refusal, not when the last one ends: each try asks the age and the question anew.
 const OFFERED: Duration = Duration::from_millis(300);
+/// The same where nothing was asked and nothing is. A program that draws without a pause is ahead of us again and again when the computer
+/// gives us little time, and there is no question that the key could answer. Its receipt has to be good all the while.
+const OFFERED_CALM: Duration = Duration::from_secs(1);
 /// So many bytes of letters go to a program at once when they have waited here. No agent takes so few for a paste.
 const TOGETHER: usize = 64;
 /// How long we remember whether an agent stands in a pane that a view follows.
@@ -1864,7 +1867,9 @@ impl OwnWindow<'_> {
             } else {
                 thread::sleep(AT_ONCE);
             }
-            if begun.elapsed() >= OFFERED {
+            let calm = receipt.is_calm() && !inside && matches!(self.asks(frame), Target::Ordinary);
+            let most = if calm { OFFERED_CALM } else { OFFERED };
+            if begun.elapsed() >= most {
                 return Ok(None);
             }
             *frame = self.look(None)?;
