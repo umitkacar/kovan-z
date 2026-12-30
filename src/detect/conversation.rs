@@ -56,6 +56,19 @@ fn of_claude(pane_pid: u32, folder: &Path) -> Option<String> {
     told(&home()?, pid, started, folder)
 }
 
+/// Whether this conversation of an agent in this folder is still kept, where the agent of this person would look for it now.
+pub(crate) fn is_kept(agent: &str, id: &str, folder: &Path) -> bool {
+    let there = |home: PathBuf| {
+        let path = home.join("projects").join(project(folder)?);
+        plain(&path.join(format!("{id}.jsonl")))
+    };
+    match agent {
+        "claude" => home().and_then(there).is_some_and(|(_, len)| len > 0),
+        "codex" => records::is_kept(id),
+        _ => false,
+    }
+}
+
 /// How many living agents of this person have each conversation open now, in this server, in another one or in no tmux at all.
 /// Two that go on with the same one would write into each other's words.
 pub(crate) fn open() -> HashMap<String, usize> {

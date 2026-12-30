@@ -129,6 +129,14 @@ try:
         fail(f"another offer: {said}")
     print("PASS  each pane gets the line of its own conversation, and the list where that is not certain")
 
+    record_of_two = DAY / f"rollout-2026-12-30T21-37-05-{IDS['two']}.jsonl"
+    record_of_two.rename(ROOT / "put-away.jsonl")
+    said = kovan("recover-workspace", "back", "later")
+    if IDS["two"] in said or IDS["left"] not in said or "its conversation is not there any more, choose from the list" not in said:
+        fail(f"a conversation that is gone is offered: {said}")
+    (ROOT / "put-away.jsonl").rename(record_of_two)
+    print("PASS  a conversation whose record is gone is not offered")
+
     pane = core("new-window", "-d", "-P", "-F", "#{pane_id}", "-t", "=fresh:", "-c", API, *work("two"))
     ready(pane)
     said = kovan("recover-workspace", "back", "twice")

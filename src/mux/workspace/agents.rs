@@ -210,6 +210,7 @@ const MANY: &str = "more than one sat in this folder, choose from its list";
 const THIS: &str = "the conversation that was open here";
 // Codex keeps the ones open that a person has left inside it. What it wrote in last is certain, what stood on its screen is not.
 const LAST: &str = "the last conversation that was written in here";
+const GONE: &str = "its conversation is not there any more, choose from the list";
 
 /// Where an agent sat, and the line that gets a conversation back in that pane. The line never holds a folder or a name: it is
 /// typed in a pane that is in the folder already. All that can change in it is the number of a conversation. It is empty where
@@ -252,6 +253,7 @@ pub(super) fn known_seats(seats: &[Seat]) -> impl Iterator<Item = (&Seat, &'stat
 pub(super) fn offers(
     seats: &[Seat],
     open: &HashMap<String, usize>,
+    is_kept: impl Fn(&str, &str, &str) -> bool,
     place: impl Fn(u32, usize) -> Option<Place>,
 ) -> Vec<Offer> {
     // Older checkpoints may claim two agents are each alone in one folder.
@@ -296,6 +298,7 @@ pub(super) fn offers(
                     _ => ("codex resume", LAST),
                 };
                 match known {
+                    Some(id) if !is_kept(agent, id, &at.folder) => (picker.to_owned(), GONE),
                     Some(id) => (format!("{picker} {id}"), this),
                     None => (picker.to_owned(), if alone { CHOOSE } else { MANY }),
                 }
@@ -313,6 +316,8 @@ pub(super) fn offers(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const KEPT: fn(&str, &str, &str) -> bool = |_, _, _| true;
 
     fn seat(window: u32, pane: usize, agent: &str) -> Seat {
         Seat {
@@ -353,6 +358,7 @@ mod tests {
                 seat(2, 0, "claude"),
             ],
             &HashMap::new(),
+            KEPT,
             |_, _| at("/project"),
         );
         assert_eq!(rows.len(), 3);
@@ -398,7 +404,7 @@ mod tests {
                 "codex sat here. This pane is not in its folder",
             ),
         ] {
-            let rows = offers(&[seat], &HashMap::new(), |_, _| at(folder));
+            let rows = offers(&[seat], &HashMap::new(), KEPT, |_, _| at(folder));
             let row = rows[0].to_string();
             let row = row.lines().nth(1).unwrap().trim();
             assert!(row.starts_with(line), "{row:?}");
@@ -410,7 +416,7 @@ mod tests {
         const A: &str = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
         const B: &str = "1b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9";
         let lines = |seats: &[Seat], folder: &str| -> Vec<(String, &str)> {
-            let rows = offers(seats, &HashMap::new(), |_, _| at(folder));
+            let rows = offers(seats, &HashMap::new(), KEPT, |_, _| at(folder));
             rows.into_iter().map(|row| (row.line, row.why)).collect()
         };
         let this = |id: &str| (format!("claude --resume {id}"), THIS);
@@ -427,9 +433,17 @@ mod tests {
         assert_eq!(lines(&same, "/a"), [list(MANY), list(MANY), this(B)]);
         // It is open in a living agent: the list, and the other one is not touched by it.
         let open = HashMap::from([(A.to_owned(), 1)]);
-        let rows = offers(&two, &open, |_, _| at("/a"));
+        let rows = offers(&two, &open, KEPT, |_, _| at("/a"));
         let rows: Vec<_> = rows.into_iter().map(|row| (row.line, row.why)).collect();
         assert_eq!(rows, [list(MANY), this(B)]);
+        // The record of the first one is gone: the list with a word about it, and the other one is not touched by it.
+        let is_kept = |agent: &str, id: &str, folder: &str| {
+            assert_eq!((agent, folder), ("claude", "/a"));
+            id != A
+        };
+        let rows = offers(&two, &HashMap::new(), is_kept, |_, _| at("/a"));
+        let rows: Vec<_> = rows.into_iter().map(|row| (row.line, row.why)).collect();
+        assert_eq!(rows, [list(GONE), this(B)]);
         // One is known, the other not.
         let half = [with(A, seat(0, 0, "claude")), seat(1, 0, "claude")];
         assert_eq!(lines(&half, "/a"), [this(A), list(MANY)]);
@@ -517,20 +531,23 @@ mod tests {
             "codex\u{1b}[2J",
         ] {
             assert!(
-                offers(&[seat(0, 0, odd)], &HashMap::new(), |_, _| at("/a")).is_empty(),
+                offers(&[seat(0, 0, odd)], &HashMap::new(), KEPT, |_, _| at("/a")).is_empty(),
                 "{odd:?}"
             );
         }
         // A pane that is not there, and one that is named twice.
-        assert!(offers(&[seat(9, 9, "claude")], &HashMap::new(), |_, _| None).is_empty());
+        assert!(offers(&[seat(9, 9, "claude")], &HashMap::new(), KEPT, |_, _| None).is_empty());
         let twice = offers(
             &[seat(0, 0, "claude"), seat(0, 0, "codex")],
             &HashMap::new(),
+            KEPT,
             |_, _| at("/a"),
         );
         assert_eq!(twice.len(), 1);
         let folder = "/a $(touch x)\u{1b}[2J\u{202e}\n;rm";
-        let [row] = &offers(&[seat(0, 0, "claude")], &HashMap::new(), |_, _| at(folder))[..] else {
+        let [row] = &offers(&[seat(0, 0, "claude")], &HashMap::new(), KEPT, |_, _| {
+            at(folder)
+        })[..] else {
             panic!()
         };
         let row = row.to_string();

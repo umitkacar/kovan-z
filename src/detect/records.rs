@@ -54,6 +54,29 @@ pub(super) fn of(pane_pid: u32) -> Option<String> {
     same.then(|| last(&sessions()?, &held)).flatten()
 }
 
+/// Whether the record of this conversation is still among the others. One that was put away or removed is not.
+pub(super) fn is_kept(id: &str) -> bool {
+    sessions().is_some_and(|sessions| find(&sessions, id, 3))
+}
+
+fn find(folder: &Path, id: &str, deeper: usize) -> bool {
+    let end = format!("-{id}.jsonl");
+    // Year, month and day; then the records.
+    fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|entry| {
+            if deeper > 0 {
+                return entry.file_type().is_ok_and(|kind| kind.is_dir())
+                    && find(&entry.path(), id, deeper - 1);
+            }
+            let name = entry.file_name();
+            name.to_str().is_some_and(|name| name.ends_with(&end))
+                && plain(&entry.path()).is_some_and(|(_, len)| len > 0)
+        })
+}
+
 /// How many living Codexes of this person have each conversation open.
 pub(super) fn open(into: &mut HashMap<String, usize>) {
     for pid in launcher::every("codex") {
@@ -190,6 +213,17 @@ mod tests {
             assert_eq!(of(&[&helper, &b, &a]).as_deref(), Some(A));
             assert_eq!(of(&[&helper]), None);
         }
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_record_is_found_by_its_number_alone() {
+        let root = sessions("found");
+        let a = record(&root, A, PERSON, 100);
+        assert!(find(&root, A, 3) && !find(&root, B, 3));
+        assert!(!find(Path::new("/nowhere"), A, 3));
+        fs::write(&a, "").unwrap();
+        assert!(!find(&root, A, 3));
         fs::remove_dir_all(&root).unwrap();
     }
 

@@ -204,7 +204,7 @@ Agents that sat here. None was started. To get one back, type its line in its pa
       codex resume         check the folder, then choose from the list
 ```
 
-When the saved Claude Code process, folder and nonempty conversation record match, KOVAN can suggest `claude --resume` followed by that conversation’s ID. It omits the ID for a window shared by two sessions, a duplicate ID, or a conversation it detects as already open. If you restore the layout twice before resuming, both copies can show the same ID. Resume it in just one pane.
+When the saved Claude Code process, folder and nonempty conversation record match, KOVAN can suggest `claude --resume` followed by that conversation’s ID. It omits the ID for a window shared by two sessions, a duplicate ID, a conversation it detects as already open, or one whose record is no longer there. If you restore the layout twice before resuming, both copies can show the same ID. Resume it in just one pane.
 
 For Codex it can suggest `codex resume` followed by the ID of the last conversation that was written in that pane. Codex keeps a conversation open that you left with `/new` or `/resume`, so KOVAN cannot tell which one was on the screen. When Codex runs with its service in the background, one process holds the conversations of all panes, and KOVAN suggests the list. Newer versions start that service by default; `daemon_auto_start = false` under `[features]` in Codex’s `config.toml` turns it off.
 

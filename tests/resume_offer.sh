@@ -11,7 +11,7 @@ root=$(cd "$root" && pwd -P)
 export HOME="$root" XDG_STATE_HOME="$root/state" SHELL=/bin/bash TERM=xterm-256color XDG_RUNTIME_DIR="$root"
 sock="$root/s"
 state="$root/state/kovan"
-trap 'if [[ -S $sock ]]; then for s in team guest fresh first second plain other; do tmux -S "$sock" kill-session -t "=$s" 2>/dev/null || true; done; fi' EXIT
+trap 'if [[ -S $sock ]]; then for s in team guest fresh first second third plain other; do tmux -S "$sock" kill-session -t "=$s" 2>/dev/null || true; done; fi' EXIT
 trap 'echo "resume offer: stopped at line $LINENO" >&2' ERR
 fail() {
     echo "resume offer: $*" >&2
@@ -134,6 +134,14 @@ echo 'PASS  each agent is named with its pane, folder and line, nothing is start
 
 # A folder was gone, so both files are kept. When it is back, the recovery is whole and both go.
 [[ -e $saved && -e ${saved%.json}.agents ]] || fail 'the files are gone although a folder was missing'
+# The record of the conversation is gone, as when its time has run out: the number would open nothing.
+kept=$root/.claude/projects/${root//[^a-zA-Z0-9]/-}-api/$one.jsonl
+mv "$kept" "$root/put-away"
+"$bin" -S "$sock" recover-workspace "$name" third > "$root/said"
+if grep -qF "$one" "$root/said"; then fail "a conversation that is gone is offered: $(cat "$root/said")"; fi
+grep -qF 'claude --resume      its conversation is not there any more, choose from the list' "$root/said" ||
+    fail "no word that it is gone: $(cat "$root/said")"
+mv "$root/put-away" "$kept"
 mkdir "$root/gone"
 # Meanwhile somebody has opened the conversation in another session: nobody is asked to open it twice.
 told "$(tmux -S "$sock" new-window -d -P -F '#{pane_id}' -t '=fresh:' -c "$root/api" "${work[@]}")" "$root/api" "$one"

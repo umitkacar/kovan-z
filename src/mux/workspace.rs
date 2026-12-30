@@ -1579,7 +1579,10 @@ fn rebuild(
     let current = recovered_folders(&paths, &since);
     // Somebody can have opened it meanwhile, here or in another terminal.
     let open = conversation::open();
-    let mut offers = agents::offers(&seats, &open, |window, pane| {
+    // And its record can have been removed since the save. The number alone would open nothing then.
+    let is_kept =
+        |agent: &str, id: &str, folder: &str| conversation::is_kept(agent, id, Path::new(folder));
+    let mut offers = agents::offers(&seats, &open, is_kept, |window, pane| {
         let at = windows.iter().position(|w| w.index == window)?;
         let folder = folders[at].get(pane)?.clone();
         let id = ids[at].get(pane)?.clone();

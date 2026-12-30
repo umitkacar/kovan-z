@@ -176,7 +176,7 @@ Agents that sat here. None was started. To get one back, type its line in its pa
       codex resume         check the folder, then choose from the list
 ```
 
-Kayıt sırasında Claude Code’un süreci ve klasörü eşleşiyorsa ve konuşma dosyası boş değilse KOVAN, `claude --resume` komutunun yanında konuşma kimliğini gösterebilir. İki oturum aynı pencereyi gösteriyorsa, kimlik birden fazla panelde geçiyorsa veya KOVAN konuşmanın zaten açık olduğunu saptarsa kimliği göstermez. Konuşmayı açmadan aynı düzeni iki kez geri getirirseniz her iki kopyada da aynı kimlik görünebilir. Konuşmayı tek panelde açın.
+Kayıt sırasında Claude Code’un süreci ve klasörü eşleşiyorsa ve konuşma dosyası boş değilse KOVAN, `claude --resume` komutunun yanında konuşma kimliğini gösterebilir. İki oturum aynı pencereyi gösteriyorsa, kimlik birden fazla panelde geçiyorsa KOVAN konuşmanın zaten açık olduğunu saptarsa veya konuşmanın kaydı artık yerinde değilse kimliği göstermez. Konuşmayı açmadan aynı düzeni iki kez geri getirirseniz her iki kopyada da aynı kimlik görünebilir. Konuşmayı tek panelde açın.
 
 Codex için KOVAN, `codex resume` komutunun yanında o panelde en son yazılan konuşmanın kimliğini gösterebilir. Codex, `/new` ya da `/resume` ile ayrıldığınız konuşmayı da açık tutar; bu yüzden KOVAN ekranda hangisinin durduğunu bilemez. Codex arka plan hizmetiyle çalışıyorsa bütün panellerin konuşmalarını tek süreç tutar ve KOVAN listeyi önerir. Yeni sürümler bu hizmeti kendiliğinden başlatır; Codex’in `config.toml` dosyasında `[features]` altındaki `daemon_auto_start = false` onu kapatır.
 
@@ -188,4 +188,4 @@ Kayıt biçimi, KOVAN'la gelen tmux 3.8a düzenine göredir. En çok 64 pencere,
 
 Tek bir devir için `kovan restore ID %PANEL` kullanın. Ayrı ortamda yapılan kabul denemeleri için [çalışma alanı testine](../../tests/workspace.sh) ve [başlatma testine](../../tests/launch.sh) bakın.
 
-<!-- en: 166518f1685b -->
+<!-- en: 3c9f5d66c963 -->
