@@ -399,6 +399,7 @@ mod tests {
             id: "%1".into(),
             name: String::new(),
             named: false,
+            pid: 0,
             window: String::new(),
             agent: Some("codex".into()),
             kind: crate::mux::Kind::Agent,

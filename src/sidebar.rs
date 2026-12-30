@@ -1,4 +1,5 @@
 //! Local, read-only pane list. Only a click, Enter or Tab requests focus.
+use crate::detect::memory::Memory;
 use crate::i18n::{self, Lang, Msg};
 use crate::rail::fit;
 use crate::zoom;
@@ -39,6 +40,8 @@ pub struct Row {
     pub state: String,
     pub detail: String,
     pub active: bool,
+    /// How full the context of its agent is, where that is known.
+    pub memory: Option<Memory>,
 }
 
 fn alert(state: &str) -> bool {
@@ -84,6 +87,19 @@ impl Row {
 
     fn attention(&self) -> bool {
         alert(&self.state)
+    }
+
+    /// The sign of the memory and its color, when `room` cells are left beside a name that can still be read. From three quarters on
+    /// it is told also where there is little room: then a person may want to finish or to shorten before it happens by itself.
+    fn memory(&self, lang: Lang, room: usize) -> Option<(String, u8)> {
+        let memory = self.memory?;
+        let (color, name) = match memory.percent() {
+            Some(90..) => (CORAL, 6),
+            Some(75..) => (GOLD, 6),
+            _ => (MUTED, 14),
+        };
+        let sign = format!(" {}", memory.sign(lang == Lang::Tr));
+        (room >= name + sign.chars().count()).then_some((sign, color))
     }
 
     fn matches(&self, needle: &str, status_needle: &str, lang: Lang, unseen: bool) -> bool {
@@ -618,13 +634,18 @@ impl List {
                     } else {
                         put(active, 1, BLUE, bg, true)?;
                         let status = label.chars().count().max(7);
+                        let memory = row.memory(self.lang, w - status - 4);
+                        let cells = memory.as_ref().map_or(0, |(sign, _)| sign.chars().count());
                         put(
                             &row.name,
-                            w - status - 4,
+                            w - status - 4 - cells,
                             if selected { GOLD } else { INK },
                             bg,
                             selected,
                         )?;
+                        if let Some((sign, color)) = &memory {
+                            put(sign, cells, *color, bg, false)?;
+                        }
                         put(&format!(" {label:>status$} "), status + 2, color, bg, false)?;
                     }
                 } else if count == 0 && y == first {
@@ -1048,10 +1069,75 @@ mod tests {
             window: "north".into(),
             detail: "a_rule".into(),
             active,
+            memory: None,
         }
     }
     fn key(l: &mut List, code: KeyCode) -> Action {
         l.key(KeyEvent::new(code, KeyModifiers::NONE), 2)
+    }
+
+    /// One row as it is seen, without its colors.
+    fn seen(lang: Lang, cols: u16, memory: Option<Memory>) -> String {
+        let mut list = List {
+            lang,
+            ..List::default()
+        };
+        list.replace(vec![Row {
+            agent: Some("claude".into()),
+            name: "the writer of pages".into(),
+            memory,
+            ..row("%1", "idle", false)
+        }]);
+        let mut frame = Vec::new();
+        list.draw(&mut frame, Layout::new(cols, 1)).unwrap();
+        let frame = String::from_utf8(frame).unwrap();
+        let mut text = String::new();
+        let mut rest = frame.chars();
+        while let Some(c) = rest.next() {
+            if c == '\u{1b}' {
+                rest.by_ref().skip(1).find(|c| c.is_ascii_alphabetic());
+            } else {
+                text.push(c);
+            }
+        }
+        text
+    }
+
+    #[test]
+    fn the_memory_stands_beside_the_name_and_never_takes_the_state_away() {
+        use unicode_width::UnicodeWidthStr;
+        let full = |tokens| {
+            Some(Memory {
+                tokens,
+                shortened_at: Some(1_000_000),
+            })
+        };
+        let open = Some(Memory {
+            tokens: 365_400,
+            shortened_at: None,
+        });
+        for (lang, state) in [(Lang::En, "STANDBY"), (Lang::Tr, "HAZIR")] {
+            let part = |n: u8| {
+                Memory {
+                    tokens: u64::from(n) * 10_000,
+                    shortened_at: Some(1_000_000),
+                }
+                .sign(lang == Lang::Tr)
+            };
+            for cols in 14..=60 {
+                for memory in [None, open, full(500_000), full(800_000), full(950_000)] {
+                    let text = seen(lang, cols, memory);
+                    assert_eq!(text.width(), usize::from(cols), "{text:?}");
+                    assert!(cols < 20 || text.contains(state), "{cols} {text:?}");
+                }
+            }
+            // Much is told early, little only where there is room. Without a memory the row is what it was.
+            assert!(seen(lang, 28, full(800_000)).contains(&part(80)));
+            assert!(!seen(lang, 28, full(500_000)).contains(&part(50)));
+            assert!(seen(lang, 40, full(500_000)).contains(&part(50)));
+            assert!(seen(lang, 40, open).contains(" 365k "));
+            assert!(!seen(lang, 60, None).contains(['%', 'k']));
+        }
     }
 
     #[test]

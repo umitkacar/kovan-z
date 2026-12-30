@@ -269,6 +269,9 @@ struct Row {
     /// How often the tmux window of this pane has rung its bell. Absent before the first one.
     #[serde(skip_serializing_if = "Option::is_none")]
     rang: Option<u64>,
+    /// How full the context of a Claude Code is. Absent where nobody can say it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    memory: Option<crate::detect::memory::Memory>,
     /// Each fact with its witness. Only where the agent's own hooks have recorded something.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     signals: Vec<join::Signal>,
@@ -740,6 +743,9 @@ fn read(
             program: Some(clean(entry.command)).filter(|name| !entry.dead && !name.is_empty()),
             team: grant.and_then(|grant| grant.team(entry.session_name, entry.window_name)),
         });
+        let memory = (pane.agent.as_deref() == Some("claude") && !entry.dead)
+            .then(|| crate::detect::memory::of(pin.pid))
+            .flatten();
         rows.push(Row {
             pin,
             process,
@@ -760,6 +766,7 @@ fn read(
             synchronized,
             printed_ms: printed(rest, captured_ms),
             rang: rang(rest),
+            memory,
             signals,
         });
     }
@@ -948,6 +955,7 @@ mod tests {
             synchronized: false,
             printed_ms: None,
             rang: None,
+            memory: None,
             signals: Vec::new(),
         }
     }

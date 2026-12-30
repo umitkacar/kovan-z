@@ -64,7 +64,7 @@ From outside the pane, or for a program, [`kovan name PIN TEXT`](../cli.md#name)
 | **Settings** | [`NO_COLOR`](../settings.md) |
 | **Pane options** | [`@kovan-sidebar`](../settings.md#pane-options) · [`@kovan-sidebar-pid`](../settings.md#pane-options) · [`@kovan-name`](../settings.md#pane-options) · [`@kovan-window-sidebar`](../settings.md#pane-options) · [`@kovan-sidebar-width`](../settings.md#pane-options) |
 | **Go deeper** | [Terminal guide](../terminal-guide.md) · [Keyboard reference](../keyboard.md) |
-| **In the code** | [`src/sidebar.rs`](../../src/sidebar.rs) · [`src/rail.rs`](../../src/rail.rs) · [`src/watch.rs`](../../src/watch.rs) · [`src/zoom.rs`](../../src/zoom.rs) · [`src/raw.rs`](../../src/raw.rs) · [`src/mux/workspace/lonely.rs`](../../src/mux/workspace/lonely.rs) · [`src/mux/name.rs`](../../src/mux/name.rs) |
+| **In the code** | [`src/sidebar.rs`](../../src/sidebar.rs) · [`src/detect/memory.rs`](../../src/detect/memory.rs) · [`src/rail.rs`](../../src/rail.rs) · [`src/watch.rs`](../../src/watch.rs) · [`src/zoom.rs`](../../src/zoom.rs) · [`src/raw.rs`](../../src/raw.rs) · [`src/mux/workspace/lonely.rs`](../../src/mux/workspace/lonely.rs) · [`src/mux/name.rs`](../../src/mux/name.rs) |
 | **Proved by** | [`experience.py`](../../tests/experience.py) · [`terminal_gone.py`](../../tests/terminal_gone.py) · [`sidebar_hint.rs`](../../tests/sidebar_hint.rs) · [`sidebar_race.sh`](../../tests/sidebar_race.sh) · [`window_sidebar.sh`](../../tests/window_sidebar.sh) · [`moved_sidebar.sh`](../../tests/moved_sidebar.sh) · [`open_all.sh`](../../tests/open_all.sh) · [`lonely_sidebar.sh`](../../tests/lonely_sidebar.sh) · [`pane_name.sh`](../../tests/pane_name.sh) |
 
 [Map of KOVAN](README.md)

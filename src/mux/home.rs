@@ -1747,6 +1747,7 @@ mod tests {
             window: "0 project".into(),
             name: "claude %1".into(),
             named: false,
+            pid: 0,
             state: "idle".into(),
             detail: String::new(),
             draft: false,

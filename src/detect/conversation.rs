@@ -5,7 +5,7 @@ use super::launcher;
 use serde::Deserialize;
 use std::{
     collections::HashMap,
-    fs::{self, OpenOptions},
+    fs::{self, File, OpenOptions},
     io::Read,
     os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
@@ -70,27 +70,44 @@ fn open_in(home: &Path, began: impl Fn(u32) -> Option<u64>) -> HashMap<String, u
     open
 }
 
+/// The record of the conversation that the Claude Code in this pane has open.
+pub(super) fn record(pane_pid: u32) -> Option<(PathBuf, File)> {
+    let (pid, started) = launcher::subject(pane_pid)?;
+    let home = home()?;
+    let path = kept(&home, &says(&home, pid, started)?)?;
+    let (file, _) = plain(&path)?;
+    Some((path, file))
+}
+
 fn told(home: &Path, pid: u32, started: u64, folder: &Path) -> Option<String> {
     let told = says(home, pid, started).filter(|told| told.cwd == folder)?;
     // A conversation in which nobody has said a word is not kept, and nothing could be opened again.
-    let kept = home
-        .join("projects")
-        .join(project(folder)?)
-        .join(format!("{}.jsonl", told.session_id));
-    fs::symlink_metadata(kept)
-        .is_ok_and(|meta| meta.is_file() && meta.len() > 0)
-        .then_some(told.session_id)
+    let there = plain(&kept(home, &told)?).is_some_and(|(_, len)| len > 0);
+    there.then_some(told.session_id)
+}
+
+/// Where the record of its conversation belongs.
+fn kept(home: &Path, told: &Told) -> Option<PathBuf> {
+    let folder = home.join("projects").join(project(&told.cwd)?);
+    Some(folder.join(format!("{}.jsonl", told.session_id)))
+}
+
+/// A file of this person, and no link or pipe in its place.
+fn plain(path: &Path) -> Option<(File, u64)> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .ok()?;
+    let meta = file.metadata().ok()?;
+    let ours = meta.is_file() && meta.uid() == rustix::process::geteuid().as_raw();
+    ours.then_some((file, meta.len()))
 }
 
 /// What this very process says of itself.
 fn says(home: &Path, pid: u32, started: u64) -> Option<Told> {
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(home.join(format!("sessions/{pid}.json")))
-        .ok()?;
-    let meta = file.metadata().ok()?;
-    if !meta.is_file() || meta.uid() != rustix::process::geteuid().as_raw() || meta.len() > LIMIT {
+    let (file, len) = plain(&home.join(format!("sessions/{pid}.json")))?;
+    if len > LIMIT {
         return None;
     }
     let mut data = vec![];

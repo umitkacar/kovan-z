@@ -22,7 +22,7 @@
     {"id": "sidebar", "en": "Sidebar", "tr": "Kenar çubuğu", "group": "see",
      "short": {"en": "The list on the left of a window: every agent, its state, one key to go there.", "tr": "Pencerenin solundaki liste: her ajan, durumu ve ona götüren tek tuş."},
      "commands": ["open", "next", "list", "name"], "settings": ["NO_COLOR"], "options": ["@kovan-sidebar", "@kovan-sidebar-pid", "@kovan-name", "@kovan-window-sidebar", "@kovan-sidebar-width"],
-     "sources": ["src/sidebar.rs", "src/rail.rs", "src/watch.rs", "src/zoom.rs", "src/raw.rs", "src/mux/workspace/lonely.rs", "src/mux/name.rs"], "tests": ["experience.py", "terminal_gone.py", "sidebar_hint.rs", "sidebar_race.sh", "window_sidebar.sh", "moved_sidebar.sh", "open_all.sh", "lonely_sidebar.sh", "pane_name.sh"],
+     "sources": ["src/sidebar.rs", "src/detect/memory.rs", "src/rail.rs", "src/watch.rs", "src/zoom.rs", "src/raw.rs", "src/mux/workspace/lonely.rs", "src/mux/name.rs"], "tests": ["experience.py", "terminal_gone.py", "sidebar_hint.rs", "sidebar_race.sh", "window_sidebar.sh", "moved_sidebar.sh", "open_all.sh", "lonely_sidebar.sh", "pane_name.sh"],
      "pages": ["terminal-guide.md", "keyboard.md"], "near": [["runs on", "server"], ["shows", "agent-state"], ["shows", "board"], ["leads to", "attention"]]},
     {"id": "agent-state", "en": "Agent state", "tr": "Ajan durumu", "group": "see",
      "short": {"en": "Works, needs you, done, on standby, down or unknown, always with the reason for it.", "tr": "Çalışıyor, sizi bekliyor, bitti, hazır, kapalı ya da belirsiz; her zaman nedeniyle birlikte."},

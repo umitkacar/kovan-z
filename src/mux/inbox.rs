@@ -481,6 +481,7 @@ mod tests {
             id: id.into(),
             name: "Café-design\x1b]2;bad\u{7}".into(),
             named: true,
+            pid: 0,
             window: "0 work\narea".into(),
             agent: Some("claude".into()),
             kind: crate::mux::Kind::Agent,

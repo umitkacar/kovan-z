@@ -411,6 +411,9 @@ struct Pane {
     /// A user label can look exactly like a generated name, including the pane ID.
     #[serde(skip_serializing)]
     named: bool,
+    /// Of the process with which the pane began.
+    #[serde(skip_serializing)]
+    pid: u32,
     #[serde(serialize_with = "display")]
     window: String,
     #[serde(serialize_with = "display_opt")]
@@ -2028,6 +2031,7 @@ impl Mux {
             lane: entry.lane.to_owned(),
             name,
             named: !entry.label.is_empty(),
+            pid: entry.pid,
             agent: agent.map(str::to_owned),
             kind,
             draft: draft && state == "unknown",
@@ -2780,6 +2784,9 @@ pub fn run() -> io::Result<()> {
                         .into_iter()
                         .map(|p| Row {
                             state: p.word().to_owned(),
+                            memory: (p.agent.as_deref() == Some("claude") && p.state != "down")
+                                .then(|| detect::memory::of(p.pid))
+                                .flatten(),
                             id: p.id,
                             name: p.name,
                             window: p.window,
@@ -3612,6 +3619,7 @@ mod tests {
             id: "%1".into(),
             name: String::new(),
             named: false,
+            pid: 0,
             window: String::new(),
             agent: None,
             kind: Kind::Terminal,
@@ -3638,6 +3646,7 @@ mod tests {
             id: "%1".into(),
             name: dirty.into(),
             named: true,
+            pid: 0,
             window: dirty.into(),
             agent: Some(dirty.into()),
             kind: Kind::Agent,
