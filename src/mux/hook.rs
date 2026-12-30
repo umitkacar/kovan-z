@@ -352,13 +352,8 @@ pub(super) fn children(pid: u32) -> Option<Vec<Child>> {
                 let Some(fields) = stat_fields(child) else {
                     continue;
                 };
-                let fields: Vec<&str> = fields.split_ascii_whitespace().collect();
-                let number = |n: usize| fields.get(n).and_then(|f| f.parse::<u64>().ok());
-                if let Some(ticks) = number(19).filter(|_| fields[0] != "Z") {
-                    found.push(Child {
-                        started: began(ticks),
-                        cpu_ms: (11..15).filter_map(number).sum::<u64>() * 10,
-                    });
+                if let Some(info) = child_stat(&fields) {
+                    found.push(info);
                     next.push(child);
                 }
             }
@@ -366,6 +361,32 @@ pub(super) fn children(pid: u32) -> Option<Vec<Child>> {
     }
     Some(found)
 }
+
+#[cfg(target_os = "linux")]
+fn child_stat(fields: &str) -> Option<Child> {
+    let fields: Vec<&str> = fields.split_ascii_whitespace().collect();
+    let number = |n: usize| fields.get(n).and_then(|f| f.parse::<u64>().ok());
+    let ticks = number(19).filter(|_| !matches!(fields[0], "Z" | "X"))?;
+    Some(Child {
+        started: began(ticks),
+        cpu_ms: (11..15).filter_map(number).sum::<u64>() * 10,
+    })
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn ended_children_do_not_count_while_being_reaped() {
+    // Fields 3 through 22 of /proc/PID/stat. X is too brief to sample reliably.
+    let row = |state| format!(" {state} 1 2 3 0 -1 0 0 0 0 0 1 2 3 4 20 0 1 0 123");
+    for state in ["R", "S", "T"] {
+        let child = child_stat(&row(state)).unwrap();
+        assert_eq!((child.started, child.cpu_ms), (1230, 100));
+    }
+    for state in ["Z", "X"] {
+        assert!(child_stat(&row(state)).is_none(), "counted {state} child");
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub(super) fn children(pid: u32) -> Option<Vec<Child>> {
     const LIMIT: usize = 512;
