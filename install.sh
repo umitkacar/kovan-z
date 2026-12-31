@@ -64,12 +64,15 @@ install_signed_release() (
     case "$([ -z "$kovan" ] || "$kovan" --version </dev/null)" in
         "kovan $version "*) ;;
         *)
-            echo "The installer has ended, and KOVAN $version is not where it should be: ${kovan:-no place was named}" >&2
+            echo "The installer has ended, and KOVAN $version was not found: ${kovan:-its place could not be read}. Look at the lines above." >&2
             exit 1 ;;
     esac
     printf 'Verified installation: %s\n' "$kovan"
     found=$(command -v kovan || :)
-    if [ "$found" = "$kovan" ]; then exit 0; fi
+    if [ "$found" = "$kovan" ]; then
+        printf 'Open it now, in the folder of your project:\n  kovan start\n'
+        exit 0
+    fi
     if [ -n "$found" ]; then
         printf 'The word kovan starts another one here, and that one stays as it is: %s\n' "$found"
         echo 'To start the new one by that word, in this terminal, and in your shell file for each new one:'
@@ -77,6 +80,8 @@ install_signed_release() (
         echo 'This terminal does not know the word kovan yet. For this one, and in your shell file for each new one:'
     fi
     printf '  export PATH="%s:$PATH"\n' "${kovan%/kovan}"
+    # The whole path, so that it works at once, with or without the line above.
+    printf 'Open it now, in the folder of your project:\n  "%s" start\n' "$kovan"
 )
 install_immutable_source() (
     set -eu
