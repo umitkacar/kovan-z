@@ -561,7 +561,7 @@ fn enterable(dir: &std::path::Path) -> bool {
 /// What tmux does when somebody opens a window in a session of KOVAN: that window gets a sidebar as the first one has. Not one that
 /// is opened behind the one in front, since a program does that, and not where the person has switched it off.
 fn window_sidebar() -> io::Result<String> {
-    let path = env::current_exe()?;
+    let path = crate::companion::program()?;
     let exe = path
         .to_str()
         .filter(|exe| journal::printable(exe, 4096))
@@ -1308,7 +1308,7 @@ impl Mux {
     }
 
     fn sidebar_program() -> io::Result<String> {
-        let path = env::current_exe()?;
+        let path = crate::companion::program()?;
         let exe = path
             .to_str()
             .filter(|exe| journal::printable(exe, 4096))
@@ -2146,7 +2146,7 @@ impl Mux {
         let session = format!("={name}");
         let (cols, lines) = crossterm::terminal::size().unwrap_or((120, 32));
         let (width, height) = (cols.max(20).to_string(), lines.max(8).to_string());
-        let path = env::current_exe()?;
+        let path = crate::companion::program()?;
         let executable = path
             .to_str()
             .ok_or_else(|| io::Error::other("invalid path"))?;

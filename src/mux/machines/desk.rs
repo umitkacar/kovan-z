@@ -126,7 +126,7 @@ pub(super) fn open(path: &str, mesh: bool) -> io::Result<()> {
         );
     }
     let path = fs::canonicalize(path)?;
-    let exe = env::current_exe()?;
+    let exe = crate::companion::program()?;
     let text = |p: &std::path::Path| {
         p.to_str()
             .filter(|s| !s.contains(';') && !s.chars().any(char::is_control))

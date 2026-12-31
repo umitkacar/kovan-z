@@ -50,6 +50,40 @@ printf 'preserve' > "$conflict/licenses/tmux-COPYING"
 if bash scripts/install.sh "$bin" "$root/conflict" >/dev/null 2>&1; then exit 1; fi
 [[ $(cat "$conflict/licenses/tmux-COPYING") == preserve ]] || fail
 [[ ! -e "$root/conflict/bin/kovan" && ! -e "$root/conflict/lib/kovan/tmux" && ! -e "$conflict/LICENSE" ]] || fail
+# A tmux with the number of this very version is taken before the plain one. Whatever names one has to be whole and right, or nothing is laid.
+core="$(dirname "$bin")/../core/tmux"
+sum=$(if command -v sha256sum >/dev/null; then sha256sum < "$core"; else shasum -a 256 < "$core"; fi | awk '{print $1}')
+for case in foreign short 'no sum' 'wrong sum' 'sum alone' 'list alone' whole 'another in the list'; do
+    lib="$root/numbered, $case/lib/kovan"
+    mkdir -p "$lib"
+    own="$lib/tmux-$version"
+    refresh_pair "$bin" "$root/numbered, $case"
+    # A new file each time: this root is used again, and macOS remembers the signature of a file that has run.
+    case $case in
+        foreign) echo 'another build' > "$own.new" ;;
+        short) head -c 1000 "$core" > "$own.new" ;;
+        'no sum' | 'wrong sum' | whole) cat "$core" > "$own.new" ;;
+    esac
+    if [[ -e $own.new ]]; then
+        [[ $case == short ]] || chmod 755 "$own.new"
+        mv -f "$own.new" "$own"
+    fi
+    case $case in
+        foreign | short | whole | 'sum alone') printf '%s\n' "$sum" > "$own.sha256" ;;
+        'wrong sum') printf '%064d\n' 0 > "$own.sha256" ;;
+        'list alone') printf '0.0.1 a b\n%s c d\n' "$version" > "$lib/versions" ;;
+        another*) printf '%s.1 a b\n' "$version" > "$lib/versions" ;;
+    esac
+    if bash scripts/install.sh "$bin" "$root/numbered, $case" > "$root/numbered.txt" 2>&1; then
+        [[ $case == whole || $case == another* ]] || fail "installed: $case"
+        "$root/numbered, $case/bin/kovan" doctor --json > /dev/null || fail "installed, and it does not start: $case"
+    else
+        [[ $case != whole && $case != another* ]] || fail "refused: $case, $(cat "$root/numbered.txt")"
+        grep -qF "Installation conflict at $own." "$root/numbered.txt" || fail "$(cat "$root/numbered.txt")"
+        [[ ! -e "$root/numbered, $case/bin/kovan" && ! -e "$lib/tmux" ]] || fail "a part was laid: $case"
+    fi
+done
+echo 'PASS  a tmux with the number of this version is whole and right, or nothing is installed'
 # Existing documentation for an unrelated version must survive.
 mkdir -p "$root/older/share/doc/kovan/previous"
 echo keep > "$root/older/share/doc/kovan/previous/NOTICE"

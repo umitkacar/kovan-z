@@ -3,8 +3,9 @@
 //! `lib/kovan/tmux-0.9.0.sha256` with its sum. So the tmux of a new version can lie there beside the old one and changes nothing,
 //! until the program itself is changed.
 //!
-//! A program takes the tmux with its own number. It takes the plain one only where nothing with its number is there, not even the
-//! sum: a tmux that ought to be there and is missing is an error with its name, and never a reason to take another one in silence.
+//! A program takes the tmux with its own number. It takes the plain one only where nothing speaks for one with its number: not the
+//! file, not its sum, and not `lib/kovan/versions`, in which each line begins with the number of a program that has one. A tmux
+//! that ought to be there and is missing is an error with its name, and never a reason to take another one in silence.
 use sha2::{Digest, Sha256};
 use std::{
     fs, io,
@@ -15,12 +16,38 @@ use std::{
 const PLAIN: &str = "tmux";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// Where this program lay when it was started. An update may put it aside while it runs, and on Linux the system would name the
+/// place of today.
+fn started() -> Option<&'static Path> {
+    static STARTED: OnceLock<Option<PathBuf>> = OnceLock::new();
+    STARTED
+        .get_or_init(|| std::env::current_exe().ok())
+        .as_deref()
+}
+
+/// Both paths are looked up before anything else is done, so an update behind that changes neither.
+pub(crate) fn settle() {
+    if started().is_some() {
+        path();
+    }
+}
+
+/// The path of this installation's program, for whatever is started or written down for later: the hook of a session, a line for
+/// an agent, a grant beside it. While something stands where this one was started, that is the place, although an update may have
+/// put another version there. A folder that was moved as a whole is asked of the system.
+pub(crate) fn program() -> io::Result<PathBuf> {
+    match started() {
+        Some(path) if path.is_file() => Ok(path.to_owned()),
+        _ => std::env::current_exe(),
+    }
+}
+
 /// Use the executable built from this checkout. Deliberately never look up
 /// a different client on PATH: old distro versions have a different protocol.
 pub(crate) fn path() -> &'static Path {
     static CORE: OnceLock<PathBuf> = OnceLock::new();
     CORE.get_or_init(|| {
-        let path = std::env::current_exe().expect("cannot resolve KOVAN executable");
+        let path = started().expect("cannot resolve KOVAN executable");
         of(path.parent().expect("KOVAN path has no directory"), VERSION)
     })
 }
@@ -53,7 +80,7 @@ fn of(dir: &Path, version: &str) -> PathBuf {
     if dir.file_name().is_some_and(|name| name == "bin") {
         let lib = dir.parent().unwrap_or(dir).join("lib/kovan");
         let own = lib.join(format!("{PLAIN}-{version}"));
-        if stands(&own) || stands(&sum_of(&own)) {
+        if stands(&own) || stands(&sum_of(&own)) || written_down(&lib, version) {
             return own;
         }
         return lib.join(PLAIN);
@@ -68,6 +95,16 @@ fn of(dir: &Path, version: &str) -> PathBuf {
 /// Only a clear "there is none" is a no.
 fn stands(path: &Path) -> bool {
     !matches!(path.symlink_metadata(), Err(e) if e.kind() == io::ErrorKind::NotFound)
+}
+
+/// Does the list of versions say that this one has a tmux of its own? A list that cannot be read is no no.
+fn written_down(lib: &Path, version: &str) -> bool {
+    match fs::read_to_string(lib.join("versions")) {
+        Ok(list) => list
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some(version)),
+        Err(e) => e.kind() != io::ErrorKind::NotFound,
+    }
 }
 
 fn sum_of(tmux: &Path) -> PathBuf {
@@ -124,6 +161,31 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    #[test]
+    fn the_list_of_versions_speaks_for_a_tmux_that_is_gone_with_its_sum() {
+        let bin = installation("list", &["tmux"]);
+        let lib = bin.parent().unwrap().join("lib/kovan");
+        for (list, wanted) in [
+            ("", "tmux"),
+            ("1.0 a b\n3.0 c d\n", "tmux"),
+            ("2.0.1 a b\n", "tmux"),
+            ("1.0 a 2.0\n", "tmux"),
+            ("1.0 a b\n2.0 c d\n", "tmux-2.0"),
+            ("2.0", "tmux-2.0"),
+        ] {
+            fs::write(lib.join("versions"), list).unwrap();
+            assert_eq!(of(&bin, "2.0"), lib.join(wanted), "{list:?}");
+        }
+        // Something stands there that is no text: nobody can say what it names.
+        fs::write(lib.join("versions"), [0xff, 0xfe]).unwrap();
+        assert_eq!(of(&bin, "2.0"), lib.join("tmux-2.0"));
+    }
+
+    #[test]
+    fn the_program_is_named_by_the_place_where_it_was_started() {
+        assert_eq!(program().unwrap(), started().unwrap());
     }
 
     #[test]

@@ -196,7 +196,9 @@ fn listen(from: impl Read, to: &SyncSender<Heard>) {
 
 /// This program on the disk. After an update it is another one, and an old reader must not live on behind it.
 fn program() -> Option<(u64, u64, i64, i64)> {
-    let file = env::current_exe().and_then(|path| path.metadata()).ok()?;
+    let file = crate::companion::program()
+        .and_then(|path| path.metadata())
+        .ok()?;
     Some((file.dev(), file.ino(), file.mtime(), file.mtime_nsec()))
 }
 

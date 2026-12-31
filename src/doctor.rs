@@ -138,15 +138,19 @@ pub(crate) fn run(flags: &[&str]) -> io::Result<()> {
         Some("Bundled tmux is missing")
     } else if !executable(core) {
         Some("Bundled tmux is not executable")
-    } else if numbered.is_some() && !crate::companion::as_recorded().unwrap_or(false) {
-        // Before it is started: these may be the bytes of something else.
-        Some("Bundled tmux is not the one recorded for this version")
     } else {
-        match probe(&["-V"]) {
-            Ok(v) if v == "tmux 3.8a" => None,
-            Ok(_) => Some("Wrong tmux version"),
-            Err(e) if e.kind() == io::ErrorKind::TimedOut => Some("tmux version check timed out"),
-            Err(_) => Some("tmux could not start. Check runtime libraries and permissions"),
+        // Before it is started: these may be the bytes of something else.
+        match numbered.map(|_| crate::companion::as_recorded()) {
+            Some(Err(_)) => Some("Bundled tmux has no readable sum beside it"),
+            Some(Ok(false)) => Some("Bundled tmux is not the one recorded for this version"),
+            None | Some(Ok(true)) => match probe(&["-V"]) {
+                Ok(v) if v == "tmux 3.8a" => None,
+                Ok(_) => Some("Wrong tmux version"),
+                Err(e) if e.kind() == io::ErrorKind::TimedOut => {
+                    Some("tmux version check timed out")
+                }
+                Err(_) => Some("tmux could not start. Check runtime libraries and permissions"),
+            },
         }
     };
     checks.push(Check {
@@ -158,7 +162,7 @@ pub(crate) fn run(flags: &[&str]) -> io::Result<()> {
         },
         fix: if problem.is_some() { fix } else { "" },
     });
-    let exe = env::current_exe()?.canonicalize()?;
+    let exe = crate::companion::program()?.canonicalize()?;
     let same = lookup("kovan")
         .and_then(|p| p.canonicalize().ok())
         .is_some_and(|p| p == exe);

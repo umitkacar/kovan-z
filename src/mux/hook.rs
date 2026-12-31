@@ -168,7 +168,7 @@ fn hook_command_quotes_apostrophes() {
 
 /// The lines a person would add. Nothing is written anywhere.
 fn print(name: &str) -> io::Result<()> {
-    let command = hook_command(&std::env::current_exe()?, name)?;
+    let command = hook_command(&crate::companion::program()?, name)?;
     let entry = json!([{"hooks": [{"type": "command", "command": command, "timeout": 2}]}]);
     let events: &[&str] = if name == "claude" { &CLAUDE } else { &CODEX };
     let hooks: serde_json::Map<String, Value> = events

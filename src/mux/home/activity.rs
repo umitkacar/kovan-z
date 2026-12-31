@@ -71,7 +71,7 @@ impl Feed {
                 activity: Activity::load(Path::new(&path)),
             };
         }
-        let Some(config) = env::current_exe().ok().and_then(|p| {
+        let Some(config) = crate::companion::program().ok().and_then(|p| {
             p.parent()?
                 .parent()
                 .map(|dir| dir.join("lib/kovan/activity.toml"))

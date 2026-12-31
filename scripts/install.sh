@@ -57,6 +57,19 @@ check_file() {
 }
 check_file "$bin" "$prefix/bin/kovan" 755
 check_file "$core" "$prefix/lib/kovan/tmux" 755
+# A program takes the tmux with its own number before the plain one, and where the file, its sum or the list of versions names one it
+# takes no other. So all of it has to be there and right, or this build would be laid down and not start.
+own="$prefix/lib/kovan/tmux-$version" list="$prefix/lib/kovan/versions"
+sum_of() { if command -v sha256sum >/dev/null; then sha256sum < "$1"; else shasum -a 256 < "$1"; fi | awk '{print $1}'; }
+named() {
+    [[ -e $own || -L $own || -e $own.sha256 || -L $own.sha256 ]] && return
+    # A list that cannot be read is no no.
+    [[ -e $list || -L $list ]] && ! awk -v version="$version" '$1 == version {found = 1} END {exit found}' "$list" 2>/dev/null
+}
+if named && ! { complete_file "$core" "$own" 755 && [[ $(cat "$own.sha256" 2>/dev/null) == "$(sum_of "$core")" ]]; }; then
+    echo "Installation conflict at $own. Choose a fresh PREFIX." >&2
+    exit 1
+fi
 check_file "$(dirname "$core")/libevent-COPYING" "$doc/licenses/libevent-COPYING" 644
 for file in "$@"; do check_file "$file" "$doc/${file#"$base"/}" 644; done
 mkdir -p "$prefix/bin" "$prefix/lib/kovan" "$doc/licenses" "$doc/vendor/tmux"
