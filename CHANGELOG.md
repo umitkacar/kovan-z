@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The one command installs the signed, ready program** and wants no build tools. That program runs on x86_64 Linux with glibc 2.39 or newer, as in Ubuntu 24.04, and on Macs with Apple Silicon. The command checks the installer of the release, and that one checks the signature, before anything is installed. It used to build KOVAN from its source; `--from-source` still does. See [Install](docs/install.md).
+- **An installation that you stop with Ctrl-C says so.** The release's own installer said that the signature is wrong when it was stopped while it looked at it. It says `Stopped.` now, and the same line begins anew.
 - [`kovan modules questions NAME --json`](docs/cli.md#modules) asks a module that offers it for three numbers about questions put to several names: how many still wait, how many have ended and are not marked, and how many answers came after the end. KOVAN receives the three numbers alone, and what is not known is `null`, never 0. Linux only for now.
 - [`kovan modules turns NAME --json`](docs/cli.md#modules) asks a module that offers it which next step its open tasks wait for, and `kovan modules recent NAME --json` how many decisions there are and what the last 24 hours have brought. KOVAN receives the numbers alone, and what is not known is `null`, never 0. Linux only for now.
 - With the experimental `--fresh-input` a Ctrl+C right behind a letter reaches an agent that writes without a pause. It was refused together with the letter.
