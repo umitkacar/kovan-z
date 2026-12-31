@@ -168,6 +168,14 @@ echo 'PASS  no package, an older system, a missing tool, a cut line, no answer a
 try source --from-source
 grep -Eq 'Missing |Rust 1\.89|codeload' "$root/said" "$root/asked" || { cat "$root/said" >&2; fail '--from-source does not take the source'; }
 ! grep -Fq "$address" "$root/asked" || fail '--from-source asked for the ready program'
+# With an older KOVAN there and a build tool missing it does not say that it is installing.
+mkdir -p "$root/home-source-beside/.local/bin"
+cat "$root/older" > "$root/home-source-beside/.local/bin/kovan"
+TRY_PATH="$root/few" try source-beside --from-source
+[[ $rc != 0 ]] && grep -Fq 'Nothing was installed' "$root/said" && ! grep -Fq 'Installing alongside' "$root/said" || {
+    cat "$root/said" >&2
+    fail 'it says that it installs, and a tool is missing'
+}
 try unknown --form-source
 [[ $rc == 2 && ! -s $root/asked && ! -e $home/.local ]] || fail 'a mistyped word was not refused'
 grep -Fq 'Usage:' "$root/said" || fail 'a mistyped word gets no help'

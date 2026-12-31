@@ -97,9 +97,10 @@ install_immutable_source() (
     case "$prefix" in /|'') echo 'Choose a non-root install prefix' >&2; exit 2 ;; /*) ;; *) echo 'KOVAN_PREFIX must be absolute' >&2; exit 2 ;; esac
     # Preserve managed installations and their operator files. Never execute
     # or replace a pre-existing program to decide which build it is.
+    beside=
     if [ -z "${KOVAN_PREFIX:-}" ] && { [ -e "$prefix/bin/kovan" ] || [ -L "$prefix/bin/kovan" ] || [ -e "$prefix/lib/kovan/tmux" ]; }; then
         prefix="$HOME/.local/kovan-$revision"
-        printf 'Keeping the existing installation. Installing alongside it in %s\n' "$prefix"
+        beside=yes
     fi
     # A fresh terminal may not have loaded rustup's shell profile.
     cargo_bin=${CARGO_HOME:-"$HOME/.cargo"}/bin
@@ -115,7 +116,7 @@ install_immutable_source() (
     fi
     for tool in cargo rustc bash curl tar make cc pkg-config bison git; do
         if ! command -v "$tool" >/dev/null; then
-            printf 'Missing %s. This preview builds from source.\n' "$tool" >&2
+            printf 'Missing %s. This way builds from source. Nothing was installed.\n' "$tool" >&2
             echo 'Ubuntu: install git build-essential pkg-config bison libevent-dev libncurses-dev curl and Rust 1.89+ with Cargo.' >&2
             echo 'macOS: install Xcode Command Line Tools, then brew install rust pkgconf bison libevent.' >&2
             echo 'https://github.com/umitkacar/kovan-z/blob/main/docs/install.md#install-from-source' >&2
@@ -123,9 +124,10 @@ install_immutable_source() (
         fi
     done
     if ! rustc --version | awk 'NR==1 {split($2,n,"."); ok=(n[1]+0>1 || (n[1]==1 && n[2]+0>=89))} END {exit !ok}'; then
-        echo 'Rust 1.89 or newer is required. Update the active toolchain and retry.' >&2
+        echo 'Rust 1.89 or newer is required. Nothing was installed. Update the active toolchain and retry.' >&2
         exit 1
     fi
+    if [ -n "$beside" ]; then printf 'Keeping the existing installation. Installing alongside it in %s\n' "$prefix"; fi
     work=$(mktemp -d "${TMPDIR:-/tmp}/kovan-source.XXXXXXXX")
     cd "$work"
     printf 'Building the KOVAN source preview in %s\n' "$work"
