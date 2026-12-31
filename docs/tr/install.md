@@ -1,8 +1,8 @@
 [KOVAN](../../README.tr.md) / [İlk oturum](getting-started.md) · [English](../install.md)
 
-**Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 mü kullanıyorsunuz?** [Hazır paketi kurun](#yerel-bir-ubuntu-paketini-kurun): dört adımdır, derleme gerekmez.
+**Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 mü, Apple Silicon işlemcili bir Mac mi kullanıyorsunuz?** [Tek komut](#tek-komutla-kurun) hazır ve imzalı programı kurar. Hiçbir şey derlenmez.
 
-**Mac mi kullanıyorsunuz ya da kendiniz mi derlemek istiyorsunuz?** [Sıfırdan kurulum](from-zero.md) sizi satır satır götürür. Bu sayfa bütün yolları ve ayrıntıları anlatır.
+**Terminale alışık değil misiniz?** [Sıfırdan kurulum](from-zero.md) sizi satır satır götürür. Bu sayfa bütün yolları ve ayrıntıları anlatır.
 
 # KOVAN'ı kurun
 
@@ -10,6 +10,7 @@ tmux dışında, sıradan bir terminal kullanın. Tanıtımı denemek için bir 
 
 | Elinizdeki | Nasıl kurulur | Gerekenler |
 | --- | --- | --- |
+| x86-64 bilgisayarda Ubuntu 24.04 ya da Apple Silicon işlemcili Mac | [Tek komut](#tek-komutla-kurun) | `curl` ve `ssh-keygen`; derleme aracı ve yönetici yetkisi gerekmez |
 | Ubuntu ya da macOS'ta kaynak kopyası | `bash Install.command` | Rust ve derleme araçları |
 | macOS'ta kaynak kopyası, [iTerm2 önizlemesiyle](iterm2.md#tek-komutla-kurun) | `KOVAN_ITERM2=1 bash Install.command` | Ayrıca bir iTerm2 AutoLaunch kaydı ve Python bağımlılıkları kurar |
 | Uygun bir hazır arşiv | Açın ve `bash Install.command` çalıştırın | Arşivin derlendiği sistemdeki çalışma kitaplıkları |
@@ -19,7 +20,39 @@ tmux dışında, sıradan bir terminal kullanın. Tanıtımı denemek için bir 
 
 [Hazır paketlerin durumu (İngilizce)](../distribution.md) · [Sağlık denetimi](cli.md#kurulum-denetimi)
 
+## Tek komutla kurun
+
+Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 ve Apple Silicon işlemcili Mac için (macOS 26'da denendi). Mac'te gereken her şey vardır. Ubuntu'da eksik olabilecek iki aracı `sudo apt install curl openssh-client` getirir. Sonra:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
+```
+
+[0.9.0-alpha.22](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.22) sürümünün hazır programını yalnızca sizin hesabınız için, `~/.local` altına kurar ve parola istemez. Betik depodan indirilip çalıştırıldığı için isterseniz önce [kendisini](../../install.sh) okuyun.
+
+1. Bilgisayara bakar. Hazır program yoksa ya da bir araç eksikse bunu söyler.
+2. O sürümün kurulum betiğini indirir ve kendi içinde yazan özetle karşılaştırır.
+3. O betik, dosya listesinin [imzasını](#i̇mzayı-denetleyin) ve arşivin SHA-256 değerini denetler.
+4. KOVAN'ı kendi tmux'uyla ancak bundan sonra kurar ve sürümünü okumak için yeni programı bir kez başlatır.
+
+Denetimlerden biri tutmazsa hiçbir şey kurulmaz; nedenini ileti söyler. **Sonunda `Verified installation:` ve programın yolu yazar.** Bu satır yoksa o kopyayı kullanmayın, komutu yeniden çalıştırın. İlk `curl` betiğin kendisini indiremezse bunu yalnızca `curl` söyler.
+
+**İmza neyi gösterir, neyi göstermez?** Paketin sahibinden geldiğini ve bozulmadığını gösterir. `install.sh` dosyasının kendisinin sahibinden geldiği ise GitHub'a ve satırdaki adrese dayanır. Bundan fazlasını isterseniz paketi elle indirin ve [İmzayı denetleyin](#i̇mzayı-denetleyin) bölümünü izleyin.
+
+Bu terminal `kovan` deyince yeni programı bulamıyorsa son satır, bunun için gereken `export PATH=…` satırıdır. Betik hiçbir kabuk dosyasını değiştirmez. Her yeni terminalde geçerli olması için o satırı `~/.zshrc` (macOS) ya da `~/.bashrc` (Ubuntu) dosyasına kendiniz ekleyin. Sonra deneyin:
+
+```sh
+kovan doctor
+kovan demo
+```
+
+**`~/.local` içindeki başka bir KOVAN olduğu gibi kalır;** operatör izinleri ve açık oturumları da. Yenisi onun yanına, `~/.local/kovan-0.9.0-alpha.22` klasörüne kurulur. Nasıl geçeceğinizi [Eski bir sürümden güncelleyin](#eski-bir-sürümden-güncelleyin) anlatır. Klasörü kendiniz seçmek için komutu `| sh` yerine `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` ile bitirin.
+
+**Bu komutu eskiden de kullandınız mı?** Eskiden KOVAN'ı kaynağından derlerdi. O yol [`--from-source`](#kaynaktan-tek-satırla-derleyin) ile duruyor. Betik birinden ötekine kendiliğinden geçmez.
+
 ## Bilgisayarı hazırlayın (bir kez)
+
+Yalnızca kaynaktan derlemek için gerekir: bilgisayarınız için hazır program yoksa ya da kendiniz derlemek istiyorsanız.
 
 **macOS** (Apple Silicon). `brew` yoksa önce [Homebrew](https://brew.sh)'u kurun; parolanızı sorar. Uyumlu bir Rust zaten kuruluysa `rust`'ı atlayın.
 
@@ -42,17 +75,17 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 Sorduğunda Enter'a basın.
 
-## Tek komutla kurun
+## Kaynaktan tek satırla derleyin
 
-Kurulum betiği 0.9.0-alpha.22 sürümünün kaynağını [c2a2ce28 kaydından](https://github.com/umitkacar/kovan-z/commit/c2a2ce28aad48502d5c09bfc3adaca6a62191867) indirir, arşivin SHA-256 değerini denetler ve `~/.local` altına kurar. Derleme araçları gerekir. Betik depodan indirilip çalıştırıldığı için isterseniz önce [kendisini](../../install.sh) okuyun. Kabuk ayarlarınızı değiştirmez ve ilgisiz bir kurulumun üstüne yazmaz.
+Aynı betiğe `--from-source` derseniz 0.9.0-alpha.22 sürümünün kaynağını [c2a2ce28 kaydından](https://github.com/umitkacar/kovan-z/commit/c2a2ce28aad48502d5c09bfc3adaca6a62191867) indirir, arşivin SHA-256 değerini denetler, KOVAN ile tmux'u derler ve `~/.local` altına kurar. Yukarıdaki derleme araçları gerekir. Kabuk ayarlarınızı değiştirmez ve ilgisiz bir kurulumun üstüne yazmaz.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh -s -- --from-source
 ```
 
 Betik `Cannot fetch` ve ardından `Nothing was installed` yazarsa KOVAN kaynağı veya tmux arşivi indirilememiştir. Daha sonra ana daldaki güncel `install.sh` ile yeniden deneyin. İlk `curl` komutu betiğin kendisini indiremezse bu ileti görünmez. Yeni kopyayı kullanmadan önce `Verified installation:` satırını ve programın yolunu kontrol edin.
 
-Betik indirmeden önce araçları denetler, eksik olanın adını söyler. Kurduktan sonra programı `doctor --smoke` ile dener. Son satırı `Verified installation:` ve `kovan`'ın yoludur (kuruldu ve doğrulandı demektir). Yeni bir hesapta bu yol `~/.local/bin/kovan` olur. Varsayılan yerde `kovan` ya da onun tmux'u zaten duruyorsa betik `~/.local/kovan-REVISION/bin/kovan` yolunu seçer; eski komutunuz, operatör izinleriniz ve kabuk ayarlarınız olduğu gibi kalır. Klasörü kendiniz seçmek için komutu `| sh` yerine `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` ile bitirin. Sağlama değeri tutmazsa ya da açıkça verdiğiniz klasörde çakışan dosyalar varsa betik durur.
+Betik indirmeden önce araçları denetler, eksik olanın adını söyler. Kurduktan sonra programı `doctor --smoke` ile dener. Son satırı `Verified installation:` ve `kovan`'ın yoludur (kuruldu ve doğrulandı demektir). Yeni bir hesapta bu yol `~/.local/bin/kovan` olur. Varsayılan yerde `kovan` ya da onun tmux'u zaten duruyorsa betik `~/.local/kovan-REVISION/bin/kovan` yolunu seçer; eski komutunuz, operatör izinleriniz ve kabuk ayarlarınız olduğu gibi kalır. Klasörü kendiniz seçmek için komutu `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh -s -- --from-source` ile bitirin. Sağlama değeri tutmazsa ya da açıkça verdiğiniz klasörde çakışan dosyalar varsa betik durur.
 
 Sonra bu terminale `kovan`'ın yerini söyleyin ve deneyin. Son satırdaki yol başkaysa `$HOME/.local/bin` yerine o yolun klasörünü yazın; yoksa eski sürüm açılır:
 
@@ -95,7 +128,7 @@ ssh-keygen -Y verify -f kovan-signers -I kovan-release -n kovan-release -s SHA25
 Beklenen: `Good "kovan-release" signature` ve indirdiğiniz her dosyanın arkasında `OK`. Başka bir şey görürseniz kurmayın. Listede kendi satırı olmayan dosya sürümün parçası değildir. Dosya adlarındaki sürüme de bakın: eski bir sürümün imzası da geçerlidir.
 <!-- /release-key -->
 
-Bir sürümün `install.sh` dosyası kurmadan önce aynı denetimi yapar. Kendine kefil olamaz; bu depodan almadıysanız önce onu burada denetleyin. [Kaynaktan kurulum betiği](../../install.sh) sabitlenmiş bir sürümden derler ve imzayı kullanmaz.
+Bir sürümün `install.sh` dosyası kurmadan önce aynı denetimi yapar. Kendine kefil olamaz; bu depodan almadıysanız önce onu burada denetleyin. [Tek komut](#tek-komutla-kurun) o betiğin özetini kendi içinde taşır ve sizin yerinize karşılaştırır. `--from-source` ile betik sabitlenmiş bir kaynağı derler ve imzayı kullanmaz.
 
 ## Hazır bir arşivi kurun
 
@@ -168,10 +201,10 @@ APT `/usr/bin/kovan`, `/usr/lib/kovan/tmux` ve `/usr/share/doc/kovan` altındaki
 
 Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komut yeni sürümü eskisinin yanına kurar ve `kovan` sözü eskisini başlatmayı sürdürür. Yenisine geçmek için eski programı kenara, yenisini onun yerine koyun. Hiçbir şeyi kapatmanız gerekmez: ajanlar, kabuklar ve tmux sunucusu çalışmaya devam eder, `~/.local/state/kovan/` içindeki kayıtlarınız yerinde kalır.
 
-1. [Tek komutu](#tek-komutla-kurun) çalıştırın. Son satırı yeni programın yolunu yazar: `~/.local/kovan-REVISION/bin/kovan`. Bu yolun `/bin/kovan` olmadan kalan klasörünü buradaki ilk satıra yazın. Hiçbir şey taşınmadan önce iki dosya da kopyalanır; ad yanlışsa ya da disk doluysa eski sürüm olduğu gibi kalır; ikinci kez çalıştırmak bir şey değiştirmez:
+1. [Tek komutu](#tek-komutla-kurun) çalıştırın. `Verified installation:` arkasında yeni programın yolu yazar, burada `~/.local/kovan-0.9.0-alpha.22/bin/kovan`. Başka bir yol yazıyorsa onun `/bin/kovan` olmadan kalan klasörünü buradaki ilk satıra yazın. Hiçbir şey taşınmadan önce iki dosya da kopyalanır; ad yanlışsa ya da disk doluysa eski sürüm olduğu gibi kalır; ikinci kez çalıştırmak bir şey değiştirmez:
 
    ```sh
-   new="$HOME/.local/kovan-REVISION"
+   new="$HOME/.local/kovan-0.9.0-alpha.22"
    old="$HOME/.local/kovan-before"
    bin="$HOME/.local/bin" lib="$HOME/.local/lib/kovan"
    "$new/bin/kovan" --version && ! cmp -s "$new/bin/kovan" "$bin/kovan" && mkdir -p "$old/bin" "$old/lib/kovan" &&
@@ -187,7 +220,7 @@ Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komu
 
    Eski program dosyası silindiğinde macOS kenar çubuğunu artık tanıyamıyorsa `open --all` onu olduğu gibi bırakır. O kenar çubuğunu **q** ile kapatıp yeni sürümle `kovan open` komutunu çalıştırın.
 
-3. Geri dönmek için `~/.local/kovan-before/bin/kovan` programını başlatın ya da iki dosyasını aynı yolla geri taşıyın. Bu klasörde tek sürüm durur: en son kenara koyduğunuz. Onu artık istemiyorsanız `~/.local/kovan-before/` ve `~/.local/kovan-REVISION/` klasörlerini silin.
+3. Geri dönmek için `~/.local/kovan-before/bin/kovan` programını başlatın ya da iki dosyasını aynı yolla geri taşıyın. Bu klasörde tek sürüm durur: en son kenara koyduğunuz. Onu artık istemiyorsanız `~/.local/kovan-before/` klasörünü ve yeni sürümün yanındaki klasörünü silin.
 
 `machine-operator.toml` ve `activity.toml` dosyaları `~/.local/lib/kovan/` içindedir. Yerlerinde kalırlar ve onları yalnız `~/.local` içindeki program okur. Ubuntu paketi kullanıyorsanız bunun yerine yeni `.deb` dosyasını eskisinin üstüne kurun.
 
@@ -250,11 +283,11 @@ KOVAN'ın arka planda çalışan bir servisi yoktur ve kabuk ayarlarınıza doku
    | `~/.local/lib/kovan/` | tmux çekirdeği; oluşturduysanız `machine-operator.toml` ya da `activity.toml` |
    | `~/.local/share/doc/kovan/` | Lisanslar ve notlar |
 
-   Kaynaktan kurulum betiği var olan bir kopyayı korur ve `~/.local/kovan-REVISION/` klasörünü eklemiş olabilir; o klasör eksiksiz bir kurulumdur. Ubuntu paketi için bunun yerine `sudo apt remove kovan` çalıştırın. macOS'ta iTerm2 önizlemesini kurduysanız önce onun [kaldırma komutunu](iterm2.md) çalıştırın; AutoLaunch kaydını o kaldırır.
+   Kurulum betikleri var olan bir kopyayı korur ve `~/.local/kovan-SÜRÜM/`, kaynaktan derlendiyse `~/.local/kovan-REVISION/` klasörünü eklemiş olabilir; böyle her klasör eksiksiz bir kurulumdur. Ubuntu paketi için bunun yerine `sudo apt remove kovan` çalıştırın. macOS'ta iTerm2 önizlemesini kurduysanız önce onun [kaldırma komutunu](iterm2.md) çalıştırın; AutoLaunch kaydını o kaldırır.
 
 3. **Kayıtlarınıza karar verin.** `~/.local/state/kovan/` (ya da `$XDG_STATE_HOME/kovan/`) devir notlarını, Flow kayıtlarını ve klasör yollarıyla pencere adlarını içeren kayıtlı çalışma alanı düzenlerini tutar. Bir güncelleme bunlara ihtiyaç duyar. Klasörü yalnız artık istemiyorsanız silin.
 
-4. **Artakalanları temizleyin.** Kurulum betikleri indirdiklerini geçici klasörünüzde `kovan-install.*` ya da `kovan-source.*` adlı bir klasörde bırakır. `~/.cache/kovan/` yalnız boş kilit klasörleri tutar.
+4. **Artakalanları temizleyin.** Kurulum betikleri indirdiklerini geçici klasörünüzde `kovan-one.*`, `kovan-install.*` ya da `kovan-source.*` adlı bir klasörde bırakır. `~/.cache/kovan/` yalnız boş kilit klasörleri tutar.
 
 ## Paketleri derleyin ve doğrulayın
 

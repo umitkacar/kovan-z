@@ -218,7 +218,11 @@ Makinelerin ayarı ve kurtarılması [Makine masası](machines.md) sayfasında, 
 
 | Belirti | Nedeni | Çözüm |
 | --- | --- | --- |
-| `Missing TOOL. This preview builds from source.` | Kurulum betiği gereken bir aracı bulamadı. Hiçbir şey kurulmadı | [Bilgisayarı hazırlayın](install.md#bilgisayarı-hazırlayın-bir-kez), sonra aynı komutu yeniden çalıştırın |
+| `Missing TOOL. Nothing was installed.` | [Tek komut](install.md#tek-komutla-kurun) gereken küçük bir aracı bulamadı | Ubuntu'da `sudo apt install curl openssh-client`, sonra aynı komutu yeniden çalıştırın |
+| `There is no ready KOVAN for …` · `The ready KOVAN needs glibc 2.39 …` | Hazır program bu bilgisayarda çalışmaz. Hiçbir şey kurulmadı | [Kaynaktan derleyin](install.md#kaynaktan-tek-satırla-derleyin) |
+| `The installer of the release is not the pinned one.` · `The signature of the release is wrong.` | Gelen dosya, sahibinin yayımladığı dosya değil ya da bozuk. Hiçbir şey kurulmadı | Yeniden çalıştırın. Tekrarlarsa kurmayın; [bildirin](https://github.com/umitkacar/kovan-z/issues) |
+| `The word kovan starts another one here …` | PATH'te eski bir KOVAN önce geliyor. Yenisi onun yanında duruyor | [Yenisine geçin](install.md#eski-bir-sürümden-güncelleyin) ya da iletinin altındaki satırı kullanın |
+| `Missing TOOL. This preview builds from source.` | `--from-source` ile: kurulum betiği bir derleme aracını bulamadı. Hiçbir şey kurulmadı | [Bilgisayarı hazırlayın](install.md#bilgisayarı-hazırlayın-bir-kez), sonra aynı komutu yeniden çalıştırın |
 | `Rust 1.89 or newer is required. Update the active toolchain and retry.` | PATH'teki Rust eski; örneğin Ubuntu'nun kendi Rust'ı | Rust'ı [rustup](https://rustup.rs) ile kurun ya da `rustup update` çalıştırın |
 | `The downloaded source is not the pinned one. Nothing was installed.` | İndirilen dosya bozuk ya da betiğin adını verdiği sürüm değil | Yeniden çalıştırın. Tekrarlarsa kurmayın; [bildirin](https://github.com/umitkacar/kovan-z/issues) |
 | `Keeping the existing installation. Installing alongside it in YOL` | `~/.local/bin/kovan` zaten var | Düzeltilecek bir şey yok. Kurulumun sonunda yazan yolu kullanın |

@@ -2,9 +2,9 @@
 
 # Sıfırdan kurulum
 
-Mac ya da Ubuntu bir bilgisayarınız var ve daha önce hiç program derlemediniz. Yaklaşık on beş dakikada KOVAN çalışır, ilk ajanınızı içinde açabilirsiniz. Her satırı terminale kopyalayın, Enter'a basın ve ekranda çıkanı buradakiyle karşılaştırın.
+Mac ya da Ubuntu bir bilgisayarınız var ve terminali neredeyse hiç kullanmadınız. Birkaç dakikada KOVAN çalışır, ilk ajanınızı içinde açabilirsiniz. Her satırı terminale kopyalayın, Enter'a basın ve ekranda çıkanı buradakiyle karşılaştırın.
 
-**Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 mü var?** Derlemeniz gerekmez: [hazır paketi kurun](install.md#yerel-bir-ubuntu-paketini-kurun), sonra 5. adım için buraya dönün.
+**Bu sayfa** Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 ve Apple Silicon işlemcili Mac içindir. Başka bir bilgisayarda KOVAN'ın derlenmesi gerekir: araçları ve satırı [Bilgisayarı hazırlayın](install.md#bilgisayarı-hazırlayın-bir-kez) bölümünde bulursunuz; sonra 4. adım için buraya dönün.
 
 Ajanın kendisi dışında buradaki hiçbir şey hesap ya da anahtar istemez.
 
@@ -22,8 +22,8 @@ https://raw.githubusercontent.com/umitkacar/kovan-z/main/docs/tr/from-zero.md
 - install.sh dosyasını çalıştırmadan önce oku ve ne yaptığını bana
   iki cümleyle anlat.
 - Önce neyin kurulu olduğuna bak, yalnızca eksikleri kur.
-- sudo isteyen her şeyi ve Homebrew kurulumunu ben çalıştırırım:
-  komutu ver, sonra bekle.
+- sudo isteyen her şeyi ben çalıştırırım: komutu ver, sonra bekle.
+- Hazır ve imzalı programı kur. Ben söylemedikçe kaynaktan derleme.
 - Var olan bir kovan'a dokunma, hiçbir tmux sunucusunu durdurma.
 - PATH satırını yalnızca henüz yoksa ekle.
 - Kendi kabuğunda kovan'ı, kurulumun "Verified installation"
@@ -44,24 +44,15 @@ Aşağıdakiler aynı adımların elle yapılanıdır.
 - **Mac:** <kbd>Command</kbd> + <kbd>Boşluk</kbd> tuşlarına basın, `Terminal` yazın, <kbd>Enter</kbd>'a basın.
 - **Ubuntu:** <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> tuşlarına basın.
 
-## 2. Araçları bir kez kurun
+## 2. Yalnızca Ubuntu'da: iki küçük araç
 
-KOVAN sizin bilgisayarınızda derlenir. Bunun için birkaç araç gerekir.
+**Mac:** Gereken her şey zaten var. 3. adımla devam edin.
 
-**Mac.** Araçlar [Homebrew](https://brew.sh) ile gelir. Sizde olup olmadığını `brew --version` söyler. Yoksa [brew.sh](https://brew.sh) sayfasındaki satırı çalıştırın. Parolanızı ister, Apple'ın komut satırı araçlarını da kurar ve en sonda **Next steps** başlığı altında iki satır yazar: onları da çalıştırın. Sonra:
-
-```sh
-brew install rust pkgconf bison libevent
-```
-
-Homebrew bir süredir mi kurulu? O zaman `brew install` bu dördünden sizde olanları ve onlara bağlı her şeyi de günceller; bu uzun sürebilir ve başka programları değiştirebilir. Bunu istemiyorsanız yalnız `brew list --versions rust pkgconf bison libevent` çıktısında görünmeyenleri yazın.
-
-**Ubuntu 24.04.** İlk satır parolanızı ister. İkincisi `Do you want to continue? [Y/n]` diye sorarsa <kbd>Enter</kbd>'a basın. Üçüncüsü [Rust kurulumudur](https://rustup.rs): sorduğunda yine <kbd>Enter</kbd>'a basın. Ubuntu'nun kendi Rust'ı bu iş için eskidir.
+**Ubuntu:** Araçlardan biri KOVAN'ı indirir, öteki imzasını denetler. İlk satır parolanızı ister ve siz yazarken hiçbir şey göstermez. İkincisi `Do you want to continue? [Y/n]` diye sorarsa <kbd>Enter</kbd>'a basın. İkisi de zaten varsa yalnızca güncellenirler.
 
 ```sh
 sudo apt update
-sudo apt install curl git build-essential pkg-config bison libevent-dev libncurses-dev
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+sudo apt install curl openssh-client
 ```
 
 ## 3. KOVAN'ı kurun
@@ -70,13 +61,13 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-İsterseniz önce [betiği okuyun](../../install.sh). Araçları denetler, kaynağın sabit bir halini alır, sağlama toplamını karşılaştırır, iki ile beş dakika arasında derler ve sonucu dener. En sonda şu yazar:
+İsterseniz önce [betiği okuyun](../../install.sh). Hazır programı indirir, sahibinin imzasını denetler, KOVAN'ı sizin hesabınıza kurar ve sürümünü okumak için bir kez başlatır. Parola istemez. Sona doğru şu satırı arayın:
 
 ```text
 Verified installation: /Users/siz/.local/bin/kovan
 ```
 
-Ubuntu'da yol `/home/` ile başlar. Bir araç eksikse hangisi olduğunu söyler ve hiçbir şey kurmaz.
+Ubuntu'da yol `/home/` ile başlar. **Bu satır yok mu?** O zaman devam etmeyin: neyin eksik ya da yanlış olduğunu ileti söyler. Satırın ardından bu terminalin kovan sözünü henüz tanımadığı yazabilir (`does not know the word kovan yet`). Bu, 4. adımdır.
 
 ## 4. Terminale yerini söyleyin
 

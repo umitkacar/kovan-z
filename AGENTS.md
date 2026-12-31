@@ -12,7 +12,9 @@ Four rules hold for every step:
 - **When a step fails, stop** and show the person the message.
 - **Leave what is there:** an existing KOVAN, the person's tmux servers and their shell files.
 
-**macOS**
+**The ready, signed program: go straight to [Both](#both-install-and-check).** It needs no build tools. On Ubuntu check `command -v curl ssh-keygen` first; if one is missing, the **person** runs `sudo apt install curl openssh-client`. The two tables here are only for building from source, with `--from-source`: when the script says that there is no ready program for this computer, or when the person asks for it.
+
+**macOS, to build from source**
 
 | Step | Who | Done when |
 | --- | --- | --- |
@@ -23,7 +25,7 @@ Four rules hold for every step:
 | `brew list --versions pkgconf libevent` | agent | a line for each one that is installed |
 | `brew install NAME ...` for the missing ones only | agent | no `Error:` line. Tell the person first which packages you add. Do not name an installed package: `brew install` would upgrade it and all that depends on it (on one Mac rust pulled llvm, sqlite and 16 more). `bison`: macOS has its own, and it is enough |
 
-**Ubuntu 24.04**
+**Ubuntu 24.04, to build from source**
 
 | Step | Who | Done when |
 | --- | --- | --- |
@@ -33,14 +35,16 @@ Four rules hold for every step:
 | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh -s -- -y --no-modify-path` | agent, after the person said yes | "Rust is installed now". `-y` answers rustup's own question in the person's place: ask them first. `--no-modify-path` leaves their shell files alone |
 | `export PATH="$HOME/.cargo/bin:$PATH"` | agent | `rustc --version` says 1.89 or later, in the shell that runs the installer. `--no-modify-path` means the person's own shells do not find `cargo`: tell them |
 
-**Both: install and check**
+### Both: install and check
 
-1. **Download and read.** `d=$(mktemp -d /tmp/kovan-dl.XXXXXX) && curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh -o "$d/install.sh"`. Read it: it names the revision it builds and checks its SHA-256.
-2. **Install.** `TMPDIR=/tmp sh "$d/install.sh" > "$d/install.log" 2>&1`. It needs no input and builds for a few minutes; run it in the background if your shell has a time limit, and wait for it to end. A short `TMPDIR` keeps the tmux socket path short. The installer does not mind tmux: its check uses a private tmux server.
+1. **Download and read.** `d=$(mktemp -d /tmp/kovan-dl.XXXXXX) && curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh -o "$d/install.sh"`. Read it: it names the release that it installs and carries the digest of that release's installer, which checks the owner's signature. For `--from-source` it names the revision that it builds, and its SHA-256.
+2. **Install.** `TMPDIR=/tmp sh "$d/install.sh" > "$d/install.log" 2>&1`. It needs no input and takes some seconds and the time of the download. To build from source, put `--from-source` behind `"$d/install.sh"`: that takes a few minutes; run it in the background if your shell has a time limit, and wait for it to end. A short `TMPDIR` keeps the tmux socket path short. The installer does not mind tmux.
 3. **Read the end.** `tail -n 6 "$d/install.log"`.
-   - `Verified installation: PATH`: done. Set `KOVAN=PATH`. If an older KOVAN was there, PATH is in a new folder, `~/.local/kovan-REVISION/bin/kovan`; the old one stays.
-   - `Missing TOOL` or `Rust 1.89 or newer is required`: nothing was installed. Go back to the table, then run step 2 again.
-   - Anything else: find the folder it installs to, the line `Keeping the existing installation. Installing alongside it in FOLDER`, or `~/.local` without that line. If neither `FOLDER/bin/kovan` nor `FOLDER/lib/kovan/tmux` exists, nothing was installed: fix the cause the log names and run step 2 again. If it exists, set `KOVAN=FOLDER/bin/kovan` and run `"$KOVAN" doctor --smoke`. A copy that was cut off is finished by `KOVAN_PREFIX=FOLDER TMPDIR=/tmp sh "$d/install.sh"`. Without `KOVAN_PREFIX`, a second run sees the first and installs again into `~/.local/kovan-REVISION`. The messages are in [Build and install problems](docs/troubleshooting.md#build-and-install-problems).
+   - `Verified installation: PATH`: done. Set `KOVAN=PATH`. If an older KOVAN was there, PATH is in a new folder, `~/.local/kovan-VERSION/bin/kovan` (built from source: `~/.local/kovan-REVISION/bin/kovan`); the old one stays.
+   - `There is no ready KOVAN for …` or `The ready KOVAN needs glibc …`: nothing was installed. Ask the **person** whether you may build it from source; then the table above and step 2 with `--from-source`. Do not go that way by yourself.
+   - `Missing TOOL` or `Rust 1.89 or newer is required`: nothing was installed. Get what is missing, then run step 2 again.
+   - `is not the pinned one` or `The signature of the release is wrong`: nothing was installed. **Stop and tell the person.** Do not try another way round the check.
+   - Anything else: find the folder it installs to, the line `Keeping the existing installation. Installing alongside it in FOLDER`, or `~/.local` without that line. If neither `FOLDER/bin/kovan` nor `FOLDER/lib/kovan/tmux` exists, nothing was installed: fix the cause the log names and run step 2 again. If it exists, set `KOVAN=FOLDER/bin/kovan` and run `"$KOVAN" doctor --smoke`. A copy that was cut off is finished by `KOVAN_PREFIX=FOLDER TMPDIR=/tmp sh "$d/install.sh"`. For a build from source add `--from-source` there too. Without `KOVAN_PREFIX`, a second run sees the first and installs beside it, into `~/.local/kovan-VERSION` or `~/.local/kovan-REVISION`. The messages are in [Build and install problems](docs/troubleshooting.md#build-and-install-problems).
 4. **Check.** `"$KOVAN" doctor --json` prints one JSON object. It must have `"ready":true`. Each entry of `checks` has a `status`: `pass`, `info`, `optional` or `fail`. A `fail` entry says in `fix` what to do; a fix that needs `sudo` or a change to a shell file goes to the person. `info` for `path` means `kovan` is not on PATH yet, for `terminal` that you ran it without a terminal.
 5. **Hand over.** Tell the person the path and the line for the shell file that their `$SHELL` reads (`~/.zshrc` for zsh, `~/.bashrc` for bash): `export PATH="FOLDER:$PATH"`, where FOLDER is the folder of `$KOVAN`. On Ubuntu a new login adds `~/.local/bin` by itself. Change their shell files only if they ask. `kovan demo` needs a real terminal outside tmux: let them run it. After **Ctrl-b d** the demo keeps running; **q** in each example closes it, or `FOLDER/../lib/kovan/tmux -L kovan-demo kill-server`.
 
