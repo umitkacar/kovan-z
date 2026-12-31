@@ -114,7 +114,7 @@ düzelir. Henüz bir çaresini bilmiyoruz.
 | `already inside tmux; use kovan open in this window` | `kovan start` tmux içinde çalıştı | `kovan open` kullanın ya da `start`'ı sıradan bir terminalden çalıştırın |
 | `start requires a terminal; use start --detach for headless use` | `start` terminal olmadan çalıştı | Betiklerde `--detach` ekleyin |
 | `name already in use by an unmanaged session` | Bu adla bir oturum var ama KOVAN açmadı | Başka bir ad seçin ya da o oturuma tmux ile bağlanın |
-| KOVAN oturumunun içinde `tmux`'un kendisinden `server exited unexpectedly` | Ubuntu 24.04'teki tmux 3.4 gibi eski bir istemci, oturum sürerken bu hatayı verebilir | KOVAN'ınkini kullanın: `~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer`. Ubuntu paketinde yeri `/usr/lib/kovan/tmux` |
+| KOVAN oturumunun içinde `tmux`'un kendisinden `server exited unexpectedly` | Ubuntu 24.04'teki tmux 3.4 gibi eski bir istemci, oturum sürerken bu hatayı verebilir | KOVAN'ınkini kullanın. Yolunu `kovan doctor`, **Core** yanında gösterir. [Nasıl kullanılır?](terminal-guide.md#bildiğiniz-terminalden-başlayın) |
 | `home requires a terminal; use list for JSON` | Ana ekran bir boru üzerinden çalıştı | Betiklerde `kovan list` ya da `kovan home --groups DOSYA --json` kullanın |
 | Ana ekranda *Oturumlar okunamadı.* (*Could not read sessions.*) | Hiç oturum bulunamadı ve en az bir sunucu "no server running" dışında bir hatayla yanıt verdi | Soketi ve tmux çekirdeğini (`make core`) denetleyin. Yeniden denemek için **r** |
 | Ana ekranda *Henüz yerel oturum yok.* (*No local sessions yet.*) | Taranan soketlerde çalışan sunucu yok | Kabuk için **w**, tanıtım için **d**, SSH için **s** |

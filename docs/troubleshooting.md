@@ -114,7 +114,7 @@ without that emoji. We know no way round it yet.
 | `already inside tmux; use kovan open in this window` | `kovan start` ran inside tmux | Use `kovan open`, or run `start` from a regular terminal |
 | `start requires a terminal; use start --detach for headless use` | `start` ran without a terminal | Add `--detach` in scripts |
 | `name already in use by an unmanaged session` | A session with that name exists but was not created by KOVAN | Choose another name, or attach to that session with tmux |
-| `server exited unexpectedly`, from `tmux` itself inside a session of KOVAN | An older client such as tmux 3.4 on Ubuntu 24.04 can report this while the session is still running | Use the client that came with KOVAN. Try `~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer`. With the Ubuntu package it is `/usr/lib/kovan/tmux` |
+| `server exited unexpectedly`, from `tmux` itself inside a session of KOVAN | An older client such as tmux 3.4 on Ubuntu 24.04 can report this while the session is still running | Use the client that came with KOVAN. `kovan doctor` shows its path beside **Core**. [How to use it](terminal-guide.md#start-with-the-terminal-you-know) |
 | `home requires a terminal; use list for JSON` | Home ran through a pipe | Use `kovan list` or `kovan home --groups FILE --json` in scripts |
 | Home shows *Could not read sessions.* | No session was found and at least one server answered with an error other than "no server running" | Check the socket and the tmux core (`make core`). Press **r** to retry |
 | Home shows *No local sessions yet.* | No server is running on the scanned sockets | Press **w** for a shell, **d** for the demo or **s** for SSH |

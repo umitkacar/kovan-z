@@ -58,7 +58,14 @@ Three files in `lib/kovan` belong to the owner of an installation, not to everyd
 
 ## Pane options
 
-Marks that KOVAN keeps in tmux. Look at one with `~/.local/lib/kovan/tmux -L kovan show-options -p -t %0`. For the Ubuntu package, use `/usr/lib/kovan/tmux`.
+Marks that KOVAN keeps in tmux. Use the tmux that came with your KOVAN. Run `kovan doctor`, by its whole path if the word `kovan` starts another copy. If it ends with `Runtime ready`, the path beside **Core** is that tmux. Put the whole path between the quotes, once in each terminal. Then look at a mark:
+
+```sh
+core="/home/you/.local/lib/kovan/tmux"
+"$core" -L kovan show-options -p -t %0
+```
+
+The path does not choose the server: `-L kovan` does, here and in the table.
 
 **Yours to set**, from a wrapper script for example:
 
@@ -66,8 +73,8 @@ Marks that KOVAN keeps in tmux. Look at one with `~/.local/lib/kovan/tmux -L kov
 | --- | --- |
 | `@kovan-agent` | Which agent runs here: `claude`, `codex` and so on. It wins over what KOVAN sees by itself, and `kovan launch` writes it, too |
 | `@kovan-name` | The name that the lists show for this pane |
-| `@kovan-window-sidebar` | Set `~/.local/lib/kovan/tmux -L kovan set-option -t SESSION @kovan-window-sidebar off` to stop opening a sidebar in each new window. After an update, run `kovan start SESSION` again. It renews KOVAN’s hook in its original slot. New sessions and older sessions without a hook use `after-new-window[5682]`. Personal and inherited hooks stay as they are. |
-| `@kovan-sidebar-width` | Set a session’s preferred width in columns with `~/.local/lib/kovan/tmux -L kovan set-option -t SESSION @kovan-sidebar-width 30`. Use a whole number from 12 to 65535. Missing or invalid values use the usual 26-column limit. The sidebar fits within 40% of the window where space permits. KOVAN uses the preference on opening and when resizing a standard two-pane window. A divider drag lasts until the next window width change. For example, a preference of 300 gives 73 columns in a window of 183. Reset with `~/.local/lib/kovan/tmux -L kovan set-option -u -t SESSION @kovan-sidebar-width` |
+| `@kovan-window-sidebar` | Set `"$core" -L kovan set-option -t SESSION @kovan-window-sidebar off` to stop opening a sidebar in each new window. After an update, run `kovan start SESSION` again. It renews KOVAN’s hook in its original slot. New sessions and older sessions without a hook use `after-new-window[5682]`. Personal and inherited hooks stay as they are. |
+| `@kovan-sidebar-width` | Set a session’s preferred width in columns with `"$core" -L kovan set-option -t SESSION @kovan-sidebar-width 30`. Use a whole number from 12 to 65535. Missing or invalid values use the usual 26-column limit. The sidebar fits within 40% of the window where space permits. KOVAN uses the preference on opening and when resizing a standard two-pane window. A divider drag lasts until the next window width change. For example, a preference of 300 gives 73 columns in a window of 183. Reset with `"$core" -L kovan set-option -u -t SESSION @kovan-sidebar-width` |
 
 After an update, `kovan open --all` checks all KOVAN windows on the current server (outside tmux, the server named `kovan`). Use `-L NAME` or `-S PATH` before `open` to choose a server. Add `-t SESSION` before `open` to limit the change to one session.
 

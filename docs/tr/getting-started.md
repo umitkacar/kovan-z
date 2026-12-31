@@ -52,12 +52,15 @@ kovan start studio
 
 `kovan` adlı kendi tmux sunucusunda, solda kenar çubuğu olan `studio` oturumu açılır. Kısa yol: terminalde `kovan` yazıp **N** tuşuna basın; ajanı, klasörü ve görevi sorar, başlatmadan önce önizleme gösterir. Ya da kabukta ajanınızı her zamanki gibi başlatın (`claude`, `codex`, ...). Birkaç saniye içinde satır **SHELL**'den ajanın durumuna (**HAZIR**, **ÇALIŞIYOR**) geçer. Bir sarmalayıcı yüzünden **SHELL** kalırsa paneli kendiniz etiketleyin.
 
-`kovan start` oturumunda KOVAN ile gelen tmux'u kullanın. Örnekler varsayılan kurulum içindir. Ubuntu paketinde `/usr/lib/kovan/tmux` kullanın. Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](troubleshooting.md#oturum-ve-hedef-hataları)
+Kullandığınız KOVAN ile gelen tmux'u kullanın. `kovan doctor` çalıştırın; `kovan` sözü başka bir kopyayı açıyorsa programın tam yolunu yazın. Sonunda `Runtime ready` görürseniz **Core** yanındaki yol o tmux'tur. Yolun tamamını tırnakların arasına yazın, her terminalde bir kez:
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
+core="/home/siz/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-agent codex
+"$core" set-option -p @kovan-name reviewer
 ```
+
+Sunucuyu bu yol belirlemez. `kovan start` oturumunun içinde komut o oturumun sunucusuna gider. Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](troubleshooting.md#oturum-ve-hedef-hataları)
 
 ## 4. İlk devir
 

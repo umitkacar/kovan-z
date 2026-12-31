@@ -83,13 +83,14 @@ To see other splits, press **F9**, select a row and press **w**. The whole windo
 
 Press **F9** to give the left list the keyboard. It keeps the keys until you press **F10** to return to the terminal or open a row with **Enter** or a click. Before typing, check which pane is active on the right.
 
-To stop new windows in the `garden` session on server `two` from opening a sidebar, use KOVAN's own tmux client:
+To stop new windows in the `garden` session on server `two` from opening a sidebar, use KOVAN's own tmux client. [Label a pane](#label-a-pane) says how to find its path:
 
 ```sh
-~/.local/lib/kovan/tmux -L two set-option -t garden @kovan-window-sidebar off
+core="/home/you/.local/lib/kovan/tmux"
+"$core" -L two set-option -t garden @kovan-window-sidebar off
 ```
 
-Use your server and session names. For the Ubuntu package the client is `/usr/lib/kovan/tmux`. This leaves existing sidebars in place. To close one, focus that sidebar and press **q** outside search. Everyone sharing that window sees it close. On the far left, **q** closes the desk instead.
+Use your server and session names; `-L` names the server. This leaves existing sidebars in place. To close one, focus that sidebar and press **q** outside search. Everyone sharing that window sees it close. On the far left, **q** closes the desk instead.
 
 ### Local operator keyboard
 
@@ -173,14 +174,17 @@ A state is a navigation hint. It does not prove that work succeeded, and a quiet
 
 If an agent runs under a wrapper that hides its process name, set the provider and a label on the pane before launching it.
 
-In a `kovan start` session, use the tmux that came with KOVAN. The examples use the default install. For the Ubuntu package, use `/usr/lib/kovan/tmux`. On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](troubleshooting.md#session-and-target-errors)
+Use the tmux that came with your KOVAN. Run `kovan doctor`, by its whole path if the word `kovan` starts another copy. If it ends with `Runtime ready`, the path beside **Core** is that tmux. Put the whole path between the quotes, once in each terminal:
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
+core="/home/you/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-agent codex
+"$core" set-option -p @kovan-name reviewer
 ```
 
-Remove them when you switch tools: `~/.local/lib/kovan/tmux set-option -pu @kovan-agent` and `~/.local/lib/kovan/tmux set-option -pu @kovan-name`.
+The path does not choose the server. Inside a `kovan start` session the command goes to the server of that session. On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](troubleshooting.md#session-and-target-errors)
+
+Remove them when you switch tools: `"$core" set-option -pu @kovan-agent` and `"$core" set-option -pu @kovan-name`.
 
 ## Groups file
 
