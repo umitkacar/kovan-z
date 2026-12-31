@@ -634,7 +634,7 @@ catalog! {
     Welcome => "  KOVAN   /   Machines\r\n\r\n  Choose a terminal on the left.\r\n\r\n  1–9    Jump to a machine\r\n  ▾ / ▸  Fold or expand a machine\r\n  c      Fold selected machine\r\n  C / a  Fold all / expand all\r\n  /      Find a terminal\r\n  Enter  Open selection\r\n  F9     Machine list\r\n  F10    Terminal\r\n  q      Close from the list\r\n\r\n  Host       Local\r\n  External   SSH\r\n  RO         Monitor only\r\n\r\n  Zoom from the list\r\n  f   Fit remote view (GNOME)\r\n  −   Smaller    +   Larger\r\n  =   Reset",
         "  KOVAN   /   Makineler\r\n\r\n  Soldan bir terminal seç.\r\n\r\n  1–9    Makineye atla\r\n  ▾ / ▸  Makineyi daralt veya aç\r\n  c      Seçili makineyi daralt\r\n  C / a  Hepsini daralt / hepsini aç\r\n  /      Terminal ara\r\n  Enter  Seçileni aç\r\n  F9     Makine listesi\r\n  F10    Terminal\r\n  q      Listeden kapat\r\n\r\n  Host       Yerel\r\n  External   SSH\r\n  RO         Yalnız izleme\r\n\r\n  Listeden yakınlaştır\r\n  f   Uzak görünümü sığdır (GNOME)\r\n  −   Küçült    +   Büyüt\r\n  =   Sıfırla";
     TurnNothing => "Nothing was changed.", "Hiçbir şey değişmedi.";
-    TurnNotWhole => "This installation is not whole. Look at kovan doctor.", "Bu kurulum eksiksiz değil. kovan doctor ile bakın.";
+    TurnNotWhole => "This installation is not whole. This command says more: {} doctor\n", "Bu kurulum eksiksiz değil. Şu komut ayrıntısını söyler: {} doctor\n";
     TurnPackage => "This KOVAN came with a package of the system: {}. Update it there.", "Bu KOVAN sistemin bir paketiyle geldi: {}. Onu oradan güncelleyin.";
     TurnBrew => "This KOVAN came with Homebrew: brew upgrade kovan.", "Bu KOVAN Homebrew ile geldi: brew upgrade kovan.";
     TurnNpm => "This KOVAN came with npm. Update it there.", "Bu KOVAN npm ile geldi. Onu oradan güncelleyin.";
@@ -667,11 +667,11 @@ catalog! {
     TurnConflict => "Another file is in the way: {}.", "Yerinde başka bir dosya var: {}.";
     TurnRefused => "KOVAN {} did not pass its check at its place, so the one of before stands there again.", "KOVAN {} yerindeki denetimden geçmedi, bu yüzden önceki yeniden yerinde.";
     TurnWord => "The word kovan starts version {} from now on.", "kovan sözcüğü artık {} sürümünü açar.";
-    TurnPath => "The changed program is this one: {}", "Değişen program bu: {}";
+    TurnPath => "KOVAN {} stands at its place now: {}", "KOVAN {} artık yerinde: {}";
     TurnOther => "The word kovan starts another one here: {}", "Burada kovan sözcüğü başka bir kopyayı açar: {}";
-    TurnSidebars => "Open sidebars are still those of before. kovan open --all refreshes them.", "Açık kenar çubukları hâlâ önceki sürümün. kovan open --all onları yeniler.";
-    TurnNoExchange => "On this disk the program of before was copied aside. Refresh open sidebars now: kovan open --all.", "Bu diskte önceki program kopyalanarak kenara kondu. Açık kenar çubuklarını şimdi yenileyin: kovan open --all.";
-    TurnBackWay => "The way back, without a network: kovan update --back", "Geri dönüş, ağ gerekmeden: kovan update --back";
+    TurnSidebars => "Open sidebars are still those of before. This command refreshes them: {} open --all", "Açık kenar çubukları hâlâ önceki sürümün. Şu komut onları yeniler: {} open --all";
+    TurnNoExchange => "On this disk the program of before was copied aside. Refresh open sidebars now: {} open --all", "Bu diskte önceki program kopyalanarak kenara kondu. Açık kenar çubuklarını şimdi yenileyin: {} open --all";
+    TurnBackWay => "The way back, without a network: {} update --back", "Geri dönüş, ağ gerekmeden: {} update --back";
     TurnCache => "Downloaded files: {}", "İndirilen dosyalar: {}";
     TurnNoneKept => "No whole version of before is kept here.", "Burada saklanmış eksiksiz bir önceki sürüm yok.";
     TurnBackAlready => "KOVAN {} is back already.", "KOVAN {} zaten geri geldi.";

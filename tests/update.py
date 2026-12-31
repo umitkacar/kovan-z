@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """kovan update and kovan update --back, without a network: a folder in the place of the releases, a key made here, a home of its own.
 
-The programs of the later versions are copies of the one that is tested, with another number of the same length in them. What is looked
-at: that each stop before the yes and each wrong file leaves everything as it was, that a stop at any step leaves a whole pair behind,
+The programs of the later versions are copies of the one that is tested, with another number of the same length in them. KOVAN_NEXT_BIN and
+KOVAN_LATER_BIN name true builds of two later versions in their place, and the same rows are played with those. What is looked at: that each stop before the yes and each wrong file leaves everything as it was, that a stop at any step leaves a whole pair behind,
 that at no moment there is no program at bin/kovan, and that what runs goes on.
 """
 import fcntl
@@ -11,6 +11,7 @@ import io
 import json
 import os
 import pty
+import re
 import select
 import subprocess
 import sys
@@ -62,13 +63,16 @@ if not json.loads(out(BIN, "settings", "--json").stdout)["path"].startswith(str(
     sys.exit(0)
 NOW = out(BIN, "--version").stdout.split()[1]
 TARGET = {"linux": "Linux-x86_64", "darwin": "Darwin-arm64"}[sys.platform]
-NEXT, LATER = NOW[:-2] + "97", NOW[:-2] + "98"
-need(len(NOW) == len(NEXT) and NOW < NEXT, f"no later number of the same length: {NOW}")
+BUILT = {out(os.environ[name], "--version").stdout.split()[1]: Path(os.environ[name]) for name in ("KOVAN_NEXT_BIN", "KOVAN_LATER_BIN") if name in os.environ}
+NEXT, LATER = BUILT if BUILT else (NOW[:-2] + "97", NOW[:-2] + "98")
+need(len(NOW) == len(NEXT) == len(LATER) and NOW < NEXT < LATER, f"no later numbers of the same length: {NOW} {NEXT} {LATER}")
 
 
 # ---- made-up releases
 
 def program(version):
+    if version in BUILT:
+        return BUILT[version].read_bytes()
     data = BIN.read_bytes()
     need(data.count(NOW.encode()) > 0, "the number does not stand in the program")
     file = ROOT / f"kovan-{version}"
@@ -146,10 +150,10 @@ class Place:
         need(done.returncode == 0 and json.loads(done.stdout)["ready"], f"{words}: not whole, {done.stdout[:300]}")
         need(json.loads(done.stdout)["version"] == version, f"{words}: {self.version()} and not {version}")
 
-    def update(self, folder, answer="y", args=(), meanwhile=None, **env):
-        """In a terminal of its own. `meanwhile` is done between the question and the answer."""
+    def update(self, folder, answer="y", args=(), meanwhile=None, first=None, **env):
+        """In a terminal of its own. `meanwhile` is done between the question and the answer. `first` stands at the front of PATH."""
         said = ""
-        surroundings = {**ENV, **env, "PATH": f"{self.bin.parent}:{env.get('PATH', ENV['PATH'])}"}
+        surroundings = {**ENV, **env, "PATH": f"{first or self.bin.parent}:{env.get('PATH', ENV['PATH'])}"}
         if folder:
             surroundings["KOVAN_ARCHIVE_DIR"] = str(folder)
         pid, terminal = pty.fork()
@@ -215,6 +219,19 @@ def until(find, words, seconds=15):
     while not find():
         need(time.monotonic() < end, f"never: {words}")
         time.sleep(.05)
+
+
+def printed(command):
+    """The command with this end, as the last answer shows it, to be copied."""
+    found = re.search(rf": ((?:kovan|/\S+|'.+') {command})\r?$", SAID[-1], re.M)
+    need(found, f"no command with {command!r} is shown")
+    return found[1]
+
+
+def typed(command, first):
+    """A person types it into a shell whose PATH begins with this folder."""
+    env = {**ENV, "PATH": f"{first}:{ENV['PATH']}"}
+    return subprocess.run(["/bin/sh", "-c", command], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
 
 OFFLINE = {"PATH": "/nowhere", "KOVAN_ARCHIVE_DIR": "/nowhere"}
@@ -341,7 +358,8 @@ def goes_on(one, two):
         need(after["lib/kovan/tmux"] == before["lib/kovan/tmux"], "the tmux of before is another file")
         need(f"share/doc/kovan/{NEXT}/licenses/libevent-COPYING" in after, "the papers do not lie there")
         need((place.lib / "versions").read_text().split()[0] == NEXT, "the list of versions does not name it")
-        refreshed = out(place.bin, "-S", server, "open", "--all")
+        need(printed("open --all") == "kovan open --all" and printed("update --back") == "kovan update --back", "the short commands")
+        refreshed = typed(printed("open --all"), place.bin.parent)
         need(refreshed.stdout.startswith("Replaced 1, "), f"the sidebar of before is not known: {refreshed.stdout}{refreshed.stderr}")
         until(lambda: panes().get("side") not in (None, first["side"]), "a new sidebar")
         need(panes()["work"] == first["work"], "the shell is another one")
@@ -364,6 +382,30 @@ def goes_on(one, two):
         need(panes()["work"] == first["work"], "the shell is another one behind all of it")
     finally:
         out(tmux, "-S", server, "kill-session", "-t", "=work")
+
+
+def another_first(one, two):
+    """another installation comes first, or none is on PATH: what is printed reaches the one that was changed"""
+    other = Place("another's")
+    quiet = other.tree()
+    for case, first, step in (("another first", other.bin.parent, ""), ("none on PATH", ROOT / "home", ""), ("another first, copied", other.bin.parent, "copies")):
+        place = Place(f"it's {case}")
+        need(place.update(one, first=first, KOVAN_TEST_STEP=step) == 0, case)
+        need(f"KOVAN {NEXT} stands at its place now: {place.bin}" in SAID[-1], f"{case}: the new version is not named with its place")
+        need((f"The word kovan starts another one here: {other.bin}" in SAID[-1]) == (first == other.bin.parent), f"{case}: the word kovan")
+        need(typed(printed("open --all").replace("open --all", "--version"), first).stdout.split()[1] == NEXT, f"{case}: open --all is another program")
+        back = typed(printed("update --back"), first)
+        need(back.returncode == 0, f"{case}: the printed way back, {back.stdout}{back.stderr}")
+        place.whole(NOW, f"{case}: back")
+        SAID.append(back.stdout)
+        need(f"KOVAN {NOW} stands at its place now: {place.bin}" in back.stdout, f"{case}: the version behind the way back")
+        need(typed(printed("open --all").replace("open --all", "--version"), first).stdout.split()[1] == NOW, f"{case}: open --all behind the way back")
+        untouched(other, quiet, f"{case}: the other installation")
+    place = Place("not whole")
+    os.replace(place.lib / "tmux", place.lib / "tmux-away")
+    need(place.update(one, first=other.bin.parent) == 1, "an installation without its tmux")
+    said = typed(printed("doctor"), other.bin.parent)
+    need(said.returncode == 1 and "Bundled tmux is missing" in said.stdout, f"doctor is asked of another one: {said.stdout[:200]}")
 
 
 STEPS = ("papers", "tmux", "sum", "versions", "program", "remembered", "changed", "aside")
@@ -423,7 +465,7 @@ def half(one, two):
     place.whole(NEXT, "behind half a pair")
 
 
-PARTS = {part.__name__: part for part in (asks, wrong, grants, goes_on, gives_way, copies, half)}
+PARTS = {part.__name__: part for part in (asks, wrong, grants, goes_on, another_first, gives_way, copies, half)}
 if PART:
     releases = SHARED / "one", SHARED / "two"
     if PART in PARTS:

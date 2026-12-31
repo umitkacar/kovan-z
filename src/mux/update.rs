@@ -58,11 +58,10 @@ fn plain(text: &str) -> String {
 
 /// A stop before the change of places: it says so.
 fn stop(msg: Msg, values: &[&str]) -> io::Error {
-    io::Error::other(format!(
-        "{} {}",
-        say(msg, values),
-        say(Msg::TurnNothing, &[])
-    ))
+    let words = say(msg, values);
+    // A command stands at the end of its line, to be copied.
+    let between = if words.ends_with('\n') { "" } else { " " };
+    io::Error::other(format!("{words}{between}{}", say(Msg::TurnNothing, &[])))
 }
 
 fn sum(bytes: &[u8]) -> String {
@@ -136,6 +135,10 @@ impl Place {
     /// This installation, if it is one that its person may change by this command.
     fn here() -> io::Result<Self> {
         let bin = crate::companion::program()?;
+        // The last lines are commands with this path. One that a terminal cannot show as it is would name another place.
+        if bin.to_str().is_none_or(|path| plain(path) != path) {
+            return Err(stop(Msg::TurnCheckout, &[&bin.to_string_lossy()]));
+        }
         let real = bin.canonicalize()?;
         let has = |name: &str| real.components().any(|part| part.as_os_str() == name);
         if has("Cellar") {
@@ -182,7 +185,7 @@ impl Place {
     /// The version that stands here, as this program knows it.
     fn pair(&self) -> io::Result<Pair> {
         let whole = |e: io::Error| match e.kind() {
-            io::ErrorKind::NotFound => stop(Msg::TurnNotWhole, &[]),
+            io::ErrorKind::NotFound => self.not_whole(),
             _ => e,
         };
         let core = crate::companion::path();
@@ -352,11 +355,25 @@ impl Place {
         })
     }
 
+    /// What a person types to reach this very installation. The word alone only where it is certain to start this one; a line with it
+    /// would else go to another copy, and ask that one to go back.
+    fn typed(&self) -> String {
+        match self.word() {
+            Some(word) if word == self.bin => "kovan".into(),
+            _ => quoted(&self.bin.to_string_lossy()),
+        }
+    }
+
+    fn not_whole(&self) -> io::Error {
+        stop(Msg::TurnNotWhole, &[&self.typed()])
+    }
+
     fn last_lines(&self, version: &str, went_itself: bool) {
         match self.word() {
             Some(word) if word == self.bin => println!("{}", say(Msg::TurnWord, &[version])),
             other => {
-                println!("{}", say(Msg::TurnPath, &[&self.bin.to_string_lossy()]));
+                let place = self.bin.to_string_lossy();
+                println!("{}", say(Msg::TurnPath, &[version, &place]));
                 if let Some(other) = other {
                     println!("{}", say(Msg::TurnOther, &[&other.to_string_lossy()]));
                 }
@@ -367,7 +384,17 @@ impl Place {
         } else {
             Msg::TurnNoExchange
         };
-        println!("{}", say(sidebars, &[]));
+        println!("{}", say(sidebars, &[&self.typed()]));
+    }
+}
+
+/// One word for a shell. Plain letters go as they are.
+fn quoted(path: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "/._-+".contains(c);
+    if path.chars().all(plain) {
+        path.into()
+    } else {
+        format!("'{}'", path.replace('\'', r"'\''"))
     }
 }
 
@@ -700,7 +727,7 @@ fn forward() -> io::Result<()> {
     let _lock = place.lock()?;
     // Somebody may have changed it between the start of this program and the lock, and a broken one is no way back.
     if !ready(&place.bin, NOW, false) {
-        return Err(stop(Msg::TurnNotWhole, &[]));
+        return Err(place.not_whole());
     }
     let old = place.pair()?;
     let own = own_archive()?;
@@ -756,7 +783,7 @@ fn forward() -> io::Result<()> {
         _ => io::Error::other(format!("{e}. {}", say(Msg::TurnNothing, &[]))),
     })?;
     turn_over(&place, "turn", &aside, &new, &old, &grants)?;
-    println!("{}", say(Msg::TurnBackWay, &[]));
+    println!("{}", say(Msg::TurnBackWay, &[&place.typed()]));
     println!("{}", say(Msg::TurnCache, &[&work.to_string_lossy()]));
     Ok(())
 }
@@ -833,9 +860,7 @@ fn turn_over(
     let itself = place.change(aside, &went.version)?;
     step("aside");
     if !place.good(came) {
-        let back = place
-            .kept(&went.program)
-            .ok_or_else(|| io::Error::other(say(Msg::TurnNotWhole, &[])))?;
+        let back = place.kept(&went.program).ok_or_else(|| place.not_whole())?;
         place.change(&back, &came.version)?;
         return Err(stop(Msg::TurnRefused, &[&came.version]));
     }
@@ -933,6 +958,28 @@ mod tests {
             "version='1.0.0; x'",
         ] {
             assert_eq!(number(none), None, "{none:?}");
+        }
+    }
+
+    #[test]
+    fn a_path_goes_through_a_shell_as_one_word() {
+        assert_eq!(
+            quoted("/home/a/.local/bin/kovan"),
+            "/home/a/.local/bin/kovan"
+        );
+        for path in [
+            "/a place/bin/kovan",
+            "/it's/kovan",
+            "/$HOME/kovan",
+            "/ş/kovan",
+            "/a;b/kovan",
+            "/*/kovan",
+        ] {
+            let said = Command::new("/bin/sh")
+                .args(["-c", &format!("printf %s {}", quoted(path))])
+                .output()
+                .unwrap();
+            assert_eq!(String::from_utf8(said.stdout).unwrap(), path);
         }
     }
 
