@@ -257,6 +257,11 @@ impl Operator {
             .ok_or_else(|| io::Error::other("Install the operator endpoint first"))?;
         Ok(prefix.join("lib/kovan/machine-operator.toml"))
     }
+    /// For whoever has to say what this file allows: its server, whether somebody may type, and the sessions. Read as for the grant.
+    pub(super) fn told(file: &Path) -> io::Result<(String, bool, Vec<String>)> {
+        let grant = Self::parse_file(&Self::private_contents(file)?)?.checked(false)?;
+        Ok((grant.socket, grant.keyboard, grant.sessions))
+    }
     fn read() -> io::Result<Self> {
         let contents = Self::private_contents(&Self::file()?)?;
         let grant = Self::parse_file(&contents)?;

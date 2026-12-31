@@ -53,6 +53,16 @@ impl Reading {
                 || (self.activity_status == "fresh" && self.job_count == Some(0)))
     }
 }
+/// For whoever has to say what this file limits: its server. None when it cannot be read, and then it limits every one.
+pub(in crate::mux) fn told(file: &Path) -> Option<String> {
+    let meta = fs::symlink_metadata(file).ok()?;
+    if !meta.is_file() || meta.len() > 8192 {
+        return None;
+    }
+    let config: Config = toml::from_str(&fs::read_to_string(file).ok()?).ok()?;
+    Some(config.socket)
+}
+
 #[derive(Default)]
 pub(in crate::mux) struct Feed {
     enabled: bool,
@@ -69,6 +79,14 @@ impl Feed {
                 enabled: true,
                 socket: None,
                 activity: Activity::load(Path::new(&path)),
+            };
+        }
+        // Somebody turns the program by hand, and for a moment there is none at its place. The file that limits is looked for there
+        // and is not missing: until it is found again, everything is taken as limited.
+        if crate::companion::out_of_its_place() {
+            return Self {
+                enabled: true,
+                ..Self::default()
             };
         }
         let Some(config) = crate::companion::program().ok().and_then(|p| {

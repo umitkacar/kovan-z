@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""kovan update and kovan update --back, without a network: a folder in the place of the releases, a key made here, a home of its own.
+
+The programs of the later versions are copies of the one that is tested, with another number of the same length in them. What is looked
+at: that each stop before the yes and each wrong file leaves everything as it was, that a stop at any step leaves a whole pair behind,
+that at no moment there is no program at bin/kovan, and that what runs goes on.
+"""
+import fcntl
+import hashlib
+import io
+import json
+import os
+import pty
+import select
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+BIN = Path(os.environ.get("KOVAN_BIN", "target/debug/kovan")).absolute()
+CORE = BIN.parent.parent / "core"
+base = os.environ.get("TMPDIR", "/tmp")
+# Called by itself: the parts are played side by side, each by a process of its own that gets the folder with the releases.
+# only=NAME,NAME plays some parts alone.
+ONLY = sys.argv[1][5:].split(",") if sys.argv[1:] and sys.argv[1].startswith("only=") else []
+PART = sys.argv[1] if len(sys.argv) > 1 and not ONLY else ""
+SHARED = Path(sys.argv[2]) if PART else Path(tempfile.mkdtemp(prefix="kv-upd.", dir=base if len(base) <= 40 else "/tmp")).resolve()
+ROOT = SHARED / PART
+for name in ("home", "run", "tmp", "keys"):
+    (ROOT / name).mkdir(mode=0o700, parents=True)
+ENV = {
+    "HOME": str(ROOT / "home"), "PATH": os.environ["PATH"], "LC_ALL": "C.UTF-8", "SHELL": "/bin/sh", "TERM": "xterm-256color",
+    "TMPDIR": str(ROOT / "tmp"), "TMUX_TMPDIR": str(ROOT / "run"), "XDG_RUNTIME_DIR": str(ROOT / "run"), "XDG_STATE_HOME": str(ROOT / "run"),
+    "KOVAN_LANGUAGE": "en", "KOVAN_TEST_HOME": str(ROOT / "home"), "KOVAN_TEST_SIGNERS": str(SHARED / "keys/signers"),
+}
+SAID = [""]
+
+
+def fail(words):
+    print(f"FAIL  {words}\n{SAID[-1]}", file=sys.stderr)
+    sys.exit(1)
+
+
+def need(condition, words):
+    if not condition:
+        fail(words)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def out(*command, **more):
+    return subprocess.run([str(part) for part in command], env=ENV, capture_output=True, text=True, timeout=60, **more)
+
+
+if not json.loads(out(BIN, "settings", "--json").stdout)["path"].startswith(str(ROOT)):
+    print("SKIP  a release build has no word for tests")
+    sys.exit(0)
+NOW = out(BIN, "--version").stdout.split()[1]
+TARGET = {"linux": "Linux-x86_64", "darwin": "Darwin-arm64"}[sys.platform]
+NEXT, LATER = NOW[:-2] + "97", NOW[:-2] + "98"
+need(len(NOW) == len(NEXT) and NOW < NEXT, f"no later number of the same length: {NOW}")
+
+
+# ---- made-up releases
+
+def program(version):
+    data = BIN.read_bytes()
+    need(data.count(NOW.encode()) > 0, "the number does not stand in the program")
+    file = ROOT / f"kovan-{version}"
+    file.write_bytes(data.replace(NOW.encode(), version.encode()))
+    file.chmod(0o755)
+    if sys.platform == "darwin":
+        subprocess.run(["codesign", "-s", "-", "-f", str(file)], check=True, capture_output=True)
+    return file.read_bytes()
+
+
+if not PART:
+    for key in ("owner", "other"):
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "made up", "-f", str(SHARED / "keys" / key)], check=True)
+    kind, body = (SHARED / "keys/owner.pub").read_text().split()[:2]
+    (SHARED / "keys/signers").write_text(f'kovan-release namespaces="kovan-release" {kind} {body}\n')
+
+
+def sign(folder, key="owner"):
+    done = subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(SHARED / "keys" / key), "-n", "kovan-release"],
+                          input=(folder / "SHA256SUMS").read_bytes(), capture_output=True, check=True)
+    (folder / "SHA256SUMS.sig").write_bytes(done.stdout)
+
+
+def release(name, version, core=None):
+    folder = ROOT / name
+    folder.mkdir()
+    papers = {n: Path(n).read_bytes() for n in ("LICENSE", "NOTICE", "THIRD_PARTY.md", "vendor/tmux/COPYING")}
+    papers |= {f"licenses/{p.name}": p.read_bytes() for p in Path("licenses").iterdir()}
+    files = {**papers, "core/libevent-COPYING": (CORE / "libevent-COPYING").read_bytes(),
+             "release/kovan": program(version), "core/tmux": core or (CORE / "tmux").read_bytes()}
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz", compresslevel=1) as tar:
+        for path, content in files.items():
+            entry = tarfile.TarInfo(f"kovan-{version}-{TARGET}/{path}")
+            entry.size, entry.mode = len(content), 0o755 if path in ("release/kovan", "core/tmux") else 0o644
+            tar.addfile(entry, io.BytesIO(content))
+    archive = f"kovan-{version}-{TARGET}.tar.gz"
+    (folder / archive).write_bytes(data.getvalue())
+    (folder / "SHA256SUMS").write_text(f"{digest(data.getvalue())}  {archive}\n")
+    (folder / "install.sh").write_text(f"#!/bin/sh\n    version={version}\n")
+    sign(folder)
+    return folder
+
+
+def copy(source, name):
+    folder = ROOT / name
+    folder.mkdir()
+    for file in source.iterdir():
+        (folder / file.name).write_bytes(file.read_bytes())
+    return folder
+
+
+# ---- an installation, and the command in a terminal
+
+class Place:
+    def __init__(self, name):
+        self.prefix = ROOT / name
+        self.bin, self.lib = self.prefix / "bin/kovan", self.prefix / "lib/kovan"
+        self.bin.parent.mkdir(parents=True)
+        self.lib.mkdir(parents=True)
+        for source, to in ((BIN, self.bin), (CORE / "tmux", self.lib / "tmux")):
+            to.write_bytes(source.read_bytes())
+            to.chmod(0o755)
+
+    def tree(self):
+        """Every file with its bytes and its own identity: a file that was made anew is another one."""
+        return {str(p.relative_to(self.prefix)): (p.stat().st_ino, p.stat().st_mode, digest(p.read_bytes()))
+                for p in sorted(self.prefix.rglob("*")) if p.is_file()}
+
+    def version(self):
+        return out(self.bin, "--version").stdout.split()[1]
+
+    def whole(self, version, words):
+        done = out(self.bin, "doctor", "--json")
+        need(done.returncode == 0 and json.loads(done.stdout)["ready"], f"{words}: not whole, {done.stdout[:300]}")
+        need(json.loads(done.stdout)["version"] == version, f"{words}: {self.version()} and not {version}")
+
+    def update(self, folder, answer="y", args=(), meanwhile=None, **env):
+        """In a terminal of its own. `meanwhile` is done between the question and the answer."""
+        said = ""
+        surroundings = {**ENV, **env, "PATH": f"{self.bin.parent}:{env.get('PATH', ENV['PATH'])}"}
+        if folder:
+            surroundings["KOVAN_ARCHIVE_DIR"] = str(folder)
+        pid, terminal = pty.fork()
+        if pid == 0:
+            os.chdir(ROOT / "home")
+            os.execve(self.bin, [str(self.bin), "update", *args], surroundings)
+        asked, end = False, time.monotonic() + 90
+        while time.monotonic() < end:
+            if not select.select([terminal], [], [], 1)[0]:
+                continue
+            try:
+                data = os.read(terminal, 65536)
+            except OSError:
+                break
+            if not data:
+                break
+            said += data.decode(errors="replace")
+            if "y/n:" in said and not asked:
+                asked = True
+                if meanwhile:
+                    meanwhile()
+                os.write(terminal, f"{answer}\n".encode())
+        _, status = os.waitpid(pid, 0)
+        os.close(terminal)
+        SAID.append(said)
+        return os.waitstatus_to_exitcode(status)
+
+
+class Eyes:
+    """Looks without pause whether a program that can be started stands at this place."""
+
+    def __init__(self, file):
+        self.file, self.looks, self.gone, self.on = file, 0, 0, True
+        self.thread = threading.Thread(target=self.look)
+
+    def look(self):
+        while self.on:
+            self.looks += 1
+            self.gone += not os.access(self.file, os.X_OK)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self.on = False
+        self.thread.join()
+        need(self.looks > 1000, f"only {self.looks} looks")
+        need(self.gone == 0, f"no program at its place in {self.gone} of {self.looks} looks")
+
+
+def changed(before, after):
+    return sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+
+
+def untouched(place, before, words):
+    after = place.tree()
+    need(after == before, f"{words}: changed {changed(before, after)}")
+
+
+def until(find, words, seconds=15):
+    end = time.monotonic() + seconds
+    while not find():
+        need(time.monotonic() < end, f"never: {words}")
+        time.sleep(.05)
+
+
+OFFLINE = {"PATH": "/nowhere", "KOVAN_ARCHIVE_DIR": "/nowhere"}
+
+
+def asks(one, two):
+    """no terminal, an equal and an older number, a no, another update, no way back yet: nothing is changed"""
+    place = Place("a place")
+    before = place.tree()
+    done = out(place.bin, "update")
+    need(done.returncode == 1 and "needs a terminal" in done.stderr, f"without a terminal: {done.stderr}")
+    untouched(place, before, "without a terminal")
+    for name, version in (("same", NOW), ("older", NOW[:-2] + "01")):
+        folder = copy(one, name)
+        (folder / "install.sh").write_text(f"version='{version}'\n")
+        need(place.update(folder) == 0 and f"KOVAN {NOW} is the newest version." in SAID[-1], f"an {name} number")
+        untouched(place, before, f"an {name} number")
+    for answer in ("n", "", "yesterday"):
+        need(place.update(one, answer=answer) == 0 and "Nothing was changed." in SAID[-1], f"the answer {answer!r}")
+        untouched(place, before, f"the answer {answer!r}")
+    folder = os.open(place.lib, os.O_RDONLY)
+    fcntl.flock(folder, fcntl.LOCK_EX)
+    need(place.update(one) == 1 and "Another update" in SAID[-1], "beside another one")
+    os.close(folder)
+    untouched(place, before, "beside another one")
+    need(place.update(None, args=["--back"]) == 1 and "No whole version of before" in SAID[-1], "back without a before")
+    untouched(place, before, "back without a before")
+
+
+def wrong(one, two):
+    """eleven wrong releases, each by its name, and nothing is changed"""
+    place = Place("a place")
+    before = place.tree()
+    archive = f"kovan-{NEXT}-{TARGET}.tar.gz"
+
+    def try_one(name, words, change, source=one):
+        folder = copy(source, f"wrong-{name}")
+        change(folder)
+        need(place.update(folder) == 1, f"{name}: went on")
+        need(words in SAID[-1] and "Nothing was changed." in SAID[-1], f"{name}: {words!r} is not said")
+        need("y/n:" not in SAID[-1], f"{name}: a question all the same")
+        untouched(place, before, name)
+
+    def text(file, edit):
+        file.write_text(edit(file.read_text()))
+
+    def another_list(folder):
+        text(folder / "SHA256SUMS", lambda t: t.replace(NEXT, LATER))
+        sign(folder)
+
+    def another_sum(folder):
+        text(folder / "SHA256SUMS", lambda t: "0" * 64 + t[64:])
+        sign(folder)
+
+    try_one("no answer", "Cannot fetch", lambda f: (f / "install.sh").rename(f / "away"))
+    try_one("no number", "No version number", lambda f: (f / "install.sh").write_text("version=$(date)\n"))
+    try_one("no list", "Cannot fetch", lambda f: (f / "SHA256SUMS").rename(f / "away"))
+    try_one("no signature", "Cannot fetch", lambda f: (f / "SHA256SUMS.sig").rename(f / "away"))
+    try_one("another key", "signature of the release is wrong", lambda f: sign(f, "other"))
+    try_one("a list that was changed", "signature of the release is wrong", lambda f: text(f / "SHA256SUMS", lambda t: t + "\n"))
+    try_one("the list of another version", "belongs to another release", another_list)
+    try_one("another sum in the list", "not the signed one", another_sum)
+    try_one("no archive", "Cannot fetch", lambda f: (f / archive).rename(f / "away"))
+    try_one("half an archive", "not the signed one", lambda f: (f / archive).write_bytes((f / archive).read_bytes()[:-5000]))
+    try_one("a tmux that does not start", "does not run on this computer", lambda f: None, release("lame", NEXT, core=b"#!/bin/sh\nexit 1\n"))
+
+
+def grants(one, two):
+    """the grants are named before the question, looked at again behind it, and stay as they are"""
+    words = {
+        "machine-operator.toml": 'socket = "/tmp/a server"\nkeyboard = true\nsessions = ["garden", "study"]\n',
+        "operator.toml": 'socket = "/tmp/a server"\nkeyboard = false\n',
+        "activity.toml": 'socket = "/tmp/a server"\nfile = "/tmp/activity.json"\n',
+    }
+    place = Place("granted")
+    for name, text in words.items():
+        (place.lib / name).write_text(text)
+        (place.lib / name).chmod(0o600)
+    quiet = place.tree()
+    for name, text in words.items():
+        file = place.lib / name
+
+        def change():
+            file.write_text(text + "# another word\n")
+
+        need(place.update(one, meanwhile=change) == 1 and "changed meanwhile" in SAID[-1], f"{name} changed behind the words")
+        need(place.version() == NOW, f"{name} changed, and the program too")
+        file.write_text(text)
+    (place.lib / "operator.toml").write_text("not a grant\n")
+    need(place.update(one, answer="n") == 0 and "operator.toml cannot be read or is not valid" in SAID[-1], "a grant that is none")
+    (place.lib / "operator.toml").write_text(words["operator.toml"])
+    need(place.update(one) == 0, "with grants")
+    asked = SAID[-1].index("y/n:")
+    for line in ("machine-operator.toml allows typing into the sessions garden, study on the server /tmp/a server.",
+                 "operator.toml allows no typing from a desk on the server /tmp/a server.", "activity.toml limits"):
+        need(line in SAID[-1][:asked], f"not said before the question: {line}")
+    place.whole(NEXT, "with grants")
+    need(place.update(None, args=["--back"]) == 0 and "machine-operator.toml, operator.toml, activity.toml" in SAID[-1], "back, and the grants by name")
+    after = place.tree()
+    need(all(after[f"lib/kovan/{name}"] == quiet[f"lib/kovan/{name}"] for name in words), "a grant file is another one")
+
+
+def goes_on(one, two):
+    """two changes and the ways back: the server, the shell and the sidebar go on, and a program always stands at its place"""
+    place = Place("a place")
+    before = place.tree()
+    tmux, server = place.lib / "tmux", ROOT / f"run/tmux-{os.getuid()}/kovan"
+
+    def panes():
+        rows = out(tmux, "-S", server, "list-panes", "-t", "=work:", "-F", "#{?@kovan-sidebar,side,work} #{pane_pid}").stdout.split("\n")
+        return dict(row.split() for row in rows if row)
+
+    try:
+        need(out(place.bin, "start", "--detach", "work").returncode == 0, "no session")
+        until(lambda: "side" in panes(), "a sidebar")
+        first, inode = panes(), place.bin.stat().st_ino
+        with Eyes(place.bin):
+            need(place.update(one) == 0, "the first change")
+        need(f"KOVAN {NOW} → {NEXT}" in SAID[-1] and f"The word kovan starts version {NEXT}" in SAID[-1], "the words of the first change")
+        place.whole(NEXT, "behind the first change")
+        need((place.lib / NOW / "kovan").stat().st_ino == inode, "the program of before is another file")
+        need(panes() == first, "somebody was ended")
+        after = place.tree()
+        need(after["lib/kovan/tmux"] == before["lib/kovan/tmux"], "the tmux of before is another file")
+        need(f"share/doc/kovan/{NEXT}/licenses/libevent-COPYING" in after, "the papers do not lie there")
+        need((place.lib / "versions").read_text().split()[0] == NEXT, "the list of versions does not name it")
+        refreshed = out(place.bin, "-S", server, "open", "--all")
+        need(refreshed.stdout.startswith("Replaced 1, "), f"the sidebar of before is not known: {refreshed.stdout}{refreshed.stderr}")
+        until(lambda: panes().get("side") not in (None, first["side"]), "a new sidebar")
+        need(panes()["work"] == first["work"], "the shell is another one")
+
+        need(place.update(one) == 0 and f"KOVAN {NEXT} is the newest version." in SAID[-1], "the same once more")
+        untouched(place, after, "the same once more")
+        with Eyes(place.bin):
+            need(place.update(two) == 0, "the second change")
+        place.whole(LATER, "behind the second change")
+        with Eyes(place.bin):
+            need(place.update(None, args=["--back"], **OFFLINE) == 0, "the way back")
+        place.whole(NEXT, "back")
+        after = place.tree()
+        need(place.update(None, args=["--back"], **OFFLINE) == 0 and f"KOVAN {NEXT} is back already." in SAID[-1], "back twice")
+        untouched(place, after, "back twice")
+        need(place.update(two) == 0, "on again behind a way back")
+        place.whole(LATER, "on again")
+        need(place.update(None, args=["--back"]) == 0, "and back again")
+        place.whole(NEXT, "and back again")
+        need(panes()["work"] == first["work"], "the shell is another one behind all of it")
+    finally:
+        out(tmux, "-S", server, "kill-session", "-t", "=work")
+
+
+STEPS = ("papers", "tmux", "sum", "versions", "program", "remembered", "changed", "aside")
+
+
+def stops(one, two, name):
+    place = Place("stopped")
+    with Eyes(place.bin):
+        need(place.update(one, KOVAN_TEST_STEP=name) == 9, f"{name}: no stop")
+    place.whole(NEXT if name in ("changed", "aside") else NOW, f"stopped at {name}")
+    need(place.update(one) == 0, f"{name}: the same command again")
+    place.whole(NEXT, f"again behind {name}")
+    need(place.update(None, args=["--back"]) == 0, f"{name}: the way back")
+    place.whole(NOW, f"back behind {name}")
+    need(digest(place.bin.read_bytes()) == digest(BIN.read_bytes()), f"{name}: back is another program")
+
+
+def gives_way(one, two):
+    """a version that is not good at its place gives way to the one of before"""
+    place = Place("bad")
+    core = place.lib / f"tmux-{NEXT}"
+
+    def spoil():
+        until(lambda: place.version() == NEXT, "the change", 60)
+        fresh = place.lib / "fresh"
+        fresh.write_bytes(b"#!/bin/sh\nexit 1\n")
+        fresh.chmod(0o755)
+        os.replace(fresh, core)
+
+    spoiler = threading.Thread(target=spoil)
+    with Eyes(place.bin):
+        rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP="aside+")
+        spoiler.join()
+    need(rc == 1 and "stands there again" in SAID[-1], "a bad one stays")
+    place.whole(NOW, "behind a bad one")
+    need(place.update(None, args=["--back"]) == 1 and "No whole version" in SAID[-1], "back behind a bad one")
+
+
+def copies(one, two):
+    """a disk on which two files cannot change places"""
+    place = Place("copied")
+    with Eyes(place.bin):
+        need(place.update(one, KOVAN_TEST_STEP="copies") == 0 and "copied aside" in SAID[-1], "without the one step")
+        place.whole(NEXT, "without the one step")
+        need(place.update(None, args=["--back"], KOVAN_TEST_STEP="copies") == 0, "back without the one step")
+    place.whole(NOW, "back without the one step")
+
+
+def half(one, two):
+    """no way back to half a pair"""
+    place = Place("half")
+    need(place.update(one) == 0, "a change")
+    os.replace(place.lib / "tmux", place.lib / "tmux-away")
+    after = place.tree()
+    need(place.update(None, args=["--back"]) == 1 and "No whole version of before" in SAID[-1], "back to half a pair")
+    untouched(place, after, "back to half a pair")
+    place.whole(NEXT, "behind half a pair")
+
+
+PARTS = {part.__name__: part for part in (asks, wrong, grants, goes_on, gives_way, copies, half)}
+if PART:
+    releases = SHARED / "one", SHARED / "two"
+    if PART in PARTS:
+        PARTS[PART](*releases)
+        print(f"PASS  {PARTS[PART].__doc__}")
+    else:
+        stops(*releases, PART.removeprefix("stop-"))
+        print(f"PASS  a stop at the step {PART.removeprefix('stop-')}: a whole pair, and the same command and the way back end well")
+    sys.exit(0)
+
+release("one", NEXT)
+release("two", LATER)
+# Four at a time: each one starts programs, and asks how fast they answer.
+waiting = ONLY or [*PARTS, *(f"stop-{step}" for step in STEPS)]
+running, red = {}, 0
+while waiting or running:
+    while waiting and len(running) < 4:
+        name = waiting.pop(0)
+        running[name] = subprocess.Popen([sys.executable, "-B", __file__, name, str(SHARED)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True), time.monotonic()
+    for name, (part, begun) in list(running.items()):
+        if part.poll() is None and time.monotonic() - begun < 200:
+            continue
+        if part.poll() is None:
+            part.kill()
+        print(part.communicate()[0].rstrip(), f"  ({time.monotonic() - begun:.0f} s)", flush=True)
+        red += part.returncode != 0
+        running.pop(name)
+    time.sleep(.05)
+if red:
+    print(f"FAIL  {red} parts")
+sys.exit(red != 0)

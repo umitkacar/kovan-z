@@ -20,3 +20,7 @@ rustix = { version = "1", features = ["process", "fs", "time", "termios", "net"]
 signal-hook = "0.3.18"
 sha2 = "0.10.9"
 libc = "0.2"
+
+# A sum over a whole program takes ten seconds without it, and `kovan update` makes some.
+[profile.dev.package.sha2]
+opt-level = 3

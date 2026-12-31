@@ -25,6 +25,7 @@ mod snapshot;
 mod tasks;
 mod timeline;
 mod typed;
+mod update;
 mod wait;
 mod whole;
 mod wire;
@@ -2611,6 +2612,8 @@ pub fn run() -> io::Result<()> {
                 std::process::exit(i32::from(status));
             }
         }
+        // Not in the help and not in the pages before it is whole.
+        ["update", rest @ ..] if mux.socket.is_empty() => update::run(rest)?,
         ["checkpoints", flags @ ..] if mux.socket.is_empty() => workspace::checkpoints(flags)?,
         ["checkpoints"] => workspace::saved(&mux)?,
         ["save-workspace", name] => workspace::save(&mux, name)?,

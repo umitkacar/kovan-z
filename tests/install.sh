@@ -79,7 +79,9 @@ for case in foreign short 'no sum' 'wrong sum' 'sum alone' 'list alone' whole 'a
         "$root/numbered, $case/bin/kovan" doctor --json > /dev/null || fail "installed, and it does not start: $case"
     else
         [[ $case != whole && $case != another* ]] || fail "refused: $case, $(cat "$root/numbered.txt")"
-        grep -qF "Installation conflict at $own." "$root/numbered.txt" || fail "$(cat "$root/numbered.txt")"
+        there=$own
+        case $case in 'sum alone') there=$own.sha256 ;; 'list alone') there=$lib/versions ;; esac
+        grep -qF "Installation conflict at $there. " "$root/numbered.txt" || fail "$(cat "$root/numbered.txt")"
         [[ ! -e "$root/numbered, $case/bin/kovan" && ! -e "$lib/tmux" ]] || fail "a part was laid: $case"
     fi
 done

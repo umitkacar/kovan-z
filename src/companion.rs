@@ -42,6 +42,12 @@ pub(crate) fn program() -> io::Result<PathBuf> {
     }
 }
 
+/// Was this program started out of a `bin`, and now it is not in one any more?
+pub(crate) fn out_of_its_place() -> bool {
+    let in_bin = |path: &Path| path.parent().is_some_and(|dir| dir.ends_with("bin"));
+    started().is_some_and(in_bin) && !program().is_ok_and(|path| in_bin(&path))
+}
+
 /// Use the executable built from this checkout. Deliberately never look up
 /// a different client on PATH: old distro versions have a different protocol.
 pub(crate) fn path() -> &'static Path {

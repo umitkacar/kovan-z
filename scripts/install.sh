@@ -67,7 +67,8 @@ named() {
     [[ -e $list || -L $list ]] && ! awk -v version="$version" '$1 == version {found = 1} END {exit found}' "$list" 2>/dev/null
 }
 if named && ! { complete_file "$core" "$own" 755 && [[ $(cat "$own.sha256" 2>/dev/null) == "$(sum_of "$core")" ]]; }; then
-    echo "Installation conflict at $own. Choose a fresh PREFIX." >&2
+    for there in "$own" "$own.sha256" "$list"; do if [[ -e $there || -L $there ]]; then break; fi; done
+    echo "Installation conflict at $there. Choose a fresh PREFIX." >&2
     exit 1
 fi
 check_file "$(dirname "$core")/libevent-COPYING" "$doc/licenses/libevent-COPYING" 644
@@ -97,6 +98,11 @@ copy_file "$core" "$prefix/lib/kovan/tmux" 755
 "$prefix/lib/kovan/tmux" -V
 copy_file "$bin" "$prefix/bin/kovan" 755
 "$prefix/bin/kovan" --version
+# Installed means that it can be used: the program that was laid is asked itself.
+"$prefix/bin/kovan" doctor --json >/dev/null || {
+    echo "KOVAN was laid down, and it is not whole: $prefix/bin/kovan doctor" >&2
+    exit 1
+}
 printf 'Licenses and notices in %s\n' "$doc"
 printf 'Installed %s/bin/kovan\nAdd %s/bin to PATH if needed.\n' "$prefix" "$prefix"
 # A grant belongs to one installation. Whoever installs beside another one reads which files stay behind there.

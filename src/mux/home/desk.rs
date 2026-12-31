@@ -119,14 +119,36 @@ pub(in crate::mux) enum Mode {
 
 // Keyboard access is a local installation choice. A group list or an
 // activity report can never authorize a terminal attachment.
-fn operator_allowed(source: &str, mux: &Mux) -> io::Result<bool> {
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Grant {
+    socket: String,
+    keyboard: bool,
+}
+
+/// None: a file that is not a private one of this user, so it allows nothing.
+fn grant(file: &std::path::Path) -> io::Result<Option<Grant>> {
     use std::os::unix::fs::MetadataExt;
-    #[derive(serde::Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Grant {
-        socket: String,
-        keyboard: bool,
+    let meta =
+        std::fs::symlink_metadata(file).map_err(|e| crate::mux::machines::name_grant(e, file))?;
+    if !meta.is_file()
+        || meta.uid() != rustix::process::geteuid().as_raw()
+        || meta.mode() & 0o077 != 0
+        || meta.len() > 4096
+    {
+        return Ok(None);
     }
+    toml::from_str(&std::fs::read_to_string(file)?)
+        .map(Some)
+        .map_err(|_| io::Error::other("Invalid operator configuration"))
+}
+
+/// For whoever has to say what this file allows: its server, and whether somebody may type.
+pub(in crate::mux) fn told(file: &std::path::Path) -> io::Result<Option<(String, bool)>> {
+    Ok(grant(file)?.map(|grant| (grant.socket, grant.keyboard)))
+}
+
+fn operator_allowed(source: &str, mux: &Mux) -> io::Result<bool> {
     if !matches!(mux.socket.as_slice(), [flag,path] if flag=="-S" && path==source)
         || !managed(source)
     {
@@ -139,19 +161,8 @@ fn operator_allowed(source: &str, mux: &Mux) -> io::Result<bool> {
     let Some(prefix) = bin.parent() else {
         return Ok(false);
     };
-    let file = prefix.join("lib/kovan/operator.toml");
-    let meta =
-        std::fs::symlink_metadata(&file).map_err(|e| crate::mux::machines::name_grant(e, &file))?;
-    if !meta.is_file()
-        || meta.uid() != rustix::process::geteuid().as_raw()
-        || meta.mode() & 0o077 != 0
-        || meta.len() > 4096
-    {
-        return Ok(false);
-    }
-    let grant: Grant = toml::from_str(&std::fs::read_to_string(file)?)
-        .map_err(|_| io::Error::other("Invalid operator configuration"))?;
-    Ok(grant.keyboard && grant.socket == source)
+    let grant = grant(&prefix.join("lib/kovan/operator.toml"))?;
+    Ok(grant.is_some_and(|grant| grant.keyboard && grant.socket == source))
 }
 
 fn desk_lock(mux: &Mux, target: &str) -> io::Result<DirLock> {
