@@ -49,6 +49,13 @@ Modülünüz mesaj saklıyorsa KOVAN ona kaç mesajın beklediğini sorabilir. B
 
 Modülünüz birkaç ada birden sorulan soruları da saklıyorsa bunlar için üç sayı sunabilir. `counts` alanına `"questions"` ekleyin; `"unread"` olsa da olmasa da geçerlidir. `kovan modules questions mesh-sundial --json` için KOVAN önce `hello` isteğini gönderir, sonra `sundial questions --json` komutunu başlatır. `{"waiting": 0, "unhandled": 1, "newer": 1}` biçiminde, sonunda tek bir LF bulunan tek bir satır yazın; yalnızca bu üç alanı kullanın ve iki saniye içinde 0 koduyla çıkın. Her biri 0 ile 999999 arasında bir tam sayıdır; bütün adları birlikte ve üçünü de aynı an için sayın: `waiting` beklemesi süren soruları, `unhandled` beklemesi biten, ama soranın sonucunu henüz işaretlemediği soruları (soranın erken bitirdiği bekleme işaretlenmiş sayılır), `newer` bekleme bittikten sonra gelen ve henüz işaretlenmeyen yanıtları tek tek sayar. İçine metin, başlık ya da ad koymayın, hiçbir kaydı değiştirmeyin. Birini bilemiyorsanız 0'dan başka bir kodla çıkın. Bkz. [alanlar ve nedenler](json-api.md#modules-questions).
 
+İki özet daha aynı yoldan çalışır; her birinin `counts` içinde kendi sözcüğü vardır:
+
+- **Modülünüz görev saklıyorsa `"turns"`.** KOVAN `sundial turns --json` komutunu başlatır. `{"assign": 0, "submit": 2, "attach_evidence": 0, "review": 1, "resubmit": 0, "close": 0}` yazın. Açık her görevi, şu anda beklediği adımın altında bir kez sayın; bitmiş görevi saymayın. Bkz. [alanlar](json-api.md#modules-turns).
+- **Modülünüz karar ve yanıt saklıyorsa `"recent"`.** KOVAN `sundial recent --json` komutunu başlatır. `{"decisions": 26, "posts_24h": 1, "replies_24h": 3}` yazın: bütün kararlar, son 24 saatte eklenen kararlar ve son 24 saatte gelen yanıtlar. Bu sayılar kimin neyi okuduğunu söylemez. Bkz. [alanlar](json-api.md#modules-recent).
+
+Kurallar sorulardakiyle aynıdır: yalnızca bu alanların bulunduğu tek bir satır; bütün adlar için birlikte ve aynı ana ait, 0 ile 999999 arasında tam sayılar; iki saniye içinde 0 çıkış kodu. İçine metin koymayın, hiçbir kaydı değiştirmeyin. Sayılardan birini bilemiyorsanız 0'dan başka bir kodla çıkın.
+
 ## Derleyin, listeye ekleyin ve denetleyin
 
 Sürümü göstermek için arşivin köküne isteğe bağlı, sıkıştırılmamış bir
@@ -149,4 +156,4 @@ Liste en çok 65.536 bayt ve 32 modül olabilir. Her modüle ayrı bir klasör v
 
 Sonuç, ada göre sıralı bir dizidir. Boş dizi, listede modül olmadığını gösterir. Biçimi bozuk tek bir kayıt, örneğin değiştirilmemiş bir SHA-256 değeri, listenin tamamını okunamaz yapar (çıkış kodu 1). `usable` yalnızca `ready` durumunda `true` olur. Modülün kayıtlarının sağlam olup olmadığı ve içeriği bilinmez. Bkz. [JSON alanları ve nedenler](json-api.md#modules---json).
 
-<!-- en: 1c0ef5a62614 -->
+<!-- en: 79268221a547 -->

@@ -717,6 +717,8 @@ kovan modules forget NAME
 kovan modules --json
 kovan modules count NAME [--as LABEL] --json
 kovan modules questions NAME --json
+kovan modules turns NAME --json
+kovan modules recent NAME --json
 ```
 
 Linux'ta kurulu arşivi tam yoluyla ekleyin. İlk kayıt kapalıdır.
@@ -725,7 +727,7 @@ Linux'ta kurulu arşivi tam yoluyla ekleyin. İlk kayıt kapalıdır.
 `forget` yalnızca kapalı bir kaydı listeden çıkarır. Dosyalar ve kayıtlar kalır.
 [Liste yönetimi ve güncelleme](modules.md) sayfasında onay ve çıkış kodları açıklanır.
 
-Modül, KOVAN'a sizin eklediğiniz ve geri çıkarabildiğiniz ayrı bir programdır. Bu komut modüllerinizi listeler ve açık olan her birine kim olduğunu sorar. `count` ile bunlardan birine kaç mesajın beklediğini sorar, `questions` ile birkaç ada sorulan sorular hakkında üç sayı ister. KOVAN yalnızca sayıları alır; mesajı, göndereni ve uzunluğu almaz. Hiçbir şeyi değiştirmez. Şimdilik yalnızca Linux'ta çalışır.
+Modül, KOVAN'a sizin eklediğiniz ve geri çıkarabildiğiniz ayrı bir programdır. Bu komut modüllerinizi listeler ve açık olan her birine kim olduğunu sorar. `count` ile bunlardan birine kaç mesajın beklediğini sorar, `questions` ile birkaç ada sorulan sorular hakkında üç sayı ister. `turns` ile açık görevlerin hangi adımı beklediğini, `recent` ile kaç karar bulunduğunu ve son 24 saatte ne eklendiğini sorar. KOVAN yalnızca sayıları alır; mesajı, başlığı, göndereni ve uzunluğu almaz. Hiçbir şeyi değiştirmez. Şimdilik yalnızca Linux'ta çalışır.
 
 Listeniz `~/.config/kovan/modules-v1.json` dosyasıdır. KOVAN başka bir yere bakmaz ve başka bir şey başlatmaz:
 
@@ -748,6 +750,8 @@ JSON dizisiyle 0 döner; modül eklemediyseniz dizi `[]` olur. Listenin kendisi 
 **`questions`**, satırındaki `counts` alanında `questions` bulunan bir modülle çalışır. Böyle bir modül, aynı anda birkaç ada sorulan soruları saklar. Yanıtta bütün adlar için birlikte üç sayı vardır: `waiting` (beklemesi süren sorular), `unhandled` (beklemesi biten, ama soranın sonucunu henüz işaretlemediği sorular) ve `newer` (bekleme bittikten sonra gelen ve henüz işaretlenmeyen yanıtlar, tek tek). Bu sayıları toplamayın: Bir soru `unhandled` içinde sayılırken geç gelen yanıtları `newer` içinde sayılabilir. `null`, sayının **bilinmediğini** söyler; nedeni `why` alanındadır. Çıkış kodları `count` ile aynıdır. Burada `--as` yoktur; verilirse komut 2 ile çıkar. [Alanlar](json-api.md#modules-questions)
 
 Bunun, bir ajanın ekranında ne sorduğunu gösteren [`kovan question`](#question) ile ilgisi yoktur.
+
+**`turns`** ve **`recent`** aynı yoldan çalışır; her biri, satırındaki `counts` alanında o sözcük bulunan bir modül ister. `turns` altı sayı verir: açık görevler, bekledikleri adıma göre; her görev bir kez sayılır. `recent` üç sayı verir: `decisions` (bütün kararlar), `posts_24h` (son 24 saatin kararları; ilk sayının içindedir) ve `replies_24h` (son 24 saatin yanıtları). `null`, sayının **bilinmediğini** söyler; nedeni `why` alanındadır. Çıkış kodları `count` ile aynıdır; burada `--as` yoktur. Alanlar: [turns](json-api.md#modules-turns), [recent](json-api.md#modules-recent).
 
 Tek bir JSON nesnesiyle 0 döner; sayı bilinmediğinde de öyle. Modül listenizde yoksa ya da listeye güvenilemiyorsa 1 ile çıkar. Modülün adı ya da `--as` ile verilen ad geçerli değilse 2 ile çıkar. [Alanlar](json-api.md#modules-count)
 
@@ -994,4 +998,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: ee3b34628c20 -->
+<!-- en: 789e7184d278 -->

@@ -2,15 +2,16 @@
 //!
 //! A module is a program by itself. KOVAN starts none that does not stand in the person's own list, by its whole path and its sum,
 //! and asks it for one line about itself. `kovan modules count` asks one that offers it for a second line, a number: how many
-//! messages wait. `kovan modules questions` asks for three: how many questions wait for replies, have ended and have got more
-//! replies since. KOVAN receives no message, no sender and no length. A module runs with the rights of the account like any other
-//! program: the checks here say WHICH program is started, not what it does.
+//! messages wait. `kovan modules questions`, `turns` and `recent` ask for some more, each for its own: how questions stand, which
+//! next step open tasks wait for, and what the last day has brought. KOVAN receives no message, no title, no sender and no length.
+//! A module runs with the rights of the account like any other program: the checks here say WHICH program is started, not what it
+//! does.
 use rustix::{
     fd::OwnedFd,
     fs::{fstat, open, openat, FileType, Mode, OFlags, Stat},
     process::{kill_process_group, waitid, Pid, Signal, WaitId, WaitIdOptions},
 };
-use serde::{de, Deserialize, Serialize};
+use serde::{de, ser::SerializeMap, Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -43,8 +44,55 @@ const MAJOR: u64 = 1;
 const SCHEMA: &str = "kovan.modules/1";
 /// What KOVAN asks for behind hello, each only of a module that offers it.
 const UNREAD: &str = "unread";
-const QUESTIONS: &str = "questions";
 const MOST_COUNTED: u64 = 999_999;
+
+/// Some numbers that a module says of itself as a whole, for all names in it together.
+#[derive(Debug)]
+pub(crate) struct Kind {
+    /// What the module offers in `counts`, what it is asked for, and the word behind `kovan modules`.
+    word: &'static str,
+    schema: &'static str,
+    /// Why there is none, when the module is ready and does not offer it.
+    not_offered: &'static str,
+    /// For a person who has written it otherwise than it is meant.
+    what: &'static str,
+    fields: &'static [&'static str],
+}
+
+static SUMMARIES: [Kind; 3] = [
+    Kind {
+        word: "questions",
+        schema: "kovan.modules.questions/1",
+        not_offered: "no-questions",
+        what: "the questions of one module",
+        fields: &["waiting", "unhandled", "newer"],
+    },
+    Kind {
+        word: "turns",
+        schema: "kovan.modules.turns/1",
+        not_offered: "no-turns",
+        what: "the next steps of the tasks in one module",
+        fields: &[
+            "assign",
+            "submit",
+            "attach_evidence",
+            "review",
+            "resubmit",
+            "close",
+        ],
+    },
+    Kind {
+        word: "recent",
+        schema: "kovan.modules.recent/1",
+        not_offered: "no-recent",
+        what: "the last day of one module",
+        fields: &["decisions", "posts_24h", "replies_24h"],
+    },
+];
+
+pub(crate) fn summary_of(word: &str) -> Option<&'static Kind> {
+    SUMMARIES.iter().find(|kind| kind.word == word)
+}
 
 fn home() -> io::Result<PathBuf> {
     if !cfg!(target_os = "linux") {
@@ -89,13 +137,14 @@ pub(crate) fn count(name: &str, label: Option<&str>) -> io::Result<u8> {
     Ok(0)
 }
 
-/// How the questions of all names together stand. The exit status is as for `count`.
-pub(crate) fn questions(name: &str, more: &[&str]) -> io::Result<u8> {
+/// The numbers of one kind, for all names together. The exit status is as for `count`.
+pub(crate) fn summary(kind: &'static Kind, name: &str, more: &[&str]) -> io::Result<u8> {
     if !is_name(name) || !more.is_empty() {
-        eprintln!("kovan: the questions of one module, of all names together: kovan modules questions mesh-NAME --json");
+        let (what, word) = (kind.what, kind.word);
+        eprintln!("kovan: {what}, of all names together: kovan modules {word} mesh-NAME --json");
         return Ok(2);
     }
-    let answer = questioned(Path::new("/"), &home()?, name).map_err(in_the_list)?;
+    let answer = summed(Path::new("/"), &home()?, kind, name).map_err(in_the_list)?;
     println!("{}", serde_json::to_string(&answer)?);
     Ok(0)
 }
@@ -110,18 +159,30 @@ struct Count {
     unread: Option<u64>,
 }
 
-/// All four numbers are None when they are not known, and `why` says why.
-#[derive(Debug, Serialize)]
-struct Questions {
-    schema: &'static str,
+/// The numbers and how long they took, or why there are none: then each of them is null, and the time too.
+#[derive(Debug)]
+struct Summary {
+    kind: &'static Kind,
     module: String,
     state: &'static str,
-    why: Option<&'static str>,
-    /// How long the whole call took, hello included. It is not `age_ms` of the list.
-    elapsed_ms: Option<u64>,
-    waiting: Option<u64>,
-    unhandled: Option<u64>,
-    newer: Option<u64>,
+    known: Result<(u64, Vec<u64>), &'static str>,
+}
+
+impl Serialize for Summary {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let known = self.known.as_ref().ok();
+        let mut all = serializer.serialize_map(None)?;
+        all.serialize_entry("schema", self.kind.schema)?;
+        all.serialize_entry("module", &self.module)?;
+        all.serialize_entry("state", self.state)?;
+        all.serialize_entry("why", &self.known.as_ref().err())?;
+        // The whole call, hello included. It is not `age_ms` of the list.
+        all.serialize_entry("elapsed_ms", &known.map(|(elapsed, _)| elapsed))?;
+        for (n, field) in self.kind.fields.iter().enumerate() {
+            all.serialize_entry(field, &known.and_then(|(_, numbers)| numbers.get(n)))?;
+        }
+        all.end()
+    }
 }
 
 fn counted(ground: &Path, home: &Path, name: &str, label: Option<&str>) -> io::Result<Count> {
@@ -130,33 +191,27 @@ fn counted(ground: &Path, home: &Path, name: &str, label: Option<&str>) -> io::R
         if let Some(label) = label {
             words.extend(["--as", label]);
         }
-        numbers(home, name, entry, &words, [UNREAD])
+        numbers(home, name, entry, &words, &[UNREAD])
     })?;
     Ok(Count {
         module: name.to_owned(),
         r#as: label.map(str::to_owned),
         state: state.words()[0],
-        why: number.err(),
-        unread: number.ok().map(|[unread]| unread),
+        why: number.as_ref().err().copied(),
+        unread: number.ok().and_then(|all| all.first().copied()),
     })
 }
 
-fn questioned(ground: &Path, home: &Path, name: &str) -> io::Result<Questions> {
+fn summed(ground: &Path, home: &Path, kind: &'static Kind, name: &str) -> io::Result<Summary> {
     let begun = Instant::now();
-    let (state, all) = behind_hello(ground, home, name, QUESTIONS, "no-questions", |entry| {
-        let fields = ["waiting", "unhandled", "newer"];
-        numbers(home, name, entry, &[QUESTIONS], fields)
+    let (state, all) = behind_hello(ground, home, name, kind.word, kind.not_offered, |entry| {
+        numbers(home, name, entry, &[kind.word], kind.fields)
     })?;
-    let known = all.ok();
-    Ok(Questions {
-        schema: "kovan.modules.questions/1",
+    Ok(Summary {
+        kind,
         module: name.to_owned(),
         state: state.words()[0],
-        why: all.err(),
-        elapsed_ms: known.map(|_| millis(begun)),
-        waiting: known.map(|[waiting, _, _]| waiting),
-        unhandled: known.map(|[_, unhandled, _]| unhandled),
-        newer: known.map(|[_, _, newer]| newer),
+        known: all.map(|numbers| (millis(begun), numbers)),
     })
 }
 
@@ -222,13 +277,13 @@ fn is_the_one(ground: &Path, entry: &Entry) -> bool {
 }
 
 /// The numbers that the module says to `words`, one for each of `fields` and nothing else, or why there are none.
-fn numbers<const N: usize>(
+fn numbers(
     home: &Path,
     name: &str,
     entry: &Entry,
     words: &[&str],
-    fields: [&str; N],
-) -> Result<[u64; N], &'static str> {
+    fields: &[&str],
+) -> Result<Vec<u64>, &'static str> {
     let path = Path::new(&entry.path);
     let folder = path.parent().ok_or("no-answer")?;
     let words = [&[offers(name).ok_or("no-answer")?], words, &["--json"]].concat();
@@ -238,15 +293,13 @@ fn numbers<const N: usize>(
     let Some(Value::Object(said)) = one_line(&line) else {
         return Err("not-understood");
     };
-    let mut all = [0; N];
-    for (number, field) in all.iter_mut().zip(fields) {
-        *number = said
-            .get(field)
+    let number = |field: &&str| {
+        said.get(*field)
             .and_then(Value::as_u64)
-            .filter(|number| said.len() == N && *number <= MOST_COUNTED)
-            .ok_or("not-understood")?;
-    }
-    Ok(all)
+            .filter(|number| said.len() == fields.len() && *number <= MOST_COUNTED)
+            .ok_or("not-understood")
+    };
+    fields.iter().map(number).collect()
 }
 
 /// A name that anybody can write, and it goes to the module as a word of its own. It cannot be taken for an option.
@@ -689,7 +742,7 @@ struct Row {
     /// off in the list does not take that entry out.
     leaves: Option<Vec<String>>,
     capabilities: Vec<String>,
-    /// `unread`: `kovan modules count` can ask it. `questions`: `kovan modules questions` can. Nothing is counted for this list.
+    /// `unread`: `kovan modules count` can ask it. The others: `kovan modules` with that very word can. Nothing is counted for this list.
     counts: Vec<&'static str>,
     pane_input: bool,
     view: bool,
@@ -991,10 +1044,10 @@ fn read(asked: &mut Asked, line: &[u8], data: &Path) {
     };
     asked.needs = needs;
     asked.leaves = Some(leaves);
-    asked.counts = vec![UNREAD, QUESTIONS];
-    asked
-        .counts
-        .retain(|known| counts.iter().any(|one| one == known));
+    asked.counts = std::iter::once(UNREAD)
+        .chain(SUMMARIES.iter().map(|kind| kind.word))
+        .filter(|known| counts.iter().any(|one| one == known))
+        .collect();
 }
 
 /// One line with its end, and nothing behind it.

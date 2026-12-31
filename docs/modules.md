@@ -47,6 +47,13 @@ Print `{"unread": 3}` as one line ending in one LF, with no other field, and exi
 
 If your module also keeps questions put to several names, it can offer three numbers about them. Add `"questions"` to `counts`, with or without `"unread"`. For `kovan modules questions mesh-sundial --json` KOVAN sends `hello` first and then starts `sundial questions --json`. Print `{"waiting": 0, "unhandled": 1, "newer": 1}` as one line ending in one LF, with these three fields alone, and exit 0 within two seconds. Each is a whole number from 0 to 999999, for all labels together and all three at the same moment: `waiting` counts questions whose wait is still open, `unhandled` those whose wait has ended and whose result the asker has not marked (a wait that the asker ended early counts as marked), `newer` single answers that came after the end and are not marked yet. Put no text, title or name into it and change no record. If you cannot tell one of them, exit with a code other than 0. See [fields and reasons](json-api.md#modules-questions).
 
+Two more summaries work in the same way, each with its own word in `counts`:
+
+- **`"turns"`, if your module keeps tasks.** KOVAN starts `sundial turns --json`. Print `{"assign": 0, "submit": 2, "attach_evidence": 0, "review": 1, "resubmit": 0, "close": 0}`. Count each open task once, under the step that it waits for now, and no task that is over. See [fields](json-api.md#modules-turns).
+- **`"recent"`, if your module keeps decisions and replies.** KOVAN starts `sundial recent --json`. Print `{"decisions": 26, "posts_24h": 1, "replies_24h": 3}`: all decisions, and how many new ones and how many replies the last 24 hours have brought. This is not about what somebody has read. See [fields](json-api.md#modules-recent).
+
+The rules are those of the questions: one line with these fields alone, whole numbers from 0 to 999999 for all labels together and of the same moment, exit 0 within two seconds, no text in it, and no record changed. If you cannot tell one of the numbers, exit with a code other than 0.
+
 ## Build, register and check
 
 For an optional version preview, include an uncompressed `module.json` in the archive root.

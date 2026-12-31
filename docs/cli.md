@@ -736,6 +736,8 @@ kovan modules forget NAME
 kovan modules --json
 kovan modules count NAME [--as LABEL] --json
 kovan modules questions NAME --json
+kovan modules turns NAME --json
+kovan modules recent NAME --json
 ```
 
 On Linux, register an installed archive with its absolute path. A new entry starts off.
@@ -744,7 +746,7 @@ On Linux, register an installed archive with its absolute path. A new entry star
 `forget` drops a disabled entry only. Files and records stay in place.
 See [registration and upgrades](modules.md#manage-the-list) for prompts and exit codes.
 
-A module is a program by itself that you have added to KOVAN and can take off again. This command lists yours and asks each one that is switched on who it is. With `count` it asks one of them how many messages wait, and with `questions` for three numbers about questions put to several names. KOVAN receives the numbers alone: no message, no sender and no length. It changes nothing. Linux only for now.
+A module is a program by itself that you have added to KOVAN and can take off again. This command lists yours and asks each one that is switched on who it is. With `count` it asks one of them how many messages wait, and with `questions` for three numbers about questions put to several names. With `turns` it asks which next step open tasks wait for, and with `recent` how many decisions there are and what the last 24 hours have brought. KOVAN receives the numbers alone: no message, no title, no sender and no length. It changes nothing. Linux only for now.
 
 Your list is `~/.config/kovan/modules-v1.json`. KOVAN looks in no other place and starts nothing else:
 
@@ -767,6 +769,8 @@ Exit 0 with a JSON array, `[]` when you have added none. When the list itself ca
 **`questions`** works with a module whose row has `questions` in `counts`. Such a module keeps questions that somebody has put to several names at once. The answer has three numbers, for all names together: `waiting` (the wait is still open), `unhandled` (the wait has ended and the one who asked has not marked the result) and `newer` (single answers that came after the end and are not marked yet). Do not add them up: one question can stand under `unhandled` while its late answers stand under `newer`. `null` means **not known**, and `why` says why. Exit codes are those of `count`. There is no `--as` here; with it the command exits 2. [Fields](json-api.md#modules-questions)
 
 This has nothing to do with [`kovan question`](#question), which shows what an agent asks on its screen.
+
+**`turns`** and **`recent`** work in the same way, each with a module whose row has that word in `counts`. `turns` gives six numbers, the open tasks by the step that they wait for; each task counts once. `recent` gives three: `decisions` (all of them), `posts_24h` (the decisions of the last 24 hours, which are already in the first number) and `replies_24h` (the replies of the last 24 hours). `null` means **not known**, and `why` says why. Exit codes are those of `count`; there is no `--as`. Fields: [turns](json-api.md#modules-turns), [recent](json-api.md#modules-recent).
 
 Exit 0 with one JSON object, also when the number is not known; 1 when the module does not stand in your list or the list cannot be trusted; 2 when the module's name or the label cannot be one. [Fields](json-api.md#modules-count)
 

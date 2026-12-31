@@ -89,13 +89,19 @@ fn a_count_is_asked_with_whole_words() {
 }
 
 #[test]
-fn questions_are_asked_for_all_names_together() {
-    let root = std::env::temp_dir().join(format!("kv-mq-{}", std::process::id()));
+fn the_numbers_of_a_whole_module_are_asked_for_all_names_together() {
+    for word in ["questions", "turns", "recent"] {
+        asked_for_all_names_together(word);
+    }
+}
+
+fn asked_for_all_names_together(word: &str) {
+    let root = std::env::temp_dir().join(format!("kv-m{word}-{}", std::process::id()));
     DirBuilder::new().mode(0o700).create(&root).unwrap();
     let home = common::Root(root);
     // Nobody has added one: that is an error, and no zero.
     for pane in [None, Some("%42")] {
-        let words = ["modules", "questions", "mesh-sundial", "--json"];
+        let words = ["modules", word, "mesh-sundial", "--json"];
         let none = kovan(&home, pane, &words);
         assert_eq!(none.status.code(), Some(1), "{none:?}");
         assert!(none.stdout.is_empty(), "{none:?}");
@@ -109,7 +115,7 @@ fn questions_are_asked_for_all_names_together() {
         &["mesh-sundial", "--as", "codex"],
         &["mesh-sundial", "more"],
     ] {
-        let words = [&["modules", "questions"], wrong, &["--json"]].concat();
+        let words = [&["modules", word], wrong, &["--json"]].concat();
         let refused = kovan(&home, None, &words);
         assert_eq!(refused.status.code(), Some(2), "{words:?}: {refused:?}");
         assert!(refused.stdout.is_empty(), "{words:?}: {refused:?}");
@@ -117,16 +123,9 @@ fn questions_are_asked_for_all_names_together() {
         assert!(why.contains("of all names together"), "{words:?}: {why}");
     }
     for unfinished in [
-        &["modules", "questions", "mesh-sundial"][..],
-        &["modules", "questions", "--json"],
-        &[
-            "-L",
-            "nobody",
-            "modules",
-            "questions",
-            "mesh-sundial",
-            "--json",
-        ],
+        &["modules", word, "mesh-sundial"][..],
+        &["modules", word, "--json"],
+        &["-L", "nobody", "modules", word, "mesh-sundial", "--json"],
     ] {
         let refused = kovan(&home, None, unfinished);
         assert!(!refused.status.success(), "{unfinished:?}: {refused:?}");

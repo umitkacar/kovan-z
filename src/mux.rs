@@ -118,6 +118,8 @@ const HELP: &str = "Kovan • a local agent sidebar for tmux
   kovan modules count NAME [--as LABEL] --json
                                        How many messages wait, when the module can say it
   kovan modules questions NAME --json  How many questions wait, have ended or have newer replies
+  kovan modules turns NAME --json      Which next step open tasks wait for
+  kovan modules recent NAME --json     How many decisions there are, and what the last day brought
   kovan settings [--json|--screen]     What KOVAN may do, and who decides it
   kovan language [en|tr|system]        Show or save your language
   kovan settings worktrees|links use|forbidden  Allow it or forbid it for yourself
@@ -194,6 +196,8 @@ const HELP_TR: &str = "Kovan • tmux için yerel ajan kenar çubuğu
   kovan modules count NAME [--as LABEL] --json
                                        Kaç mesaj beklediği; modül bunu söyleyebiliyorsa
   kovan modules questions NAME --json  Kaç soru yanıt bekliyor, kaçı sona erdi, kaç yeni yanıt var
+  kovan modules turns NAME --json      Açık görevler hangi sıradaki adımı bekliyor
+  kovan modules recent NAME --json     Kaç karar var, son 24 saatte ne eklendi
   kovan settings [--json|--screen]     KOVAN'ın neler yapabileceği ve buna kimin karar verdiği
   kovan language [en|tr|system]        Dili göster veya seçiminizi kaydet
   kovan settings worktrees|links use|forbidden  Kendiniz için izin verin ya da yasaklayın
@@ -2590,8 +2594,11 @@ pub fn run() -> io::Result<()> {
                 std::process::exit(i32::from(status));
             }
         }
-        ["modules", "questions", name, rest @ .., "--json"] if mux.socket.is_empty() => {
-            let status = crate::modules::questions(name, rest)?;
+        ["modules", word @ ("questions" | "turns" | "recent"), name, rest @ .., "--json"]
+            if mux.socket.is_empty() =>
+        {
+            let kind = crate::modules::summary_of(word).ok_or(io::ErrorKind::InvalidInput)?;
+            let status = crate::modules::summary(kind, name, rest)?;
             if status != 0 {
                 std::process::exit(i32::from(status));
             }

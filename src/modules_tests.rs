@@ -1093,8 +1093,13 @@ fn only_the_one_that_has_said_hello_is_asked_and_only_while_it_is_on() {
 const THREE: &str = "print('{\"waiting\": 1, \"unhandled\": 2, \"newer\": 3}')";
 
 impl Place {
+    fn summary(&self, word: &str) -> Value {
+        let said = summed(&self.ground, &self.home(), summary_of(word).unwrap(), NAME);
+        serde_json::to_value(said.unwrap()).unwrap()
+    }
+
     fn questions(&self) -> Value {
-        serde_json::to_value(questioned(&self.ground, &self.home(), NAME).unwrap()).unwrap()
+        self.summary("questions")
     }
 }
 
@@ -1246,6 +1251,125 @@ fn a_module_is_asked_only_for_what_it_offers_itself() {
     place.add(&main, true);
     assert_eq!(place.questions(), unknown("missing", "changed"));
     place.list(r#"{"version":1,"modules":{}}"#);
-    let none = questioned(&place.ground, &place.home(), NAME).unwrap_err();
+    let questions = summary_of("questions").unwrap();
+    let none = summed(&place.ground, &place.home(), questions, NAME).unwrap_err();
     assert_eq!(none.kind(), io::ErrorKind::NotFound);
+}
+
+/// What each word asks for, by the contract with the modules and the window.
+const TURNS: &[&str] = &[
+    "assign",
+    "submit",
+    "attach_evidence",
+    "review",
+    "resubmit",
+    "close",
+];
+const RECENT: &[&str] = &["decisions", "posts_24h", "replies_24h"];
+
+/// A module that says `numbers` for `fields`, the last one first: the order of an answer means nothing.
+fn saying(fields: &[&str], numbers: &[Value]) -> String {
+    let said: Vec<String> = fields
+        .iter()
+        .zip(numbers)
+        .rev()
+        .map(|(field, number)| format!("\"{field}\": {number}"))
+        .collect();
+    format!("print('{{{}}}')", said.join(", "))
+}
+
+/// The answer to `word` with these numbers, or with none of them and why.
+fn answer(word: &str, fields: &[&str], known: Result<&[Value], (&str, &str)>) -> Value {
+    let (state, why) = known
+        .err()
+        .map_or(("ready", Value::Null), |(state, why)| (state, json!(why)));
+    let mut said = json!({"schema": format!("kovan.modules.{word}/1"), "module": NAME, "state": state, "why": why,
+        "elapsed_ms": null});
+    for (n, field) in fields.iter().enumerate() {
+        said[field] = known.map_or(Value::Null, |numbers| numbers[n].clone());
+    }
+    said
+}
+
+#[test]
+fn the_next_steps_and_the_last_day_come_on_the_way_of_the_questions() {
+    for (word, fields) in [("turns", TURNS), ("recent", RECENT)] {
+        let place = Place::new(word);
+        let hello = offering(&place, json!([word]));
+        let mixed: Vec<Value> = (1..=fields.len()).map(|n| json!(n)).collect();
+        for numbers in [
+            mixed.clone(),
+            vec![json!(0); fields.len()],
+            vec![json!(999_999); fields.len()],
+        ] {
+            place.add(&counts(&place, &hello, &saying(fields, &numbers)), true);
+            assert_eq!(place.row()["counts"], json!([word]));
+            place.started();
+            let mut said = place.summary(word);
+            assert!(said["elapsed_ms"].is_u64(), "{said}");
+            said["elapsed_ms"] = Value::Null;
+            assert_eq!(said, answer(word, fields, Ok(&numbers)));
+            assert_eq!(
+                place.started(),
+                [json!(["hello"]), json!(["trial", word, "--json"])]
+            );
+        }
+        // Each number has to be there and to be one. Half an answer is none.
+        let not_understood = answer(word, fields, Err(("ready", "not-understood")));
+        for n in 0..fields.len() {
+            for wrong in [json!(1_000_000), json!(-1), json!(null), json!("1")] {
+                let mut numbers = mixed.clone();
+                numbers[n] = wrong;
+                place.add(&counts(&place, &hello, &saying(fields, &numbers)), true);
+                assert_eq!(place.summary(word), not_understood, "{numbers:?}");
+            }
+            let (mut fewer, mut numbers) = (fields.to_vec(), mixed.clone());
+            fewer.remove(n);
+            numbers.remove(n);
+            place.add(&counts(&place, &hello, &saying(&fewer, &numbers)), true);
+            assert_eq!(place.summary(word), not_understood, "{fewer:?}");
+        }
+        let more = [fields, &["title"]].concat();
+        let one_more = [&mixed[..], &[json!(1)]].concat();
+        place.add(&counts(&place, &hello, &saying(&more, &one_more)), true);
+        assert_eq!(place.summary(word), not_understood);
+        place.add(&counts(&place, &hello, THREE), true);
+        assert_eq!(place.summary(word), not_understood);
+        let ends = format!("{}\nsys.exit(3)", saying(fields, &mixed));
+        place.add(&counts(&place, &hello, &ends), true);
+        let no_answer = answer(word, fields, Err(("ready", "no-answer")));
+        assert_eq!(place.summary(word), no_answer);
+    }
+}
+
+#[test]
+fn each_word_is_offered_by_itself_and_all_stand_in_one_order() {
+    let place = Place::new("four-words");
+    let all = json!(["unread", "questions", "turns", "recent"]);
+    let hello = offering(
+        &place,
+        json!(["recent", "a-word-of-later", "turns", "unread", "questions"]),
+    );
+    place.add(&counts(&place, &hello, THREE), true);
+    assert_eq!(place.row()["counts"], all);
+    // A module that offers one of them is not asked for another, and says so with that one's own word.
+    for own in ["unread", "questions", "turns", "recent"] {
+        place.add(
+            &counts(&place, &offering(&place, json!([own])), THREE),
+            true,
+        );
+        for (word, fields) in [
+            ("questions", &["waiting", "unhandled", "newer"][..]),
+            ("turns", TURNS),
+            ("recent", RECENT),
+        ] {
+            if word != own {
+                place.started();
+                let none = format!("no-{word}");
+                let unknown = answer(word, fields, Err(("ready", &none)));
+                assert_eq!(place.summary(word), unknown, "{own}");
+                assert_eq!(place.started(), [json!(["hello"])], "{own} {word}");
+            }
+        }
+    }
 }

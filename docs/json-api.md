@@ -498,7 +498,7 @@ An array, one object for each module in your list, by name. Linux only.
 | `leaves` | array of strings or null | Outside its own folder: whose settings hold an entry of it now, such as `claude` or `codex`. `[]` when it says there is none. Null when KOVAN has not asked it or got no whole answer, so an entry may still stand. KOVAN takes none out: the module's own guide says how |
 | `place` | string or null | What `why` is about, for `missing`: the folder that is open to others, the link, or the program |
 | `capabilities` | array of strings | What it offers, only when it is ready |
-| `counts` | array of strings | The numbers that it offers: `unread` for [`kovan modules count`](#modules-count), `questions` for [`kovan modules questions`](#modules-questions). Look for the one that you need: a list that is not empty may hold the other alone. Empty when it offers none or is not ready. Nothing is counted for this list |
+| `counts` | array of strings | The numbers that it offers: `unread` for [`kovan modules count`](#modules-count), `questions` for [`kovan modules questions`](#modules-questions), `turns` for [`kovan modules turns`](#modules-turns), `recent` for [`kovan modules recent`](#modules-recent). Look for the one that you need: a list that is not empty may hold others alone. Empty when it offers none or is not ready. Nothing is counted for this list |
 | `pane_input`, `view` | bool | Always false: no module of this contract writes into a pane or brings a page of its own |
 | `reaches` | string or null | `this-computer` when it is ready |
 | `age_ms` | integer or null | How long ago the answer was whole. Null when there was none |
@@ -558,6 +558,35 @@ One object, for one module in your list and for all names in it together. Linux 
 Either all four numbers are there or none is. Null means not known. Do not show that as 0. One question can count in `unhandled` and its late answer in `newer`, so do not add the numbers up, and not over several modules either.
 
 KOVAN starts the module as `CAPABILITY questions --json`, in the same way and with the same times as for `count`: up to six seconds when it needs others. The module writes `{"waiting": 1, "unhandled": 0, "newer": 2}` with one LF, and no other field. To find out whether both can do it, look for `questions` in the `counts` of `modules --json`, and do not call this to find out: an older KOVAN shows no such word, and to this command it exits 1, as for a module that does not stand in your list.
+
+## `modules turns`
+
+Which next step the open tasks of one module wait for. All that is said for [`modules questions`](#modules-questions) holds here too: the times, the exit codes, and that either all numbers are there or none is. The `schema` is `kovan.modules.turns/1`, and `no-turns` stands in the place of `no-questions`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `submit` | integer or null | Tasks that wait for the file of whoever does them, 0 to 999999 |
+| `review` | integer or null | Tasks that have been handed in and wait for a reader |
+| `resubmit` | integer or null | Tasks that a reader has sent back |
+| `assign`, `attach_evidence`, `close` | integer or null | Tasks that stand between two steps: not given to anybody yet, finished but without the proof, accepted and not closed |
+
+Each open task counts once, so these six may be added up. Which tasks a module counts is its own matter; its own guide says which. No number says that a proof is right or that somebody else has read it. Nor does it say that the file is still the one that was handed in.
+
+KOVAN starts the module as `CAPABILITY turns --json`, and it writes `{"assign": 0, "submit": 2, "attach_evidence": 0, "review": 1, "resubmit": 0, "close": 0}`. Look for `turns` in the `counts` of `modules --json` before you call it.
+
+## `modules recent`
+
+How many decisions one module keeps, and what the last 24 hours have brought. It works as [`modules questions`](#modules-questions) does, with the `schema` `kovan.modules.recent/1` and with `no-recent` in the place of `no-questions`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `decisions` | integer or null | All decisions, 0 to 999999 |
+| `posts_24h` | integer or null | Those of them that have come in the last 24 hours |
+| `replies_24h` | integer or null | Replies of the last 24 hours, also to an older decision |
+
+The 24 hours end at the moment of the call, so a number can become smaller although nobody has written. None of them says what somebody has read. `posts_24h` is a part of `decisions`: do not add the two up. What counts as a decision is the module's own matter; its own guide says it.
+
+KOVAN starts the module as `CAPABILITY recent --json`, and it writes `{"decisions": 26, "posts_24h": 1, "replies_24h": 3}`. Look for `recent` in the `counts` of `modules --json` before you call it.
 
 ## Files written by KOVAN
 
