@@ -257,7 +257,7 @@ def asks(one, two):
     for name, version in (("same", NOW), ("older", NOW[:-2] + "01")):
         folder = copy(one, name)
         (folder / "install.sh").write_text(f"version='{version}'\n")
-        need(place.update(folder) == 0 and f"KOVAN {NOW} is the newest version." in SAID[-1], f"an {name} number")
+        need(place.update(folder) == 0 and f"no newer version of KOVAN. You have {NOW}." in SAID[-1], f"an {name} number")
         untouched(place, before, f"an {name} number")
     for answer in ("n", "", "yesterday"):
         need(place.update(one, answer=answer) == 0 and "This command has not changed the program." in SAID[-1], f"the answer {answer!r}")
@@ -374,7 +374,7 @@ def goes_on(one, two):
         until(lambda: panes().get("side") not in (None, first["side"]), "a new sidebar")
         need(panes()["work"] == first["work"], "the shell is another one")
 
-        need(place.update(one) == 0 and f"KOVAN {NEXT} is the newest version." in SAID[-1], "the same once more")
+        need(place.update(one) == 0 and f"no newer version of KOVAN. You have {NEXT}." in SAID[-1], "the same once more")
         untouched(place, after, "the same once more")
         with Eyes(place.bin):
             need(place.update(two) == 0, "the second change")
@@ -435,12 +435,12 @@ def stops(one, two, name):
 
 def gives_way(one, two):
     """a version that is not good at its place gives way to the one of before, and where even that fails, a person reads what to do"""
-    def spoil(place, close):
-        until(lambda: place.version() == NEXT, "the change", 60)
+    def spoil(place, close, version=NEXT, core=f"tmux-{NEXT}"):
+        until(lambda: place.version() == version, "the change", 60)
         fresh = place.lib / "fresh"
         fresh.write_bytes(b"#!/bin/sh\nexit 1\n")
         fresh.chmod(0o755)
-        os.replace(fresh, place.lib / f"tmux-{NEXT}")
+        os.replace(fresh, place.lib / core)
         if close:
             place.bin.parent.chmod(0o555)
 
@@ -448,12 +448,25 @@ def gives_way(one, two):
     spoiler = threading.Thread(target=spoil, args=(place, True))
     rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP="aside+")
     spoiler.join()
-    need(rc == 1 and "it stands there still" in SAID[-1] and "Permission denied" in SAID[-1], "the change back that fails")
-    need(f"The program of before lies here: {place.lib / NOW / 'kovan'}. " in SAID[-1] and "has not changed" not in SAID[-1], "where the good one lies")
+    need(rc == 1 and "still stands there, because the change back failed" in SAID[-1] and "Permission denied" in SAID[-1], "the change back that fails")
+    need(f"The program of before lies here: {place.lib / NOW / 'kovan'}" in SAID[-1] and "has not changed" not in SAID[-1], "where the good one lies")
     need(place.version() == NEXT, "the refused one is not there")
+    need(printed("update --back") == "kovan update --back", "what to type")
     place.bin.parent.chmod(0o755)
     need(place.update(None, args=["--back"], **OFFLINE) == 0, "the way back when the reason is gone")
     place.whole(NOW, "behind a change back that failed")
+
+    # The same on the way back: that command would answer "is back already", so it is not named.
+    place = Place("stuck on the way back")
+    need(place.update(one) == 0, "a change")
+    spoiler = threading.Thread(target=spoil, args=(place, True, NOW, "tmux"))
+    spoiler.start()
+    rc = place.update(None, args=["--back"], KOVAN_TEST_STEP="aside+")
+    spoiler.join()
+    place.bin.parent.chmod(0o755)
+    need(rc == 1 and "still stands there, because the change back failed" in SAID[-1], "the way back that fails twice")
+    need(f"The program of before lies here: {place.lib / NEXT / 'kovan'}" in SAID[-1], "where the good one lies on the way back")
+    need("update --back" not in SAID[-1], "a command that leads nowhere")
 
     place = Place("bad")
     spoiler = threading.Thread(target=spoil, args=(place, False))

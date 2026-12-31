@@ -647,7 +647,7 @@ catalog! {
     TurnAsking => "Asking which version is the newest …", "En yeni sürüm soruluyor …";
     TurnFetching => "Fetching and checking KOVAN {} …", "KOVAN {} indiriliyor ve denetleniyor …";
     TurnNoNumber => "No version number was found there.", "Orada bir sürüm numarası bulunamadı.";
-    TurnNewest => "KOVAN {} is the newest version.", "KOVAN {} en yeni sürüm.";
+    TurnNewest => "This source offers no newer version of KOVAN. You have {}.", "Bu kaynakta daha yeni bir KOVAN sürümü yok. Sizdeki sürüm: {}.";
     TurnFetch => "Cannot fetch {}.", "Getirilemedi: {}.";
     TurnSignature => "The signature of the release is wrong.", "Sürümün imzası yanlış.";
     TurnList => "The signed list does not name this package.", "İmzalı listede bu paket yok.";
@@ -668,7 +668,9 @@ catalog! {
     TurnUnwritten => "A file was not written as it should be.", "Bir dosya olması gerektiği gibi yazılamadı.";
     TurnConflict => "Another file is in the way: {}.", "Yerinde başka bir dosya var: {}.";
     TurnRefused => "KOVAN {} did not pass its check at its place, so the one of before stands there again.", "KOVAN {} yerindeki denetimden geçmedi, bu yüzden önceki yeniden yerinde.";
-    TurnStuck => "KOVAN {} did not pass its check at its place, and it stands there still, for the change back failed: {}. The program of before lies here: {}. When the reason is gone: {} update --back", "KOVAN {} yerindeki denetimden geçmedi ve hâlâ yerinde, çünkü geri değiştirme başarısız oldu: {}. Önceki program burada duruyor: {}. Neden ortadan kalkınca: {} update --back";
+    TurnStuck => "KOVAN {} did not pass its check at its place and still stands there, because the change back failed: {}.", "KOVAN {} yerindeki denetimden geçmedi ve hâlâ orada duruyor, çünkü önceki sürüme dönülemedi: {}.";
+    TurnStuckPlace => "The program of before lies here: {}", "Önceki program burada duruyor: {}";
+    TurnStuckBack => "When the reason is gone, type: {} update --back", "Nedeni giderdikten sonra şunu yazın: {} update --back";
     TurnWord => "The word kovan starts version {} from now on.", "kovan sözcüğü artık {} sürümünü açar.";
     TurnPath => "KOVAN {} stands at its place now: {}", "KOVAN {} artık yerinde: {}";
     TurnOther => "The word kovan starts another one here: {}", "Burada kovan sözcüğü başka bir kopyayı açar: {}";

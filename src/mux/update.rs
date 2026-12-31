@@ -932,12 +932,15 @@ fn turn_over(
         return Err(io::Error::other(match undone {
             Ok(()) => say(Msg::TurnRefused, &[&came.version]),
             Err(e) => {
-                let there = kept.unwrap_or_else(|| place.lib.clone());
-                let (why, there) = (e.to_string(), there.to_string_lossy().into_owned());
-                say(
-                    Msg::TurnStuck,
-                    &[&came.version, &why, &there, &place.typed()],
-                )
+                let mut lines = vec![say(Msg::TurnStuck, &[&came.version, &e.to_string()])];
+                if let Some(file) = kept {
+                    lines.push(say(Msg::TurnStuckPlace, &[&file.to_string_lossy()]));
+                    // Behind the way back that command would say that it is back already.
+                    if kind != "back" {
+                        lines.push(say(Msg::TurnStuckBack, &[&place.typed()]));
+                    }
+                }
+                lines.join("\n")
             }
         }));
     }
