@@ -68,9 +68,10 @@ install_signed_release() (
             exit 1 ;;
     esac
     printf 'Verified installation: %s\n' "$kovan"
+    open='Open it now, in a terminal outside tmux. There the key N, a capital letter, starts claude or codex, if you have them:'
     found=$(command -v kovan || :)
     if [ "$found" = "$kovan" ]; then
-        printf 'Open it now, in the folder of your project:\n  kovan start\n'
+        printf '%s\n  kovan home\n' "$open"
         exit 0
     fi
     if [ -n "$found" ]; then
@@ -81,7 +82,7 @@ install_signed_release() (
     fi
     printf '  export PATH="%s:$PATH"\n' "${kovan%/kovan}"
     # The whole path, so that it works at once, with or without the line above.
-    printf 'Open it now, in the folder of your project:\n  "%s" start\n' "$kovan"
+    printf '%s\n  "%s" home\n' "$open" "$kovan"
 )
 install_immutable_source() (
     set -eu

@@ -78,7 +78,7 @@ try() {
 installs() {
     [[ $rc == 0 && -x $1 ]] && grep -Fqx "Verified installation: $1" "$root/said" &&
         grep -Fqx "  export PATH=\"${1%/kovan}:\$PATH\"" "$root/said" &&
-        [[ $(tail -n 1 "$root/said") == "  \"$1\" start" ]] || { cat "$root/said" >&2; fail "$2"; }
+        [[ $(tail -n 1 "$root/said") == "  \"$1\" home" ]] || { cat "$root/said" >&2; fail "$2"; }
 }
 nothing() {
     [[ $rc != 0 && ! -e $home/.local ]] || { cat "$root/said" >&2; fail "something was installed: $1"; }
@@ -115,7 +115,7 @@ installs "$home/.local/bin/kovan" 'a home with spaces, an apostrophe and Turkish
 kovan") == "kovan $version (stand-in)" ]] || fail 'the PATH line does not work'
 # A terminal that knows the word already gets the short line and no other.
 TRY_PATH="$root/home-plain/.local/bin:$root/bin:/usr/bin:/bin" try plain
-[[ $rc == 0 && $(tail -n 1 "$root/said") == '  kovan start' ]] && ! grep -Fq 'export PATH' "$root/said" || { cat "$root/said" >&2; fail 'the word is known already'; }
+[[ $rc == 0 && $(tail -n 1 "$root/said") == '  kovan home' ]] && ! grep -Fq 'export PATH' "$root/said" || { cat "$root/said" >&2; fail 'the word is known already'; }
 export KOVAN_PREFIX="$root/of my own"
 try named
 installs "$KOVAN_PREFIX/bin/kovan" 'a folder with a name'
