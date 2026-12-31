@@ -30,6 +30,7 @@ integration: core
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/macos_target.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/doctor.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/doctor-path.sh
+	KOVAN_BIN="$(KOVAN_BIN)" bash tests/companion.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/temp-growth.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/smoke.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/start.sh

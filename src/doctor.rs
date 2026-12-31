@@ -132,11 +132,15 @@ pub(crate) fn run(flags: &[&str]) -> io::Result<()> {
     }
     let mut checks = vec![];
     let core = crate::core_path();
+    let numbered = crate::companion::numbered();
     let fix = "Reinstall the matching KOVAN and tmux package in a fresh prefix.";
     let problem = if !core.is_file() {
         Some("Bundled tmux is missing")
     } else if !executable(core) {
         Some("Bundled tmux is not executable")
+    } else if numbered.is_some() && !crate::companion::as_recorded().unwrap_or(false) {
+        // Before it is started: these may be the bytes of something else.
+        Some("Bundled tmux is not the one recorded for this version")
     } else {
         match probe(&["-V"]) {
             Ok(v) if v == "tmux 3.8a" => None,
@@ -148,7 +152,10 @@ pub(crate) fn run(flags: &[&str]) -> io::Result<()> {
     checks.push(Check {
         id: "core",
         status: if problem.is_some() { "fail" } else { "pass" },
-        message: problem.unwrap_or("tmux 3.8a starts").into(),
+        message: match (problem.unwrap_or("tmux 3.8a starts"), numbered) {
+            (message, None) => message.into(),
+            (message, Some(name)) => format!("{message} ({name})").into(),
+        },
         fix: if problem.is_some() { fix } else { "" },
     });
     let exe = env::current_exe()?.canonicalize()?;

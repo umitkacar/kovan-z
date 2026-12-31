@@ -57,4 +57,4 @@ KOVAN in 18 ideas. Each has one short page: what it is, how you see it, what it 
 
 ## How this map stays true
 
-It is made from [`concepts.json`](concepts.json) and from the program: 46 commands, 22 settings, 28 pane options, 103 modules and 116 tests. `make check` fails when one of them has no concept, or when a page names one that does not exist. Names and the most important numbers are checked by the script; the sentences were read against the code by the people who built it. The whole graph is [`graph.json`](../graph.json), for a program to read.
+It is made from [`concepts.json`](concepts.json) and from the program: 46 commands, 22 settings, 28 pane options, 104 modules and 117 tests. `make check` fails when one of them has no concept, or when a page names one that does not exist. Names and the most important numbers are checked by the script; the sentences were read against the code by the people who built it. The whole graph is [`graph.json`](../graph.json), for a program to read.

@@ -1021,7 +1021,7 @@ impl Mux {
         }
         // Not before the server was asked: this looks at the disk, and a view asks some questions for each key.
         if !crate::core_path().is_file() {
-            return Err(io::Error::other("missing KOVAN tmux core; run make core"));
+            return Err(crate::companion::missing());
         }
         let limit = timeout.min(patience());
         let late = || {
