@@ -49,7 +49,7 @@ KOVAN has one small file of yours, for [what it may do](#what-kovan-may-do). For
 | Variable | Read by | What it changes |
 | --- | --- | --- |
 | `KOVAN_PREFIX` | the installers | Where KOVAN is [installed](install.md). Absolute, `~/.local` without it |
-| `KOVAN_ARCHIVE_DIR` | the installer of a release | A folder with the downloaded files, for a computer without a network |
+| `KOVAN_ARCHIVE_DIR` | the installer of a release, and `kovan update` | A folder with the downloaded files, for a computer without a network |
 | `KOVAN_BUILD_REVISION`, `KOVAN_BUILD_ID` | the compiler | What `kovan --version` prints after the number |
 
 ## Files beside the program

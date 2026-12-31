@@ -49,7 +49,7 @@ KOVAN'ın size ait tek bir küçük dosyası vardır; orada [neler yapabileceği
 | Değişken | Kim okur? | Neyi değiştirir? |
 | --- | --- | --- |
 | `KOVAN_PREFIX` | kurulum betikleri | KOVAN'ın [kurulacağı](install.md) yeri. Tam yol olmalıdır; verilmezse `~/.local` |
-| `KOVAN_ARCHIVE_DIR` | bir sürümün kurulum betiği | İnternetsiz bir bilgisayar için, indirilmiş dosyaların durduğu klasörü |
+| `KOVAN_ARCHIVE_DIR` | bir sürümün kurulum betiği ve `kovan update` | İnternetsiz bir bilgisayar için, indirilmiş dosyaların durduğu klasörü |
 | `KOVAN_BUILD_REVISION`, `KOVAN_BUILD_ID` | derleyici | `kovan --version` çıktısında numaradan sonra yazanı |
 
 ## Programın yanındaki dosyalar
@@ -104,4 +104,4 @@ Komut, hangi programın çalıştığını doğrulayamadığı kenar çubuğuna 
 | `@kovan-look` | Bu paneli gösteren pencerenin renkleri, `#yazı,#zemin`; `--look` ile açılan görünüm yazar. KOVAN ile gelen tmux, renklerini soran programa bağlı bir terminal kendi rengini bilmiyorsa bunlarla yanıt verir | yok |
 | `@kovan-title` | Bir masanın pencere başlığı, masanın kendi sunucusunda | `kovan desk` |
 
-<!-- en: 8c81157630d9 -->
+<!-- en: d797e3097a56 -->

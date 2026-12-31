@@ -56,7 +56,7 @@ Two switches, both at `forbidden` until you change them, and who decides about e
 
 | | |
 | --- | --- |
-| **Commands** | [`kovan doctor`](../cli.md) · [`kovan update`](../cli.md) · [`kovan settings`](../cli.md#settings) · [`kovan modules`](../cli.md#modules) · [`kovan language`](../cli.md#language) |
+| **Commands** | [`kovan doctor`](../cli.md) · [`kovan update`](../cli.md#update) · [`kovan settings`](../cli.md#settings) · [`kovan modules`](../cli.md#modules) · [`kovan language`](../cli.md#language) |
 | **Settings** | [`KOVAN_LANGUAGE`](../settings.md) · [`KOVAN_PREFIX`](../settings.md) · [`KOVAN_ARCHIVE_DIR`](../settings.md) · [`KOVAN_WORKTREES`](../settings.md) · [`KOVAN_LINKS`](../settings.md) · [`KOVAN_CLIPBOARD`](../settings.md) |
 | **Go deeper** | [Install KOVAN](../install.md) · [Troubleshooting](../troubleshooting.md) · [Native distribution](../distribution.md) · [Write a Hive-Z module](../modules.md) |
 | **In the code** | [`src/doctor.rs`](../../src/doctor.rs) · [`src/companion.rs`](../../src/companion.rs) · [`src/mux/update.rs`](../../src/mux/update.rs) · [`src/i18n.rs`](../../src/i18n.rs) · [`src/mux/settings.rs`](../../src/mux/settings.rs) · [`src/mux/settings/language.rs`](../../src/mux/settings/language.rs) · [`src/mux/settings/screen.rs`](../../src/mux/settings/screen.rs) · [`src/modules.rs`](../../src/modules.rs) · [`src/modules/edit.rs`](../../src/modules/edit.rs) · [`src/modules_tests.rs`](../../src/modules_tests.rs) |

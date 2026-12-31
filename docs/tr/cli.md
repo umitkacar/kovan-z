@@ -28,7 +28,7 @@ Oturum adları, bilgisayar etiketleri, proje adları, çalışan adları, beceri
 
 `-L` ya da `-S` olmadan, tmux içinde çalıştırılan komut kendisini çağıran panele (`$TMUX_PANE`) bağlanır. tmux dışında, çekirdeğin varsayılan sunucusuyla konuşur.
 
-KOVAN, `PATH` üzerinde `tmux` aramaz. Her sorgu çekirdeği `-u` ile çalıştırır; bu yüzden tmux çıktısı dil ayarından bağımsız olarak UTF-8'dir. Kullandığı çekirdek, programın yanına kurulmuş olandır (`bin/kovan` için `../lib/kovan/tmux`, değilse programın yanındaki ya da üstündeki `core/tmux`).
+KOVAN, `PATH` üzerinde `tmux` aramaz. Her sorgu çekirdeği `-u` ile çalıştırır; bu yüzden tmux çıktısı dil ayarından bağımsız olarak UTF-8'dir. Kullandığı çekirdek, programın yanına kurulmuş olandır (`bin/kovan` için `../lib/kovan/tmux`, değilse programın yanındaki ya da üstündeki `core/tmux`). [`kovan update`](#güncelleme) ile gelen bir sürümün kendi tmux'u vardır: `../lib/kovan/tmux-SÜRÜM`. O eksikse KOVAN bunu söyler ve yerine başkasını almaz.
 
 ### Çıkış kodları
 
@@ -71,6 +71,7 @@ Her tmux sorgusunun 3 saniyelik bir sınırı vardır. Bir şey oluşturan ya da
 | `worktrees` | [Çalışma ağaçları](worktrees.md): listeler, birini kaldırır | `--json` |
 | `modules` | Hangi modülleri eklediğiniz ve her birinin cevap verip vermediği | `--json` gerekli |
 | `settings` | KOVAN'ın neler yapabileceği ve buna kimin karar verdiği | `--json` |
+| `update` | Bu kurulum için en yeni imzalı sürüm ve geri dönüş | — |
 | `--version`, `-V`, `--help`, `-h`, `help` | Sürüm ve yardım | — |
 | `COMMAND --help`, `COMMAND -h` | O komutun genel yardımdaki kullanım satırları, kod 0. `demo`, `inbox`, `flow`, `machines`, `review` ve `doctor` kendi yardımlarını yazar | — |
 
@@ -766,6 +767,18 @@ kovan check-up [--json] [--smoke]
 
 JSON şeması 1; `version`, `os`, `arch`, `ready` ve bir `checks` dizisi içerir. Her öğede `id`, `status`, `message` ve `fix` bulunur. Yalnızca `fail` durumu `ready` alanını yanlış yapar ve 1 kodunu döndürür. Bilgi ve isteğe bağlı bildirimlerle kod 0 olur. PATH'te bulunan bir program yine de oturum açmanızı isteyebilir. [Dağıtım rehberi (İngilizce)](../distribution.md)
 
+## Güncelleme
+
+Komut tek başına, bir şey değiştirmeden önce sorar. **`--back` ile hemen, soru sormadan değiştirir** ve internet istemez.
+
+```text
+kovan update [--back]
+```
+
+`kovan update`, en yeni imzalı sürümü çalıştırdığınız programın kurulumuna getirir, başka bir kuruluma dokunmaz. Soru sorduğu için terminal ister. İmza, çalışan KOVAN'ın içindeki anahtarla denetlenir; daha eski ya da aynı sürüm alınmaz. `kovan update --back` önceki sürüme döner. Yinelemek bir şey değiştirmez. `kovan update` geri dönüş komutunu ekrana yazar; onu yazdığı gibi kopyalayın. `kovan` sözü başka bir kopyayı açacaksa ya da bulunamıyorsa komutta programın tam yolu yer alır. Yeniden ileri gitmek için de aynı yolu kullanın.
+
+Size ait bir klasördeki kurulumda çalışır. Ubuntu paketi, Homebrew ve npm için bir şey değiştirmez, orada nasıl güncelleneceğini söyler. Hayır dediğinizde ya da daha yeni bir sürüm yoksa da çıkış kodu 0, durduğunda 1 olur. `KOVAN_ARCHIVE_DIR` tam bir yol olarak verilirse sürümün dosyalarını o klasörden alır: `install.sh`, `SHA256SUMS`, `SHA256SUMS.sig` ve bu sisteme uygun arşiv. İmzayı yine denetler. [Adım adım](install.md#kovan-update-ile)
+
 ## Dil
 
 ```text
@@ -998,4 +1011,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: c5cb7a10fdc0 -->
+<!-- en: 2037681be81e -->

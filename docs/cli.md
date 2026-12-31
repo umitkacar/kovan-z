@@ -37,7 +37,7 @@ How `-t` is resolved: for `wait` and `history` KOVAN targets the exact name (`=N
 
 Without `-L` or `-S`, a command run inside tmux anchors to the calling pane (`$TMUX_PANE`). Outside tmux it talks to the tmux core's default server. <!-- src/mux.rs:779-787 -->
 
-KOVAN never looks up `tmux` on `PATH`. Every query runs the core with `-u`, so tmux output is UTF-8 regardless of the locale. It runs the tmux core installed beside the executable (`../lib/kovan/tmux` for an installed `bin/kovan`, otherwise `core/tmux` next to or above the executable). <!-- src/main.rs:19-38 -->
+KOVAN never looks up `tmux` on `PATH`. Every query runs the core with `-u`, so tmux output is UTF-8 regardless of the locale. It runs the tmux core installed beside the executable (`../lib/kovan/tmux` for an installed `bin/kovan`, otherwise `core/tmux` next to or above the executable). A version that came by [`kovan update`](#update) has its own, `../lib/kovan/tmux-VERSION`. If that one is missing, KOVAN says so and takes no other in its place. <!-- src/main.rs:19-38 -->
 
 ### Exit status
 
@@ -80,6 +80,7 @@ Every tmux query has a deadline of 3 seconds. It is 10 in a command that makes s
 | `worktrees` | [Worktrees](worktrees.md): list them, take one away | `--json` |
 | `modules` | Which modules you have added, and whether each answers | `--json` required |
 | `settings` | What KOVAN may do, and who decides it | `--json` |
+| `update` | The newest signed release for this installation, and the way back | — |
 | `--version`, `-V`, `--help`, `-h`, `help` | Version and help | — |
 | `COMMAND --help`, `COMMAND -h` | That command's usage lines from the global help, exit 0. `demo`, `inbox`, `flow`, `machines`, `review` and `doctor` print their own help | — |
 
@@ -784,6 +785,18 @@ kovan check-up [--json] [--smoke]
 Both names run the same offline check. The default report checks the bundled tmux version, shell lookup, interactive terminal and availability of optional tools. The human report shows the executable paths. The JSON form omits them. Add `--smoke` to start, inspect and close one isolated tmux session. It never attaches to a user session. When the environment holds a name that sounds like the session of an agent and that KOVAN does not know, a notice `session` says the name and never the value. [Why](../SECURITY.md#the-session-of-an-agent) The line `connection` says whether the machine desk can keep [one SSH connection to each computer](machines.md#one-connection-that-the-desk-keeps), and what is missing.
 
 JSON schema 1 has `version`, `os`, `arch`, `ready` and a `checks` array. Each item has `id`, `status`, `message` and `fix`. Only a `fail` status makes `ready` false and returns exit code 1. Informational and optional notices allow exit code 0. A detected program on PATH may still require authentication. [Distribution guide](distribution.md)
+
+## Update
+
+Without a word behind it the command asks before it changes anything. **With `--back` it changes at once, without a question,** and needs no network.
+
+```text
+kovan update [--back]
+```
+
+`kovan update` brings the newest signed release into the installation whose program you call, and into no other one. Because it asks, it needs a terminal. The signature is checked with the key that is built into the running KOVAN, and an older or equal version is not taken. `kovan update --back` goes back to the version before. Repeating it changes nothing. `kovan update` prints the command for the way back; copy it exactly as printed. If `kovan` would start a different copy or is not found, it includes the full path. Use the same path to go forward again.
+
+It works for an installation in a folder that belongs to you. For the Ubuntu package, Homebrew and npm it changes nothing and says how to update there. The exit status is 0 also when you answer no or when no newer version is offered, and 1 when it stops. With `KOVAN_ARCHIVE_DIR`, an absolute path, it takes the files of a release from that folder: `install.sh`, `SHA256SUMS`, `SHA256SUMS.sig` and the archive for this system. It checks the signature all the same. [Step by step](install.md#with-kovan-update)
 
 ## Language
 

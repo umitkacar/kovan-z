@@ -188,6 +188,63 @@ APT manages `/usr/bin/kovan`, `/usr/lib/kovan/tmux` and notices in `/usr/share/d
 
 ## Update from an older version
 
+Look first which version you have: `kovan --version`.
+
+| You have | The way |
+| --- | --- |
+| 0.9.0-alpha.24 or newer, in a folder of your own such as `~/.local` | [`kovan update`](#with-kovan-update) |
+| An older one in `~/.local` | [By hand](#by-hand), once |
+| An older one in another folder of your own | [Beside it](#beside-the-one-you-have) |
+| The Ubuntu package | [Install the newer `.deb`](#install-a-local-ubuntu-package) over it |
+
+### With kovan update
+
+This command is new in 0.9.0-alpha.24. It has been tried on Linux, with releases made for the trial. No published release has come this way yet, and it has not been tried on a Mac. If it does not work for you, leave your KOVAN as it is and put the new version [beside it](#beside-the-one-you-have).
+
+1. Type it in a terminal:
+
+   ```sh
+   kovan update
+   ```
+
+   It asks which version is the newest, fetches that release and checks its signature with the key that is built into your KOVAN. Then it tries the new program in a folder of its own. Until you say yes, your KOVAN stays as it is.
+
+2. Read what it shows, and answer. For example:
+
+   ```text
+   Asking which version is the newest …
+   Fetching and checking KOVAN 0.9.0-alpha.25 …
+
+   KOVAN 0.9.0-alpha.24 → 0.9.0-alpha.25
+   /home/you/.local/bin/kovan
+   What runs goes on: servers, agents and open windows stay.
+   Change to the new version? y/n:
+   ```
+
+   If you have given an operator desk rights with `machine-operator.toml` or `operator.toml`, or limited one with `activity.toml`, each file stands there with what it says. It will hold for the new version as well. Is one of them not right? Answer `n`, end the open desk, change the file, and begin again.
+
+3. After your yes the two programs change places in one step. Nothing has to be closed: servers, agents, shells and open windows run on. Copy the line that refreshes the sidebars, `kovan open --all`, as it is printed: if the word `kovan` starts another copy, the whole path stands there. To restart an open interactive desk, press **F9** to reach the list, then **q**, and open the desk again. In a desk that is only for looking, **q** alone closes it.
+
+**Back to the version before.** The next command changes your KOVAN **at once, without a question,** and needs no network. `kovan update` prints it at its end. Copy it exactly as printed: if `kovan` would start a different copy or is not found, it includes the full path.
+
+```sh
+kovan update --back
+```
+
+Then refresh the sidebars again. Typing it a second time changes nothing; `kovan update`, with the same path if there was one, goes forward again.
+
+The older version lies in `lib/kovan/` of the same installation, with `~/.local` that is `~/.local/lib/kovan/`, in a folder with its number. Leave that folder alone, and the files named `tmux-…`, `versions` and `turns` beside it: KOVAN needs them.
+
+When `kovan update` stops, it says why. [What the messages mean](troubleshooting.md#build-and-install-problems)
+
+### Beside the one you have
+
+This way fits every installation, and it changes nothing in it. Run the [one command](#install-with-one-command). When a KOVAN lies in `~/.local` already, the new version goes into a folder of its own. Start it by the whole path behind `Verified installation:`, for example `"/home/you/.local/kovan-VERSION/bin/kovan" home`. The word `kovan` can go on starting the older one.
+
+### By hand
+
+**For one case alone:** a version before 0.9.0-alpha.24 that the installer has put into `~/.local`. The recipe moves two files, `bin/kovan` and `lib/kovan/tmux`. A KOVAN that `kovan update` has changed consists of more, and in another folder the paths are not right. There take the way [beside the one you have](#beside-the-one-you-have).
+
 The one command and `Install.command` never replace a program that is there. The one command puts the new version beside it, and the word `kovan` goes on starting the older one. To change over, put the older program aside and the new one in its place. Nothing has to be closed: agents, shells and the tmux server run on, and your records in `~/.local/state/kovan/` stay where they are.
 
 1. Run the [one command](#install-with-one-command). Behind `Verified installation:` it names the new program, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`. If it is another one, put its folder, without `/bin/kovan`, into the first line here. Both files are copied before anything is moved, so a wrong name or a full disk leaves the older version as it is, and a second run changes nothing:
@@ -211,7 +268,7 @@ The one command and `Install.command` never replace a program that is there. The
 
    It has to print `"ready":true`. If the version is another one, or if this prints nothing, stop here and do not refresh the sidebars; a message above may say why. The new version is still complete in the folder of the first line. Start it there with `"$new/bin/kovan"`, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
 
-2. Run `"$bin/kovan" open --all` to refresh the sidebars on the KOVAN server. For another server use `"$bin/kovan" -L NAME open --all`. This keeps the widths and focus. If a sidebar has the keys, finish typing, move to a working pane and run the command again. It also opens missing sidebars unless you [turned them off](settings.md). For an open desk, press **q** and start it again.
+2. Run `"$bin/kovan" open --all` to refresh the sidebars on the KOVAN server. For another server use `"$bin/kovan" -L NAME open --all`. This keeps the widths and focus. If a sidebar has the keys, finish typing, move to a working pane and run the command again. It also opens missing sidebars unless you [turned them off](settings.md). To restart an open interactive desk, press **F9** to reach the list, then **q**, and open the desk again.
 
    If macOS can no longer identify a sidebar after its old executable was removed, `open --all` leaves it alone, so close that sidebar with **q** and run `kovan open` with the new version.
 
@@ -233,17 +290,17 @@ type -a kovan
 Both work on the same sessions and the same records, so you can change over with a session open. To use the package, put your own copy aside:
 
 ```sh
-old="$HOME/.local/kovan-before"
-mkdir -p "$old/bin" "$old/lib/kovan" &&
+old="$HOME/.local/kovan-aside"
+mkdir "$old" && mkdir "$old/bin" "$old/lib" &&
   mv "$HOME/.local/bin/kovan" "$old/bin/kovan" &&
-  mv "$HOME/.local/lib/kovan/tmux" "$old/lib/kovan/tmux"
-hash -r
-kovan --version
+  mv "$HOME/.local/lib/kovan" "$old/lib/kovan" &&
+  hash -r && kovan --version
 ```
 
+- `File exists`: `kovan-aside` is there from an earlier time, and nothing was moved. Take another name in the first line
 - `hash -r`: a terminal that is open still looks in the old place
 
-The package does not read `~/.local/lib/kovan/machine-operator.toml` or `activity.toml` there. To use your own copy instead, run `sudo apt remove kovan`.
+`machine-operator.toml`, `operator.toml` and `activity.toml` go aside with your copy; the package does not read them. To use your own copy instead, run `sudo apt remove kovan`.
 
 ## Remove KOVAN
 
@@ -252,12 +309,12 @@ KOVAN has no background service and does not edit your shell profile. Removing i
 1. **Finish your work.** Closing a session ends the agents and shells in it. `kovan start` and `kovan demo` each use a tmux server of their own, named `kovan` and `kovan-demo`. See what is still open:
 
    ```sh
-   core="$HOME/.local/lib/kovan/tmux"
+   core="/home/you/.local/lib/kovan/tmux"
    "$core" -L kovan list-sessions
    "$core" -L kovan-demo list-sessions
    ```
 
-   With the Ubuntu package the first line is `core=/usr/lib/kovan/tmux`.
+   Put the whole path between the quotes that `kovan doctor` shows beside **Core**.
 
    `error connecting to` or `no server running on` means that nothing is open there. A demo that you left with **Ctrl-b d** is still open.
 
@@ -275,14 +332,14 @@ KOVAN has no background service and does not edit your shell profile. Removing i
    | Path | Contents |
    | --- | --- |
    | `~/.local/bin/kovan` | The client |
-   | `~/.local/lib/kovan/` | The tmux core, and `machine-operator.toml` or `activity.toml` if you created them |
+   | `~/.local/lib/kovan/` | The tmux core; after `kovan update` also the version before and what belongs to it; and `machine-operator.toml`, `operator.toml` or `activity.toml` if you created them |
    | `~/.local/share/doc/kovan/` | Licenses and notices |
 
    The installers keep an existing copy and may have added `~/.local/kovan-VERSION/`, or `~/.local/kovan-REVISION/` when it was built from source. Each such folder holds one complete installation. For the Ubuntu package run `sudo apt remove kovan` instead. On macOS with the iTerm2 preview, first run its own [uninstall command](iterm2.md). It takes the AutoLaunch entry away.
 
 3. **Decide about your records.** `~/.local/state/kovan/` (or `$XDG_STATE_HOME/kovan/`) holds handoff notes, Flow records and saved workspace layouts with folder paths and window names. An upgrade needs them. Delete the folder only if you no longer want them.
 
-4. **Clear what is left over.** The installers keep their download in a folder named `kovan-one.*`, `kovan-install.*` or `kovan-source.*` in your temporary directory. `~/.cache/kovan/` holds only empty lock folders.
+4. **Clear what is left over.** The installers keep their download in a folder named `kovan-one.*`, `kovan-install.*` or `kovan-source.*` in your temporary directory. When `kovan update` has fetched a release, it names its folder there, `kovan-update-…`. `~/.cache/kovan/` holds only empty lock folders.
 
 ## Build and verify packages
 

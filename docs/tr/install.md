@@ -204,6 +204,63 @@ APT `/usr/bin/kovan`, `/usr/lib/kovan/tmux` ve `/usr/share/doc/kovan` altındaki
 
 ## Eski bir sürümden güncelleyin
 
+Önce hangi sürümü kullandığınıza bakın: `kovan --version`.
+
+| Sizdeki | Yolu |
+| --- | --- |
+| `~/.local` gibi kendi klasörünüzde 0.9.0-alpha.24 ya da daha yenisi | [`kovan update`](#kovan-update-ile) |
+| `~/.local` içinde daha eskisi | Bir kez [elle](#elle) |
+| Size ait başka bir klasörde daha eskisi | [Onun yanına](#elinizdekinin-yanına) |
+| Ubuntu paketi | [Yeni `.deb` dosyasını](#yerel-bir-ubuntu-paketini-kurun) üstüne kurun |
+
+### kovan update ile
+
+Bu komut 0.9.0-alpha.24 ile geldi. Linux'ta, deneme için hazırlanmış sürümlerle denendi. Yayımlanmış bir sürüm henüz bu yolla kurulmadı, Mac'te de denenmedi. Sizde çalışmazsa KOVAN'ınızı olduğu gibi bırakın ve yeni sürümü [onun yanına](#elinizdekinin-yanına) kurun.
+
+1. Bir terminalde yazın:
+
+   ```sh
+   kovan update
+   ```
+
+   En yeni sürümün hangisi olduğunu sorar, onu indirir ve imzasını KOVAN'ınızın içindeki anahtarla denetler. Sonra yeni programı ayrı bir klasörde dener. Siz evet diyene kadar KOVAN'ınız olduğu gibi kalır.
+
+2. Gösterdiklerini okuyup yanıt verin. KOVAN'ı Türkçe kullanıyorsanız yazılar Türkçe olur, siz de `e` ya da `h` yazarsınız. Örneğin:
+
+   ```text
+   En yeni sürüm soruluyor …
+   KOVAN 0.9.0-alpha.25 indiriliyor ve denetleniyor …
+
+   KOVAN 0.9.0-alpha.24 → 0.9.0-alpha.25
+   /home/siz/.local/bin/kovan
+   Çalışanlar sürer: sunucular, ajanlar ve açık pencereler kalır.
+   Yeni sürüme geçilsin mi? e/h:
+   ```
+
+   Bir operatör masasına `machine-operator.toml` ya da `operator.toml` ile izin verdiyseniz ya da onu `activity.toml` ile kısıtladıysanız her dosya, ne söylediğiyle birlikte orada yazar. Yeni sürüm için de geçerli olur. Biri doğru değilse `h` yazın, açık masayı kapatın, dosyayı değiştirin ve yeniden başlayın.
+
+3. Evet dediğinizde iki program tek adımda yer değiştirir. Hiçbir şeyi kapatmanız gerekmez: sunucular, ajanlar, kabuklar ve açık pencereler çalışmayı sürdürür. Kenar çubuklarını yenileyen satırı, `kovan open --all`, ekranda yazdığı gibi kopyalayın: `kovan` sözü başka bir kopyayı açıyorsa orada programın tam yolu yazar. İçine yazabildiğiniz açık bir masayı yeniden başlatmak için **F9** ile listeye geçin, **q** tuşuna basın ve masayı yeniden açın. Yalnızca bakılan bir masayı **q** tek başına kapatır.
+
+**Önceki sürüme dönmek.** Aşağıdaki komut KOVAN'ınızı **hemen, soru sormadan** değiştirir ve internet istemez. `kovan update` bu komutu sonunda yazar. Onu yazdığı gibi kopyalayın: `kovan` sözü başka bir kopyayı açacaksa ya da bulunamıyorsa komutta programın tam yolu yer alır.
+
+```sh
+kovan update --back
+```
+
+Ardından kenar çubuklarını yeniden yenileyin. İkinci kez yazmak bir şey değiştirmez; yeniden ileri gitmek için `kovan update` yazın, komutta tam yol vardıysa yine o yolla.
+
+Önceki sürüm aynı kurulumun `lib/kovan/` klasöründe, kendi numarasını taşıyan klasörde durur; `~/.local` için bu `~/.local/lib/kovan/` olur. O klasöre ve yanındaki `tmux-…`, `versions` ve `turns` dosyalarına dokunmayın: KOVAN'a gerekir.
+
+`kovan update` durursa nedenini yazar. [İletiler ne anlama gelir?](troubleshooting.md#derleme-ve-kurulum-sorunları)
+
+### Elinizdekinin yanına
+
+Bu yol her kuruluma uyar ve onda hiçbir şey değiştirmez. [Tek komutu](#tek-komutla-kurun) çalıştırın. `~/.local` içinde zaten bir KOVAN varsa yeni sürüm kendi klasörüne kurulur. Onu `Verified installation:` arkasındaki tam yolla başlatın, örneğin `"/home/siz/.local/kovan-SÜRÜM/bin/kovan" home`. `kovan` sözü eskisini açmayı sürdürebilir.
+
+### Elle
+
+**Yalnızca bir durum için:** kurulum betiğinin `~/.local` içine koyduğu, 0.9.0-alpha.24'ten eski bir sürüm. Tarif iki dosyayı taşır: `bin/kovan` ve `lib/kovan/tmux`. `kovan update` ile değişmiş bir KOVAN daha çok dosyadan oluşur; başka bir klasörde de yollar tutmaz. O zaman [elinizdekinin yanına](#elinizdekinin-yanına) kurun.
+
 Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komut yeni sürümü eskisinin yanına kurar ve `kovan` sözü eskisini başlatmayı sürdürür. Yenisine geçmek için eski programı kenara, yenisini onun yerine koyun. Hiçbir şeyi kapatmanız gerekmez: ajanlar, kabuklar ve tmux sunucusu çalışmaya devam eder, `~/.local/state/kovan/` içindeki kayıtlarınız yerinde kalır.
 
 1. [Tek komutu](#tek-komutla-kurun) çalıştırın. `Verified installation:` arkasında yeni programın yolu yazar, burada `~/.local/kovan-0.9.0-alpha.22/bin/kovan`. Başka bir yol yazıyorsa onun `/bin/kovan` olmadan kalan klasörünü buradaki ilk satıra yazın. Hiçbir şey taşınmadan önce iki dosya da kopyalanır; ad yanlışsa ya da disk doluysa eski sürüm olduğu gibi kalır; ikinci kez çalıştırmak bir şey değiştirmez:
@@ -227,7 +284,7 @@ Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komu
 
    Yanıt `"ready":true` olmalıdır. Sürüm başkaysa ya da bu komut hiçbir şey yazmıyorsa burada durun ve kenar çubuklarını yenilemeyin; nedeni yukarıdaki bir iletide yazıyor olabilir. Yeni sürüm, ilk satırdaki klasörde eksiksiz durur. Onu oradan `"$new/bin/kovan"` ile başlatın, burada `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
 
-2. KOVAN sunucusundaki kenar çubuklarını yenilemek için `"$bin/kovan" open --all` komutunu çalıştırın. Başka bir sunucu için `"$bin/kovan" -L AD open --all` kullanın. Genişlikler ve odak korunur. Klavye odağı bir kenar çubuğundaysa yazmayı bitirin, çalışma paneline geçin ve komutu yeniden çalıştırın. [Otomatik açmayı kapatmadıysanız](settings.md) eksik kenar çubukları da açılır. Açık bir masa varsa **q** tuşuna basıp yeniden başlatın.
+2. KOVAN sunucusundaki kenar çubuklarını yenilemek için `"$bin/kovan" open --all` komutunu çalıştırın. Başka bir sunucu için `"$bin/kovan" -L AD open --all` kullanın. Genişlikler ve odak korunur. Klavye odağı bir kenar çubuğundaysa yazmayı bitirin, çalışma paneline geçin ve komutu yeniden çalıştırın. [Otomatik açmayı kapatmadıysanız](settings.md) eksik kenar çubukları da açılır. İçine yazabildiğiniz açık bir masayı yeniden başlatmak için **F9** ile listeye geçin, **q** tuşuna basın ve masayı yeniden açın.
 
    Eski program dosyası silindiğinde macOS kenar çubuğunu artık tanıyamıyorsa `open --all` onu olduğu gibi bırakır. O kenar çubuğunu **q** ile kapatıp yeni sürümle `kovan open` komutunu çalıştırın.
 
@@ -249,17 +306,17 @@ type -a kovan
 İkisi de aynı oturumlarla ve aynı kayıtlarla çalışır; oturum açıkken geçiş yapabilirsiniz. Paketi kullanmak için kendi kopyanızı kenara koyun:
 
 ```sh
-old="$HOME/.local/kovan-before"
-mkdir -p "$old/bin" "$old/lib/kovan" &&
+old="$HOME/.local/kovan-aside"
+mkdir "$old" && mkdir "$old/bin" "$old/lib" &&
   mv "$HOME/.local/bin/kovan" "$old/bin/kovan" &&
-  mv "$HOME/.local/lib/kovan/tmux" "$old/lib/kovan/tmux"
-hash -r
-kovan --version
+  mv "$HOME/.local/lib/kovan" "$old/lib/kovan" &&
+  hash -r && kovan --version
 ```
 
+- `File exists`: `kovan-aside` daha önceden var ve hiçbir şey taşınmadı. İlk satırda başka bir ad kullanın
 - `hash -r`: açık duran terminal hâlâ eski yere bakar
 
-Paket, `~/.local/lib/kovan/` içindeki `machine-operator.toml` ve `activity.toml` dosyalarını okumaz. Kendi kopyanızı kullanmak isterseniz `sudo apt remove kovan` çalıştırın.
+`machine-operator.toml`, `operator.toml` ve `activity.toml` kopyanızla birlikte kenara gider; paket onları okumaz. Kendi kopyanızı kullanmak isterseniz `sudo apt remove kovan` çalıştırın.
 
 ## KOVAN'ı kaldırın
 
@@ -268,12 +325,12 @@ KOVAN'ın arka planda çalışan bir servisi yoktur ve kabuk ayarlarınıza doku
 1. **İşinizi bitirin.** Bir oturumu kapatmak içindeki ajanları ve kabukları da kapatır. `kovan start` ve `kovan demo` kendi tmux sunucularını kullanır: `kovan` ve `kovan-demo`. Neyin açık olduğuna bakın:
 
    ```sh
-   core="$HOME/.local/lib/kovan/tmux"
+   core="/home/siz/.local/lib/kovan/tmux"
    "$core" -L kovan list-sessions
    "$core" -L kovan-demo list-sessions
    ```
 
-   Ubuntu paketinde ilk satır `core=/usr/lib/kovan/tmux` olur.
+   Tırnakların arasına `kovan doctor` çıktısında **Core** yanında yazan tam yolu koyun.
 
    `error connecting to` ya da `no server running on`, orada açık bir şey olmadığını gösterir. **Ctrl-b d** ile ayrıldığınız bir tanıtım hâlâ açıktır.
 
@@ -291,14 +348,14 @@ KOVAN'ın arka planda çalışan bir servisi yoktur ve kabuk ayarlarınıza doku
    | Yol | İçindekiler |
    | --- | --- |
    | `~/.local/bin/kovan` | İstemci |
-   | `~/.local/lib/kovan/` | tmux çekirdeği; oluşturduysanız `machine-operator.toml` ya da `activity.toml` |
+   | `~/.local/lib/kovan/` | tmux çekirdeği; `kovan update` kullandıysanız önceki sürüm ve ona ait dosyalar; oluşturduysanız `machine-operator.toml`, `operator.toml` ya da `activity.toml` |
    | `~/.local/share/doc/kovan/` | Lisanslar ve notlar |
 
    Kurulum betikleri var olan bir kopyayı korur ve `~/.local/kovan-SÜRÜM/`, kaynaktan derlendiyse `~/.local/kovan-REVISION/` klasörünü eklemiş olabilir; böyle her klasör eksiksiz bir kurulumdur. Ubuntu paketi için bunun yerine `sudo apt remove kovan` çalıştırın. macOS'ta iTerm2 önizlemesini kurduysanız önce onun [kaldırma komutunu](iterm2.md) çalıştırın; AutoLaunch kaydını o kaldırır.
 
 3. **Kayıtlarınıza karar verin.** `~/.local/state/kovan/` (ya da `$XDG_STATE_HOME/kovan/`) devir notlarını, Flow kayıtlarını ve klasör yollarıyla pencere adlarını içeren kayıtlı çalışma alanı düzenlerini tutar. Bir güncelleme bunlara ihtiyaç duyar. Klasörü yalnız artık istemiyorsanız silin.
 
-4. **Artakalanları temizleyin.** Kurulum betikleri indirdiklerini geçici klasörünüzde `kovan-one.*`, `kovan-install.*` ya da `kovan-source.*` adlı bir klasörde bırakır. `~/.cache/kovan/` yalnız boş kilit klasörleri tutar.
+4. **Artakalanları temizleyin.** Kurulum betikleri indirdiklerini geçici klasörünüzde `kovan-one.*`, `kovan-install.*` ya da `kovan-source.*` adlı bir klasörde bırakır. `kovan update` bir sürüm indirdiyse oradaki klasörünün adını yazar: `kovan-update-…`. `~/.cache/kovan/` yalnız boş kilit klasörleri tutar.
 
 ## Paketleri derleyin ve doğrulayın
 
