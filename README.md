@@ -84,23 +84,28 @@ On macOS, see the [optional native iTerm2 preview](docs/iterm2.md#install-with-o
 
 | Your computer | The shortest way | What it needs |
 | --- | --- | --- |
-| Ubuntu 24.04, x86-64 | [One command](#one-command-install-on-ubuntu-and-macos), or the [`.deb` package](docs/install.md#install-a-local-ubuntu-package) of a [release](https://github.com/umitkacar/kovan-z/releases) | The command: [build tools](docs/install.md#install-from-source) and Rust 1.89 or newer. The package: administrator rights |
-| Mac with Apple silicon | [One command](#one-command-install-on-ubuntu-and-macos), or the [ready-made package](docs/install.md#install-a-native-archive) of a [release](https://github.com/umitkacar/kovan-z/releases) | The command: Homebrew, [build tools](docs/install.md#install-from-source) and Rust 1.89 or newer. The package: macOS 26 |
+| Ubuntu 24.04, x86-64 | [One command](#one-command-install-on-ubuntu-and-macos), or the [`.deb` package](docs/install.md#install-a-local-ubuntu-package) of a [release](https://github.com/umitkacar/kovan-z/releases) | The command: `curl` and `openssh-client`. The package: administrator rights |
+| Mac with Apple silicon | [One command](#one-command-install-on-ubuntu-and-macos), or the [ready-made package](docs/install.md#install-a-native-archive) of a [release](https://github.com/umitkacar/kovan-z/releases) | Nothing more. Tried on macOS 26 |
+| Another Linux, or a Mac with an Intel processor | [Build it from source](docs/install.md#install-from-source). Not tried there | Build tools and Rust 1.89 or newer |
 | Windows | There is no native version | |
 
 ### One-command install on Ubuntu and macOS
 
-Install the [build tools](docs/install.md#install-from-source) once, including Rust 1.89+ and Cargo. Run this in a regular terminal outside tmux.
+It installs the ready, signed program for your account. Nothing is built, and no password is asked for. On Ubuntu it needs `curl` and `openssh-client`: `sudo apt install curl openssh-client`. Run it in a regular terminal outside tmux.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-The [installer](install.sh) checks prerequisites before downloading the pinned
-**0.9.0-alpha.21** source, verifies SHA-256, builds KOVAN and tmux, and runs `doctor --smoke`.
+The [installer](install.sh) fetches release **0.9.0-alpha.22** and checks the owner's
+[signature](docs/install.md#check-the-signature) and the SHA-256 before it installs KOVAN with its own tmux.
+When a check fails, it installs nothing and says why.
 Use the **Verified installation** path it prints. If an older installation
-occupies the default location, the new build goes alongside it and your
-existing command stays unchanged.
+occupies the default location, the new one goes alongside it and your
+existing command stays unchanged. [What it does, step by step](docs/install.md#install-with-one-command) ·
+[Build it from source instead](docs/install.md#install-from-source)
+
+The last line it prints opens KOVAN at once, in a terminal outside tmux. There <kbd>N</kbd>, a capital letter, lets you choose Claude Code or Codex, if you have them.
 
 It changes no shell settings. Say once where the command is, open a new terminal, and start. If the printed path is another one, put its folder in the place of `$HOME/.local/bin`:
 

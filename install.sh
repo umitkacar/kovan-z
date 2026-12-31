@@ -1,13 +1,97 @@
 #!/bin/sh
-# Source bootstrap for the current preview. Binary releases use scripts/bootstrap.sh.
+# KOVAN's one command. It installs the signed, ready program of the release that is named here. With --from-source it builds the pinned
+# source instead. It never goes from the one to the other by itself.
+install_signed_release() (
+    set -eu
+    umask 077
+    version=0.9.0-alpha.22
+    # The digest of that release's own installer, which checks the owner's signature and the program before it installs anything.
+    digest_installer=7617e0bea946e0885c91e7fa2bd83b4ecf7435ccd9e97c0e2d57eed4288737c2
+    other_way() {
+        echo 'To build KOVAN from its source, which wants build tools and takes some minutes:' >&2
+        echo '  curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh -s -- --from-source' >&2
+    }
+    machine=$(uname -m)
+    # A shell under Rosetta calls an Apple Silicon Mac x86_64.
+    if [ "$(uname -s)" = Darwin ] && [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then machine=arm64; fi
+    case "$(uname -s)-$machine" in
+        Darwin-arm64) ;;
+        Linux-x86_64)
+            # The ready program is built on Ubuntu 24.04.
+            libc=$(getconf GNU_LIBC_VERSION 2>/dev/null || :)
+            if ! printf '%s\n' "$libc" | awk '{split($2,n,"."); exit !(n[1]+0>2 || (n[1]==2 && n[2]+0>=39))}'; then
+                echo "The ready KOVAN needs glibc 2.39, as in Ubuntu 24.04. Here is: ${libc:-no glibc}. Nothing was installed." >&2
+                other_way
+                exit 2
+            fi ;;
+        *)
+            echo "There is no ready KOVAN for $(uname -s) on $machine. Nothing was installed." >&2
+            other_way
+            exit 2 ;;
+    esac
+    for tool in bash curl tar gzip ssh-keygen; do
+        command -v "$tool" >/dev/null || {
+            echo "Missing $tool. Nothing was installed. On Ubuntu: sudo apt install bash curl tar gzip openssh-client" >&2
+            exit 1
+        }
+    done
+    work=$(mktemp -d "${TMPDIR:-/tmp}/kovan-one.XXXXXXXX")
+    printf 'KOVAN %s, the signed release\n' "$version"
+    curl --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 180 -fsSL \
+        "https://github.com/umitkacar/kovan-z/releases/download/v$version/install.sh" -o "$work/install.sh" || {
+        echo 'Cannot fetch the installer of the release.' >&2
+        echo 'Nothing was installed. Try again later, or take the newest install.sh from the main branch.' >&2
+        exit 1
+    }
+    digest=$(if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi < "$work/install.sh")
+    if [ "${digest%% *}" != "$digest_installer" ]; then
+        echo 'The installer of the release is not the pinned one. Nothing was installed.' >&2
+        exit 1
+    fi
+    # What it says is shown and kept. A pipe gives the result of its last program alone, so the installer's own goes into a file.
+    {
+        rc=0
+        sh "$work/install.sh" </dev/null || rc=$?
+        echo "$rc" > "$work/rc"
+    } | tee "$work/said"
+    if [ "$(cat "$work/rc")" != 0 ]; then
+        echo 'KOVAN was not set up. The reason stands above.' >&2
+        exit 1
+    fi
+    # Another KOVAN in the default place stays as it is, and the new one goes beside it. The installer says where, and that one alone is
+    # started here: never a program that was there before.
+    kovan=$(sed -n 's/^Installed \(\/.*\/bin\/kovan\)$/\1/p' "$work/said" | tail -n 1)
+    case "$([ -z "$kovan" ] || "$kovan" --version </dev/null)" in
+        "kovan $version "*) ;;
+        *)
+            echo "The installer has ended, and KOVAN $version was not found: ${kovan:-its place could not be read}. Look at the lines above." >&2
+            exit 1 ;;
+    esac
+    printf 'Verified installation: %s\n' "$kovan"
+    open='Open it now, in a terminal outside tmux, and press N, a capital letter, to choose claude or codex, if you have them:'
+    found=$(command -v kovan || :)
+    if [ "$found" = "$kovan" ]; then
+        printf '%s\n  kovan home\n' "$open"
+        exit 0
+    fi
+    if [ -n "$found" ]; then
+        printf 'The word kovan starts another one here, and that one stays as it is: %s\n' "$found"
+        echo 'To start the new one by that word, in this terminal, and in your shell file for each new one:'
+    else
+        echo 'This terminal does not know the word kovan yet. For this one, and in your shell file for each new one:'
+    fi
+    printf '  export PATH="%s:$PATH"\n' "${kovan%/kovan}"
+    # The whole path, so that it works at once, with or without the line above.
+    printf '%s\n  "%s" home\n' "$open" "$kovan"
+)
 install_immutable_source() (
     set -eu
     umask 077
-    revision=936f0779f341aed5481358d835caa3531b10372e
+    revision=c2a2ce28aad48502d5c09bfc3adaca6a62191867
     # GitHub puts the source into a folder named after the repository, so a new name of the repository is another
     # archive of the same files. The digests are of the unpacked tar: as KOVAN, and as kovan-z.
-    digest_kovan=26ae59ea4df973d4a375559094ca502b0a79b959c0cb31d3ba6743d81f9fef64
-    digest_kovan_z=03ba09a5dbb57c5f368cc3082978189fe9b30a58bcd71e708a5b41f4664be64a
+    digest_kovan=a9767374ca1311b18f810fce1fe9cae113aa2e2c8ed0a8b4be5dd39d4e58ddf8
+    digest_kovan_z=c86930ba417ef0d70818fd45a7993daa57af9edf96ef9339d2fda92684ea9fc6
     case "$(uname -s)" in Linux|Darwin) ;; *) echo "Use Ubuntu or macOS" >&2; exit 2 ;; esac
     prefix=${KOVAN_PREFIX:-"$HOME/.local"}
     case "$prefix" in /|'') echo 'Choose a non-root install prefix' >&2; exit 2 ;; /*) ;; *) echo 'KOVAN_PREFIX must be absolute' >&2; exit 2 ;; esac
@@ -80,4 +164,12 @@ install_immutable_source() (
     "$prefix/bin/kovan" doctor --smoke </dev/null
     printf 'Verified installation: %s/bin/kovan\n' "$prefix"
 )
-install_immutable_source
+if [ "$#" -gt 1 ]; then set -- usage; fi
+case "${1:-}" in
+    '') install_signed_release ;;
+    --from-source) install_immutable_source ;;
+    *)
+        echo 'Usage: install.sh [--from-source]' >&2
+        echo 'Without a word: the signed, ready program. KOVAN_PREFIX=/a/folder names another place.' >&2
+        (exit 2) ;;
+esac

@@ -2,9 +2,9 @@
 
 # From zero
 
-You have a Mac or an Ubuntu computer and have never built a program. In about a quarter of an hour KOVAN runs, and your first agent can work in it. Copy each line into the terminal, press Enter, and compare with what should appear.
+You have a Mac or an Ubuntu computer and have hardly ever used a terminal. In a few minutes KOVAN runs, and your first agent can work in it. Copy each line into the terminal, press Enter, and compare with what should appear.
 
-**Ubuntu 24.04 on an Intel or AMD processor?** Then you need not build anything: [install the ready-made package](install.md#install-a-local-ubuntu-package) and come back for step 5.
+**This page is for** Ubuntu 24.04 on an Intel or AMD processor and for Macs with Apple Silicon. On another computer KOVAN has to be built: [Install from source](install.md#install-from-source) has the tools and the line, then come back for step 4.
 
 Nothing here needs an account or a key, except the agent itself in step 5.
 
@@ -21,8 +21,9 @@ and follow it for my system, macOS or Ubuntu.
 - Read install.sh before you run it, and tell me in two sentences
   what it does.
 - Look at what is there already and install only what is missing.
-- I run everything with sudo and the Homebrew installer myself:
-  give me the command, then wait.
+- I run everything with sudo myself: give me the command, then wait.
+- Take the ready, signed program. Do not build from source unless
+  I say so.
 - Leave an existing kovan as it is, and stop no tmux server.
 - Add the PATH line only when it is not there yet.
 - In your own shell call kovan by the full path that the installer
@@ -43,24 +44,15 @@ The steps below are the same ones, by hand.
 - **Mac:** press <kbd>Command</kbd> + <kbd>Space</kbd>, type `Terminal`, press <kbd>Enter</kbd>.
 - **Ubuntu:** press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>.
 
-## 2. Install the tools, once
+## 2. Only on Ubuntu: two small tools
 
-KOVAN is built on your computer. That takes a few tools.
+**Mac:** everything is there already. Go on with step 3.
 
-**Mac.** The tools come with [Homebrew](https://brew.sh). `brew --version` says whether you have it. If not, take the line from [brew.sh](https://brew.sh). It asks for your password, installs Apple's command line tools as well, and names two lines under **Next steps**: run those, too. Then:
-
-```sh
-brew install rust pkgconf bison libevent
-```
-
-Had Homebrew been there for a while? Then `brew install` also upgrades those of the four that you have, and everything that depends on them; that can take long and change other programs. To avoid it, name only the ones that `brew list --versions rust pkgconf bison libevent` does not show.
-
-**Ubuntu 24.04.** The first line asks for your password. When the second asks `Do you want to continue? [Y/n]`, press <kbd>Enter</kbd>. The third is the [Rust installer](https://rustup.rs): press <kbd>Enter</kbd> when it asks. The Rust of Ubuntu itself is too old.
+**Ubuntu:** one tool fetches KOVAN, the other checks its signature. The first line asks for your password and shows nothing while you type it. When the second asks `Do you want to continue? [Y/n]`, press <kbd>Enter</kbd>. If both are there already, it only brings them up to date.
 
 ```sh
 sudo apt update
-sudo apt install curl git build-essential pkg-config bison libevent-dev libncurses-dev
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+sudo apt install curl openssh-client
 ```
 
 ## 3. Install KOVAN
@@ -69,13 +61,13 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-You can [read the script](../install.sh) first. It checks the tools, takes one fixed state of the source, compares its checksum, builds for two to five minutes and tests the result. At the end stands:
+You can [read the script](../install.sh) first. It fetches the ready program, checks the owner's signature, installs KOVAN for your account and starts it once to read its version. It asks for no password. Look for this line near the end:
 
 ```text
 Verified installation: /Users/you/.local/bin/kovan
 ```
 
-On Ubuntu the path begins with `/home/`. When a tool is missing, it says which one and installs nothing.
+On Ubuntu the path begins with `/home/`. **The line is not there?** Then do not go on: the message says what was missing or wrong. Below it may stand that this terminal does not know the word kovan yet: that is step 4. The very last line opens KOVAN at once, if you want a first look; press <kbd>q</kbd> to leave it again.
 
 ## 4. Tell the terminal where it is
 
@@ -101,7 +93,7 @@ Close the terminal and open a new one. Now:
 kovan --version
 ```
 
-The answer begins with `kovan 0.9.0-alpha.21`. Would you like to look around first? `kovan demo` opens an example with three terminals, without an account and without the net. Leave it with <kbd>Ctrl</kbd> + <kbd>b</kbd>, then <kbd>d</kbd>.
+The answer begins with `kovan 0.9.0-alpha.22`. Would you like to look around first? `kovan demo` opens an example with three terminals, without an account and without the net. Leave it with <kbd>Ctrl</kbd> + <kbd>b</kbd>, then <kbd>d</kbd>.
 
 ## 5. Your first agent
 

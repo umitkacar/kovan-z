@@ -24,7 +24,7 @@ After the initial dependency fetch the Make targets use local inputs. An existin
 | `make test` | Run Rust tests and the integration scripts using the debug binary |
 | `make check-core` | Run Rust tests and integration scripts with a release CLI |
 | `make check` | Check formatting and Clippy, then run check-core, the signature chain, the links of the core and check-source |
-| `make check-source` | Install from source three times, whole, each into an empty home: with `install.sh` as it is and the commit that it names, with `install.sh` pinned to this commit, and with `Install.command`. `TMUX_ARCHIVE` names the archive that stands in for the download, and without it the target fails; the installers themselves do not get to see it. Run it before the pin of `install.sh` moves and before a release |
+| `make check-source` | Install from source three times, whole, each into an empty home: with `install.sh --from-source` as it is and the commit that it names, with the same pinned to this commit, and with `Install.command`. `TMUX_ARCHIVE` names the archive that stands in for the download, and without it the target fails; the installers themselves do not get to see it. Run it before the pin of `install.sh` moves and before a release |
 | `make check-docs` | Check local guide links in both languages, coverage totals, the offline comparison data, and the [knowledge graph](wiki/README.md) against the program. After a change of a command, setting, module or test run `python3 scripts/docs-graph.py` and commit what it writes |
 
 Build the core first if invoking Cargo tests directly. Run `TMUX_ARCHIVE=/path/to/tmux-3.8a.tar.gz make check` to test against that exact release tarball. A green documentation check alone does not verify a live installation.

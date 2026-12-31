@@ -218,7 +218,11 @@ Configuration and recovery for machines are covered in [Machine desk](machines.m
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `Missing TOOL. This preview builds from source.` | The installer did not find a tool it needs. Nothing was installed | [Prepare the computer](install.md#install-from-source), then run the same command again |
+| `Missing TOOL. Nothing was installed.` | The [one command](install.md#install-with-one-command) did not find a small tool that it needs | On Ubuntu: `sudo apt install curl openssh-client`, then run the same command again |
+| `There is no ready KOVAN for …` · `The ready KOVAN needs glibc 2.39 …` | The ready program does not run on this computer. Nothing was installed | [Build it from source](install.md#install-from-source) |
+| `The installer of the release is not the pinned one.` · `The signature of the release is wrong.` | What came is not what the owner released, or it is damaged. Nothing was installed | Run it again. If it repeats, do not install; [report it](https://github.com/umitkacar/kovan-z/issues) |
+| `The word kovan starts another one here …` | An older KOVAN comes first on PATH. The new one stands beside it | [Change over](install.md#update-from-an-older-version), or use the line that stands below the message |
+| `Missing TOOL. This preview builds from source.` | With `--from-source`: the installer did not find a build tool. Nothing was installed | [Prepare the computer](install.md#install-from-source), then run the same command again |
 | `Rust 1.89 or newer is required. Update the active toolchain and retry.` | The Rust on PATH is older, for example Ubuntu's own | Install Rust with [rustup](https://rustup.rs), or `rustup update` |
 | `The downloaded source is not the pinned one. Nothing was installed.` | The download is damaged or not the release that the installer names | Run it again. If it repeats, do not install; [report it](https://github.com/umitkacar/kovan-z/issues) |
 | `Keeping the existing installation. Installing alongside it in PATH` | `~/.local/bin/kovan` exists already | Nothing to fix. Use the path that the installer names at its end |

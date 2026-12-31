@@ -83,19 +83,22 @@ macOS'ta sekmeler, bölmeler ve Toolbelt görünümleri için isteğe bağlı [i
 
 | Bilgisayarınız | En kısa yol | Gerekenler |
 | --- | --- | --- |
-| Ubuntu 24.04, x86-64 | [Tek komut](#ubuntu-ve-macosta-tek-komutla-kurulum) ya da bir [sürümün](https://github.com/umitkacar/kovan-z/releases) `.deb` [paketi](docs/tr/install.md) | Komut için [derleme araçları](docs/tr/install.md) ve Rust 1.89 ya da sonrası; paket için yönetici yetkisi |
-| Apple silicon işlemcili Mac | [Tek komut](#ubuntu-ve-macosta-tek-komutla-kurulum) ya da bir [sürümün](https://github.com/umitkacar/kovan-z/releases) [hazır paketi](docs/tr/install.md) | Komut için Homebrew, [derleme araçları](docs/tr/install.md) ve Rust 1.89 ya da sonrası; paket için macOS 26 |
+| Ubuntu 24.04, x86-64 | [Tek komut](#ubuntu-ve-macosta-tek-komutla-kurulum) ya da bir [sürümün](https://github.com/umitkacar/kovan-z/releases) `.deb` [paketi](docs/tr/install.md) | Komut için `curl` ve `openssh-client`; paket için yönetici yetkisi |
+| Apple silicon işlemcili Mac | [Tek komut](#ubuntu-ve-macosta-tek-komutla-kurulum) ya da bir [sürümün](https://github.com/umitkacar/kovan-z/releases) [hazır paketi](docs/tr/install.md) | Başka bir şey gerekmez. macOS 26'da denendi |
+| Başka bir Linux ya da Intel işlemcili Mac | [Kaynaktan derleyin](docs/tr/install.md#kaynaktan-tek-satırla-derleyin). Orada denenmedi | Derleme araçları ve Rust 1.89 ya da sonrası |
 | Windows | Windows sürümü yok | |
 
 ### Ubuntu ve macOS'ta tek komutla kurulum
 
-[Derleme araçlarını](docs/install.md#install-from-source) bir kez kurun; Rust 1.89 ya da sonrası ile Cargo da gerekir. Sonra tmux dışında, sıradan bir terminalde şunu çalıştırın:
+Hazır ve imzalı programı sizin hesabınıza kurar. Hiçbir şey derlenmez, parola istenmez. Ubuntu'da `curl` ve `openssh-client` gerekir: `sudo apt install curl openssh-client`. tmux dışında, sıradan bir terminalde çalıştırın:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-[Kurulum betiği](install.sh) önce gerekenleri denetler, sonra sabitlenmiş **0.9.0-alpha.21** kaynağını indirir, SHA-256 değerini doğrular, KOVAN ile tmux'u derler ve `doctor --smoke` çalıştırır. Yazdırdığı **Verified installation** yolunu kullanın. Varsayılan yerde eski bir kurulum varsa yenisi onun yanına kurulur, var olan komutunuz değişmez.
+[Kurulum betiği](install.sh) **0.9.0-alpha.22** sürümünü indirir; sahibinin [imzasını](docs/tr/install.md#i̇mzayı-denetleyin) ve SHA-256 değerini denetledikten sonra KOVAN'ı kendi tmux'uyla kurar. Bir denetim tutmazsa hiçbir şey kurmaz ve nedenini söyler. Yazdırdığı **Verified installation** yolunu kullanın. Varsayılan yerde eski bir kurulum varsa yenisi onun yanına kurulur, var olan komutunuz değişmez. [Adım adım ne yapar?](docs/tr/install.md#tek-komutla-kurun) · [Kaynaktan derlemek isterseniz](docs/tr/install.md#kaynaktan-tek-satırla-derleyin)
+
+Yazdırdığı son satır, tmux dışındaki bir terminalde KOVAN'ı hemen açar. Orada büyük harfle <kbd>N</kbd> tuşu, bilgisayarınızda varsa Claude Code ya da Codex'i seçmenizi sağlar.
 
 Kabuk ayarlarınıza dokunmaz. Komutun yerini bir kez söyleyin, yeni bir terminal açın ve başlayın. Yazdırdığı yol başkaysa `$HOME/.local/bin` yerine o yolun klasörünü yazın:
 

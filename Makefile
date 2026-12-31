@@ -125,6 +125,7 @@ check: core check-vendor check-docs
 	$(MAKE) check-core
 	bash tests/source-path.sh
 	bash tests/signature.sh
+	bash tests/one-command.sh
 	bash tests/core-links.sh
 	$(MAKE) check-source
 
