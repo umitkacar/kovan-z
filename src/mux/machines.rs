@@ -2096,7 +2096,7 @@ impl OwnWindow<'_> {
     fn run(&self, view: Option<&str>) -> io::Result<()> {
         use crossterm::{cursor, execute, terminal};
         use std::io::IsTerminal;
-        use std::sync::mpsc::sync_channel;
+        use std::sync::mpsc::{channel, sync_channel};
         self.check()?;
         if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
             return Err(io::Error::other("--own-window requires a terminal"));
@@ -2149,7 +2149,9 @@ impl OwnWindow<'_> {
             16 * 1024
         } / CHUNK;
         let (tx, rx) = sync_channel(capacity);
-        let (stamp, times) = sync_channel(capacity + 1);
+        // The times never hold the reading up. On the way out nobody takes them any more, and what our terminal still sends has to be read
+        // to its end all the same, or the next program gets it. They are eight bytes for each part of the text.
+        let (stamp, times) = channel();
         // Another size of our terminal is an empty read, and so is the wish to stop: the view may rest for seconds. When the
         // terminal is gone both threads end, and the channel with them.
         let wakes = [
@@ -2177,10 +2179,8 @@ impl OwnWindow<'_> {
             let mut buf = [0; CHUNK];
             let mut stdin = io::stdin().lock();
             while let Ok(n) = stdin.read(&mut buf) {
-                if n == 0
-                    || stamp.send(hook::since_boot()).is_err()
-                    || tx.send(buf[..n].to_vec()).is_err()
-                {
+                let _ = stamp.send(hook::since_boot());
+                if n == 0 || tx.send(buf[..n].to_vec()).is_err() {
                     break;
                 }
             }

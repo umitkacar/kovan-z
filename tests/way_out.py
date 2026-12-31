@@ -24,6 +24,7 @@ line by line. RECEIVED is the file of the program in the pane. HOW:
   opened-lines   the same with a word, as KOVAN Desktop opens it. The terminal ends with the view, so nothing is asked
   passed-lines   the same, and the environment says that the keys come from a terminal on another computer
   last-lines     as passed-lines, and who opened the view says that nothing reads this terminal after it
+  fresh-lines    as last-lines, with --fresh-input and four times the text: the view leaves at once, however much still comes
 
 Nobody can see the end of a paste without marks. When one was cut, the view shows a code, and a person types it here when
 everything has been written. Before that the view may not leave.
@@ -67,7 +68,7 @@ behind, replaced = (os.path.join(folder, f"{name}-{how}") for name in ("behind",
 # The path of a socket may have 107 bytes. The driver ends these servers by the same names.
 middle = os.path.join(folder, {"between": "m1", "between-lines": "m2", "between-first-lines": "m3"}.get(how, "none"))
 env = {k: v for k, v in os.environ.items() if k not in ("TMUX", "TMUX_PANE", "SSH_CONNECTION", "SSH_TTY", "STY", "ZELLIJ")}
-if how in ("passed-lines", "last-lines"):
+if how in ("passed-lines", "last-lines", "fresh-lines"):
     env["SSH_TTY"] = "yes"
 marked = not how.endswith("lines") and not how.startswith("no-")
 slow = how in ("slow-lines", "no-marks")
@@ -79,8 +80,8 @@ arrows, kept = arrows_before, None
 # Whether this terminal makes paste marks now. It is asked right behind the wish for them.
 word = {"no-marks": b"\x1b[?2004;0$y", "no-word": b""}.get(how, b"\x1b[?2004;1$y")
 wants = re.compile(rb"Type (\d{4}) to leave")
-needs_code = how not in ("opened-lines", "last-lines") and (not marked or how == "every")
-alone = how in ("first-lines", "opened-lines", "passed-lines", "last-lines")
+needs_code = how not in ("opened-lines", "last-lines", "fresh-lines") and (not marked or how == "every")
+alone = how in ("first-lines", "opened-lines", "passed-lines", "last-lines", "fresh-lines")
 stands = 1.5 if how in ("still", "lines", "between-lines", "between-first-lines", "every", "no-word") else 0
 key_at = {"slow-lines": 160, "no-marks": 160, "between-first-lines": 100, "no-word": 100}.get(how, 2048)
 ROWS, COLUMNS = 20, 72
@@ -93,6 +94,13 @@ if how in ("lines", "opened-lines", "passed-lines"):
     command += ["--view", name]
 elif how == "last-lines":
     command += ["--last"]
+elif how == "fresh-lines":
+    flags = ["--sight", "--smooth", "--frame-ack", "--fresh-input"]
+    # Without the word that nothing reads this terminal afterwards there is no such view: it could not be emptied in time.
+    said = subprocess.run([*command, *flags], stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env)
+    if said.returncode == 0 or "--fresh-input needs" not in said.stderr:
+        sys.exit(f"way out, {how}: a view with --fresh-input and without --last: {said.returncode}, {said.stderr[-200:]!r}")
+    command += [*flags, "--last"]
 screen = None
 if how == "display":
     screen, slave = os.openpty()
@@ -206,7 +214,7 @@ if how == "opened-lines":
 while b"ASK" not in seen or waiting:
     step()
 wait(0.3)
-many = 40 if slow else 4000
+many = 40 if slow else 16000 if how == "fresh-lines" else 4000
 body = b"".join(b"echo line-%d%b\r" % (n, b"" if n % 50 else b" \x1b[0n\x1b[7;7R") for n in range(many))
 if marked:
     body = b"\x1b[200~" + body + b"\x1b[201~"

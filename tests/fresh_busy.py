@@ -539,7 +539,8 @@ def pause(fresh):
     if not os.path.exists("/proc/self/comm"):
         print("SKIP  no program can take the name of another here: the pause before an Enter is not tried")
         return
-    name = f"the pause before an Enter{'' if fresh else ', without the flag'}"
+    # It is a folder for a socket as well, and the path of one has to be short.
+    name = f"Enter{'' if fresh else ' without flag'}"
     begin = f"exec -a codex '{sys.executable}' -I '{root}/clock.py' '{root / name.replace(' ', '-')}'"
     view = View(name, "bash", "-c", begin, fresh=fresh)
     server = int(subprocess.run([*view.tmux, "display-message", "-p", "#{pid}"], env=env, capture_output=True, text=True, check=True).stdout)
@@ -596,7 +597,7 @@ def asked_meanwhile(fresh, first=False):
     if not os.path.exists("/proc/self/comm"):
         print("SKIP  no program can take the name of another here: a question in the pause before an Enter is not tried")
         return
-    name = f"a question in the pause{' behind another one' if first else ''}{'' if fresh else ', without the flag'}"
+    name = f"asked{' next' if first else ''}{'' if fresh else ' without flag'}"
     screen = pathlib.Path(__file__).resolve().parent / "questions" / "codex-command.txt"
     begin = f"exec -a codex '{sys.executable}' -I '{root}/asks.py' '{root / name.replace(' ', '-')}' '{screen}' {'first' if first else 'none'}"
     view = View(name, "bash", "-c", begin, fresh=fresh, rows=30)
