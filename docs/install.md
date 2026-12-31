@@ -28,7 +28,7 @@ For Ubuntu 24.04 on an Intel or AMD processor, and for Macs with Apple Silicon (
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-It installs the ready program of [0.9.0-alpha.22](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.22) for your account alone, under `~/.local`, and asks for no password. It runs a script fetched from the repository, so [read the script](../install.sh) first if you prefer.
+It installs the ready program of [0.9.0-alpha.23](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.23) for your account alone, under `~/.local`, and asks for no password. It runs a script fetched from the repository, so [read the script](../install.sh) first if you prefer.
 
 1. It looks at the computer. When there is no ready program for it, or a tool is missing, it says so.
 2. It fetches the installer of that release and compares it with the digest that the script carries.
@@ -44,13 +44,13 @@ Below it the script prints how to go on:
 - **Open KOVAN now.** The last line is a whole command, for example `"/home/you/.local/bin/kovan" home`. Copy it as it stands into a terminal outside tmux; it works at once. On the screen that opens, press <kbd>N</kbd>, a capital letter, to choose Claude Code or Codex, if you have them. KOVAN starts no agent by itself.
 - **The word `kovan`.** If this terminal does not know it yet, the script prints an `export PATH=…` line. It changes no shell file. Add that line to `~/.zshrc` (macOS) or `~/.bashrc` (Ubuntu) yourself, for each new terminal.
 
-**Another KOVAN in `~/.local` stays as it is,** with its operator permissions and its open sessions. The new one goes to `~/.local/kovan-0.9.0-alpha.22` beside it, and [Update from an older version](#update-from-an-older-version) says how to change over. To choose the folder yourself, end the command with `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` in place of `| sh`.
+**Another KOVAN in `~/.local` stays as it is,** with its operator permissions and its open sessions. The new one goes to `~/.local/kovan-0.9.0-alpha.23` beside it, and [Update from an older version](#update-from-an-older-version) says how to change over. To choose the folder yourself, end the command with `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` in place of `| sh`.
 
 **You know this command from before?** It used to build KOVAN from its source. That way is still there, as [`--from-source`](#install-from-source). The script never goes from the one to the other by itself.
 
 ## Install from source
 
-For a computer without a ready program, or if you would rather build it yourself. After installing the prerequisites below, run `bash Install.command` in your checkout, or give the same script the word `--from-source`. It downloads [0.9.0-alpha.22 at c2a2ce28](https://github.com/umitkacar/kovan-z/commit/c2a2ce28aad48502d5c09bfc3adaca6a62191867), checks the archive SHA-256, builds KOVAN and tmux, and installs under `~/.local`. The installer never edits your shell profile or overwrites an unrelated installation.
+For a computer without a ready program, or if you would rather build it yourself. After installing the prerequisites below, run `bash Install.command` in your checkout, or give the same script the word `--from-source`. It downloads [0.9.0-alpha.23 at 13b553b2](https://github.com/umitkacar/kovan-z/commit/13b553b2e8a3909741c84580bbda5cfb530294a8), checks the archive SHA-256, builds KOVAN and tmux, and installs under `~/.local`. The installer never edits your shell profile or overwrites an unrelated installation.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh -s -- --from-source
@@ -190,10 +190,10 @@ APT manages `/usr/bin/kovan`, `/usr/lib/kovan/tmux` and notices in `/usr/share/d
 
 The one command and `Install.command` never replace a program that is there. The one command puts the new version beside it, and the word `kovan` goes on starting the older one. To change over, put the older program aside and the new one in its place. Nothing has to be closed: agents, shells and the tmux server run on, and your records in `~/.local/state/kovan/` stay where they are.
 
-1. Run the [one command](#install-with-one-command). Behind `Verified installation:` it names the new program, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`. If it is another one, put its folder, without `/bin/kovan`, into the first line here. Both files are copied before anything is moved, so a wrong name or a full disk leaves the older version as it is, and a second run changes nothing:
+1. Run the [one command](#install-with-one-command). Behind `Verified installation:` it names the new program, here `~/.local/kovan-0.9.0-alpha.23/bin/kovan`. If it is another one, put its folder, without `/bin/kovan`, into the first line here. Both files are copied before anything is moved, so a wrong name or a full disk leaves the older version as it is, and a second run changes nothing:
 
    ```sh
-   new="$HOME/.local/kovan-0.9.0-alpha.22"
+   new="$HOME/.local/kovan-0.9.0-alpha.23"
    old="$HOME/.local/kovan-before"
    bin="$HOME/.local/bin" lib="$HOME/.local/lib/kovan"
    "$new/bin/kovan" --version && ! cmp -s "$new/bin/kovan" "$bin/kovan" && mkdir -p "$old/bin" "$old/lib/kovan" &&
@@ -209,7 +209,7 @@ The one command and `Install.command` never replace a program that is there. The
    "$bin/kovan" doctor --json | grep -o '"ready":true'
    ```
 
-   It has to print `"ready":true`. If the version is another one, or if this prints nothing, stop here and do not refresh the sidebars; a message above may say why. The new version is still complete in the folder of the first line. Start it there with `"$new/bin/kovan"`, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
+   It has to print `"ready":true`. If the version is another one, or if this prints nothing, stop here and do not refresh the sidebars; a message above may say why. The new version is still complete in the folder of the first line. Start it there with `"$new/bin/kovan"`, here `~/.local/kovan-0.9.0-alpha.23/bin/kovan`.
 
 2. Run `"$bin/kovan" open --all` to refresh the sidebars on the KOVAN server. For another server use `"$bin/kovan" -L NAME open --all`. This keeps the widths and focus. If a sidebar has the keys, finish typing, move to a working pane and run the command again. It also opens missing sidebars unless you [turned them off](settings.md). To restart an open interactive desk, press **F9** to reach the list, then **q**, and open the desk again.
 

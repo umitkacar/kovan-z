@@ -93,7 +93,7 @@ Terminali kapatıp yenisini açın. Şimdi:
 kovan --version
 ```
 
-Yanıt `kovan 0.9.0-alpha.22` ile başlar. Önce bir bakmak ister misiniz? `kovan demo` hesap ve internet istemeden üç terminalli bir örnek açar. Çıkmak için <kbd>Ctrl</kbd> + <kbd>b</kbd>, sonra <kbd>d</kbd>.
+Yanıt `kovan 0.9.0-alpha.23` ile başlar. Önce bir bakmak ister misiniz? `kovan demo` hesap ve internet istemeden üç terminalli bir örnek açar. Çıkmak için <kbd>Ctrl</kbd> + <kbd>b</kbd>, sonra <kbd>d</kbd>.
 
 ## 5. İlk ajanınız
 
