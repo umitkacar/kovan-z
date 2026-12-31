@@ -1,4 +1,5 @@
 //! Keep tmux in charge of sessions and panes. Never send input to a target.
+mod attached;
 mod begin;
 mod cache;
 mod copies;
@@ -2658,6 +2659,7 @@ pub fn run() -> io::Result<()> {
         }
         ["desk", "--groups", path] => home::desk::open(mux, Some(path), home::desk::Mode::Monitor)?,
         ["internal-rail", source, file, view] => home::desk::rail(mux, source, file, view)?,
+        ["internal-terminal", dest] => home::desk::terminal(&mux, dest)?,
         ["internal-program", "ssh"] => {
             machines::ssh_config()?;
             crate::tools::tell("ssh")?;

@@ -1,7 +1,11 @@
 //! An optional local activity feed can veto idle, never grant readiness.
-use super::super::{journal::printable, valid_id, Entry as PaneEntry, ReadStatus};
+use super::super::{attached::Right, journal::printable, valid_id, Entry as PaneEntry, ReadStatus};
 use serde::Serialize;
-use std::{env, fs, io::Read, path::Path};
+use std::{
+    env, fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -53,6 +57,26 @@ impl Reading {
                 || (self.activity_status == "fresh" && self.job_count == Some(0)))
     }
 }
+/// The file of this installation that limits a server to looking.
+pub(in crate::mux) fn file() -> Option<PathBuf> {
+    let program = crate::companion::program().ok()?;
+    let prefix = program.parent()?.parent()?;
+    Some(prefix.join("lib/kovan/activity.toml"))
+}
+
+/// Whether somebody may still type at this server, by this file: it limits the server that it names, and every one when it is not valid.
+pub(in crate::mux) fn right(file: &Path, socket: &str) -> Right {
+    match fs::symlink_metadata(file) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Right::Good,
+        Err(_) => Right::Unknown,
+        Ok(_) => match told(file) {
+            Some(limited) if limited == socket => Right::Gone,
+            Some(_) => Right::Good,
+            None => Right::Unclear,
+        },
+    }
+}
+
 /// For whoever has to say what this file limits: its server. None when it cannot be read, and then it limits every one.
 pub(in crate::mux) fn told(file: &Path) -> Option<String> {
     let meta = fs::symlink_metadata(file).ok()?;
@@ -89,11 +113,7 @@ impl Feed {
                 ..Self::default()
             };
         }
-        let Some(config) = crate::companion::program().ok().and_then(|p| {
-            p.parent()?
-                .parent()
-                .map(|dir| dir.join("lib/kovan/activity.toml"))
-        }) else {
+        let Some(config) = file() else {
             return Self::default();
         };
         match fs::symlink_metadata(&config) {

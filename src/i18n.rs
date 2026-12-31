@@ -424,6 +424,11 @@ catalog! {
     HomeCopyMode => "Pane in copy mode. Exit copy mode in its terminal first.",
         "Panel kopyalama kipinde. Önce kendi terminalinde bu kipten çıkın.";
     HomeAttachFailed => "Could not attach. Check the selected session.", "Bağlanılamadı. Seçili oturumu denetleyin.";
+    // The end of an open terminal whose right to type was taken away, and a desk of before that was open through an update.
+    TypingTaken => "The right to type here no longer holds, so this terminal was closed. What runs in it goes on.",
+        "Buraya yazma izni artık geçerli değil, bu yüzden bu terminal kapatıldı. İçinde çalışanlar sürüyor.";
+    DeskOlder => "This desk was opened by an older KOVAN. Press F9, then q to close it, and open it again.",
+        "Bu masa daha eski bir KOVAN ile açıldı. F9, sonra q ile kapatıp yeniden açın.";
     // What the desk says when it can not open; Home shows it in its last row.
     DeskMoved => "Pane moved or closed", "Panel taşınmış ya da kapanmış";
     DeskExited => "Process exited", "Program kapanmış";
@@ -431,6 +436,7 @@ catalog! {
     DeskOpen => "A KOVAN desk is already open for this server", "Bu sunucu için bir KOVAN masası zaten açık";
     DeskNoPane => "No live pane. Start a shell first.", "Çalışan panel yok. Önce bir kabuk başlatın.";
     DeskNarrow => "Widen terminal to 60 columns for desk", "Masa için terminali 60 sütuna genişletin";
+    DeskEnded => "Terminal ended. Close: F9, then q", "Terminal bitti. Kapat: F9, sonra q";
     DeskClosed => "KOVAN desk closed unexpectedly", "KOVAN masası beklenmedik biçimde kapandı";
     OurColonies => "OUR COLONIES", "BİZİM KOLONİLER";
     OutsideColonies => "OUTSIDE COLONIES", "DIŞ KOLONİLER";
@@ -675,6 +681,7 @@ catalog! {
     TurnPath => "KOVAN {} stands at its place now: {}", "KOVAN {} artık yerinde: {}";
     TurnOther => "The word kovan starts another one here: {}", "Burada kovan sözcüğü başka bir kopyayı açar: {}";
     TurnSidebars => "Open sidebars still belong to the version before this change. This command refreshes them: {} open --all", "Açık kenar çubukları hâlâ bu değişiklikten önceki sürüme ait. Onları bu komut yeniler: {} open --all";
+    TurnDesks => "Is a desk open? Press F9, then q to close it, and open it again.", "Açık bir masa varsa F9, sonra q ile kapatıp yeniden açın.";
     TurnNoExchange => "On this disk the program of before was copied aside. Refresh open sidebars now: {} open --all", "Bu diskte önceki program kopyalanarak kenara kondu. Açık kenar çubuklarını şimdi yenileyin: {} open --all";
     TurnBackWay => "The way back, without a network: {} update --back", "Geri dönüş, ağ gerekmeden: {} update --back";
     TurnCache => "The downloaded files are no longer needed and lie here: {}", "İndirilen dosyalara artık gerek yok, burada duruyorlar: {}";

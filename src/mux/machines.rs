@@ -8,6 +8,7 @@ mod link;
 mod roster;
 use self::fresh::{InputReceipt, InputReceipts, Sent, Stands, Target, Timing};
 use super::{
+    attached::{self, Right},
     copies::{self, Copies, Counts, News, COUNTED, COUNTS},
     hook,
     inbox::clean,
@@ -263,7 +264,26 @@ impl Operator {
         Ok((grant.socket, grant.keyboard, grant.sessions))
     }
     fn read() -> io::Result<Self> {
-        let contents = Self::private_contents(&Self::file()?)?;
+        Self::read_at(&Self::file()?)
+    }
+    /// Whether this file still lets somebody type at this server, in the session where they stand now.
+    fn right(file: &Path, socket: &str, session: impl FnOnce() -> Option<String>) -> Right {
+        let grant = match Self::read_at(file) {
+            Ok(grant) => grant,
+            Err(why) => return attached::unread(&why, file),
+        };
+        let Some(grant) = grant.checked(true).ok().filter(|g| g.is_for(socket)) else {
+            return Right::Gone;
+        };
+        // The file is good. A tmux that does not say where the client stands has said nothing against it, and looks without a file from before
+        // are over.
+        match session() {
+            Some(session) if !grant.permits(socket, &session) => Right::Gone,
+            _ => Right::Good,
+        }
+    }
+    fn read_at(file: &Path) -> io::Result<Self> {
+        let contents = Self::private_contents(file)?;
         let grant = Self::parse_file(&contents)?;
         super::validate_socket(&grant.socket)?;
         Ok(grant)
@@ -1610,6 +1630,15 @@ fn granted(mux: &Mux, pin: &Pin, socket: &str, operator: bool) -> io::Result<Opt
     Ok(Some(session))
 }
 
+/// The session in which this client stands now: tmux's own keys can take it from one to another. None: tmux does not say.
+fn session_of(mux: &Mux, client: u32) -> Option<String> {
+    let rows = mux.query(&["-N", "list-clients", "-F", "#{client_pid} #{session_name}"]);
+    rows.ok()?.lines().find_map(|row| {
+        let (pid, session) = row.split_once(' ')?;
+        (pid.parse() == Ok(client)).then(|| session.to_owned())
+    })
+}
+
 /// The first line is the window's value of `synchronize-panes`. A tmux that had no time left says nothing there, and that is neither `on`
 /// nor `off`.
 fn picture_complete(reply: &str) -> bool {
@@ -2308,14 +2337,8 @@ impl OwnWindow<'_> {
         reset.arrows = typed.arrows();
         let _ = Screen::reset(&mut out, reset.arrows);
         let lang = crate::i18n::Lang::from_env();
-        // Nobody is behind us when whoever started this view says so, or when a program has opened it for itself: the view is the
-        // first in it, and nothing passes the keys of another terminal on, where a shell may wait or a pane beside this one.
-        let passed_on = ["SSH_CONNECTION", "SSH_TTY", "TMUX", "STY", "ZELLIJ"]
-            .iter()
-            .any(|name| std::env::var_os(name).is_some());
-        let first =
-            || rustix::process::getsid(None).is_ok_and(|first| first == rustix::process::getpid());
-        let alone = self.last || (view.is_some() && !passed_on && first());
+        // A view with a word was opened by a program, and that one says that nobody is behind it.
+        let alone = self.last || (view.is_some() && attached::nobody_behind(false));
         let sure = alone || typed.drain(&mut out, lang);
         drop(reset);
         if !sure {
@@ -3289,15 +3312,25 @@ pub(super) fn run(mux: &Mux, op: &str, args: &[&str]) -> io::Result<()> {
                 .run(view);
             }
             check_attachment(mux, &p.dest())?;
-            if let Some(word) = view {
-                p.reserve_view(word, None)?;
+            if attached::is_watched() {
+                if let Some(word) = view {
+                    p.reserve_view(word, None)?;
+                }
+                let mut client = Command::new(crate::core_path());
+                client.args(&mux.socket);
+                client.args(p.attach_args(operator_session.as_deref()));
+                client.env_remove("TMUX").env_remove("TMUX_PANE");
+                return Err(attached::become_client(client));
             }
-            Err(Command::new(crate::core_path())
-                .args(&mux.socket)
-                .args(p.attach_args(operator_session.as_deref()))
-                .env_remove("TMUX")
-                .env_remove("TMUX_PANE")
-                .exec())
+            if operator_session.is_some() {
+                let (file, mux) = (Operator::file()?, mux.clone());
+                return attached::watch(move |client| {
+                    Operator::right(&file, &socket, || session_of(&mux, client))
+                });
+            }
+            let file =
+                super::home::activity::file().ok_or_else(|| io::Error::other("Invalid path"))?;
+            attached::watch(move |_| super::home::activity::right(&file, &socket))
         }
         ("transfer", rest) => transfer(rest),
         ("machine-receive", [encoded]) => receive(mux, &Pin::parse(encoded)?),
@@ -3820,6 +3853,45 @@ fn exchange_with_timeout(
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_grant_that_is_good_stays_so_while_tmux_says_nothing() {
+        use std::os::unix::fs::PermissionsExt;
+        let own = env::temp_dir().join(format!("kovan-grant-{}", std::process::id()));
+        fs::create_dir(&own).unwrap();
+        fs::set_permissions(&own, fs::Permissions::from_mode(0o700)).unwrap();
+        let (file, here, there) = (own.join("grant.toml"), own.join("here"), own.join("there"));
+        let (here, there) = (here.to_str().unwrap(), there.to_str().unwrap());
+        let lay = |socket: &str, keyboard: bool, sessions: &str| {
+            let text =
+                format!("socket = \"{socket}\"\nkeyboard = {keyboard}\nsessions = [{sessions}]\n");
+            fs::write(&file, text).unwrap();
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+        };
+        let asks =
+            |session: Option<&str>| Operator::right(&file, here, || session.map(str::to_owned));
+        lay(here, true, "\"one\", \"two\"");
+        assert_eq!(asks(Some("two")), Right::Good);
+        assert_eq!(asks(Some("three")), Right::Gone);
+        // It has said nothing against it, and it takes the looks back that found no file.
+        assert_eq!(asks(None), Right::Good);
+        for (socket, keyboard, sessions) in [
+            (there, true, "\"one\""),
+            (here, false, "\"one\""),
+            (here, true, ""),
+        ] {
+            lay(socket, keyboard, sessions);
+            assert_eq!(
+                asks(Some("one")),
+                Right::Gone,
+                "{socket} {keyboard} {sessions}"
+            );
+            assert_eq!(asks(None), Right::Gone, "{socket} {keyboard} {sessions}");
+        }
+        fs::write(&file, "socket = ").unwrap();
+        assert_eq!(asks(Some("one")), Right::Unclear);
+        fs::rename(&file, file.with_extension("aside")).unwrap();
+        assert_eq!(asks(Some("one")), Right::Unclear);
+    }
     #[test]
     fn the_pause_before_an_enter_begins_when_the_letters_have_left_tmux() {
         let start = Instant::now();

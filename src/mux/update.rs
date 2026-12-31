@@ -416,6 +416,7 @@ impl Place {
             Msg::TurnNoExchange
         };
         println!("{}", say(sidebars, &[&self.typed()]));
+        println!("{}", say(Msg::TurnDesks, &[]));
     }
 }
 

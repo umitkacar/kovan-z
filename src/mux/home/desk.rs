@@ -3,6 +3,8 @@
 use super::{pretty, read, valid_id, Groups, Mux};
 use crate::i18n::{Lang, Msg};
 use crate::mux::{
+    attached::{self, Right},
+    hook,
     machines::{check_attachment, check_target, OwnWindow, Pin},
     tmux_quote, DirLock,
 };
@@ -10,6 +12,7 @@ use crate::rail::{self, Item};
 use std::{
     env,
     io::{self, IsTerminal, Write},
+    path::{Path, PathBuf},
     process::Command,
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
@@ -117,6 +120,8 @@ pub(in crate::mux) enum Mode {
     Operator,
 }
 
+const NOT_ENABLED: &str = "Operator keyboard access is not enabled for this socket";
+
 // Keyboard access is a local installation choice. A group list or an
 // activity report can never authorize a terminal attachment.
 #[derive(serde::Deserialize)]
@@ -154,15 +159,49 @@ fn operator_allowed(source: &str, mux: &Mux) -> io::Result<bool> {
     {
         return Ok(false);
     }
-    let exe = crate::companion::program()?;
-    let Some(bin) = exe.parent().filter(|d| d.ends_with("bin")) else {
+    let Some(file) = grant_file()? else {
         return Ok(false);
     };
-    let Some(prefix) = bin.parent() else {
-        return Ok(false);
-    };
-    let grant = grant(&prefix.join("lib/kovan/operator.toml"))?;
+    let grant = grant(&file)?;
     Ok(grant.is_some_and(|grant| grant.keyboard && grant.socket == source))
+}
+
+fn grant_file() -> io::Result<Option<PathBuf>> {
+    let exe = crate::companion::program()?;
+    let prefix = exe
+        .parent()
+        .filter(|d| d.ends_with("bin"))
+        .and_then(Path::parent);
+    Ok(prefix.map(|prefix| prefix.join("lib/kovan/operator.toml")))
+}
+
+/// Whether the owner still lets somebody type at this server. That nothing limits it any more is no reason to end, so it is not asked here.
+fn right(file: &Path, source: &str) -> Right {
+    match grant(file) {
+        Ok(Some(grant)) if grant.keyboard && grant.socket == source => Right::Good,
+        Ok(Some(_)) => Right::Gone,
+        Ok(None) => Right::Unclear,
+        Err(why) => attached::unread(&why, file),
+    }
+}
+
+/// The terminal of an operator's desk: tmux's own client, for as long as the grant stands.
+pub(in crate::mux) fn terminal(mux: &Mux, dest: &str) -> io::Result<()> {
+    let [flag, source] = mux.socket.as_slice() else {
+        return Err(io::Error::other("Missing desk socket"));
+    };
+    let file = grant_file()?.filter(|_| flag == "-S");
+    let Some(file) = file.filter(|_| operator_allowed(source, mux).is_ok_and(|yes| yes)) else {
+        return Err(io::Error::other(NOT_ENABLED));
+    };
+    if attached::is_watched() {
+        let mut client = Command::new(crate::core_path());
+        client.args(["-N", "-S", source, "attach-session", "-E", "-f"]);
+        client.args(["ignore-size", "-t", dest]);
+        return Err(attached::become_client(client));
+    }
+    let source = source.clone();
+    attached::watch(move |_| right(&file, &source))
 }
 
 fn desk_lock(mux: &Mux, target: &str) -> io::Result<DirLock> {
@@ -249,10 +288,6 @@ pub(super) fn launch(
     mode: Mode,
 ) -> io::Result<()> {
     let dest = path(mux, sid, id)?;
-    let core = crate::core_path();
-    let core = core
-        .to_str()
-        .ok_or_else(|| io::Error::other("invalid core path"))?;
     let file = groups.unwrap_or("-");
     if file != "-" {
         Groups::load(file)?;
@@ -279,9 +314,7 @@ pub(super) fn launch(
     };
     let _lock = desk_lock(mux, &dest)?;
     if mode == Mode::Operator && !operator_allowed(&source, mux)? {
-        return Err(io::Error::other(
-            "Operator keyboard access is not enabled for this socket",
-        ));
+        return Err(io::Error::other(NOT_ENABLED));
     }
     // Even an ignore-size read-only client can become the implicit client
     // for another process's tmux commands. Observers never attach.
@@ -339,27 +372,17 @@ pub(super) fn launch(
         "TMUX",
         "-u",
         "TMUX_PANE",
+        &beside(),
     ]);
     if mode == Mode::Personal {
         display.args(join_command(bin, &source, &view, true));
-        // A timed-out view must not take the rail with it. Enter opens a
-        // fresh view after recovery. There is no shell to take stray keys.
-        display.args([";", "set-option", "-p", "remain-on-exit", "failed"]);
     } else {
         // Operator grants cover a local socket, not a machine-join session.
-        display.args([
-            core,
-            "-N",
-            "-S",
-            &source,
-            "attach-session",
-            "-E",
-            "-f",
-            "ignore-size",
-            "-t",
-            &dest,
-        ]);
+        display.args([bin, "-S", &source, "internal-terminal", &dest]);
     }
+    // A timed-out view must not take the rail with it, and a terminal whose right was taken away says why. Enter opens a
+    // fresh view after recovery. There is no shell to take stray keys.
+    display.args([";", "set-option", "-p", "remain-on-exit", "failed"]);
     display.args([
         ";",
         "set-option",
@@ -452,6 +475,22 @@ pub(super) fn launch(
     Ok(())
 }
 
+/// For the program on the right side: this desk knows that a KOVAN may stand between its pane and tmux's client, and that no shell is behind it.
+fn beside() -> String {
+    format!("{}=1", attached::DESK)
+}
+
+/// Whether this client of the source is the program of our pane, or the child of it: a KOVAN that watches over the right has the client for a
+/// child. One whose parent nobody can name is not ours.
+fn ours(client: &str, pane: &str) -> bool {
+    client == pane
+        || client
+            .parse()
+            .ok()
+            .and_then(hook::parent)
+            .is_some_and(|parent| parent.to_string() == pane)
+}
+
 // tmux clears the PID on exit. Use the same explicit marker at startup
 // and during refresh so an early refusal still leaves F9 and q usable.
 const TERMINAL: &str = "#{pane_id} #{pane_tty} #{?pane_dead,dead,#{pane_pid}}";
@@ -471,26 +510,28 @@ struct View {
     pin: Option<Pin>,
 }
 impl Connection {
-    /// Whether the terminal beside the rail is the one that this desk opened. It asks the desk's own server alone.
-    fn terminal(&self) -> io::Result<View> {
+    /// Whether the terminal beside the rail is the one that this desk opened, and whether it still runs. It asks the desk's own server alone.
+    fn terminal(&self) -> io::Result<(View, bool)> {
         let view = self.view.lock().unwrap();
         let state = self.outside.query(&["list-panes", "-F", TERMINAL])?;
-        if !state.lines().any(|row| {
-            row == format!("{} {} {}", self.right, view.tty, view.pid)
-                || (view.pin.is_some() && row == format!("{} {} dead", self.right, view.tty))
-        }) {
-            return Err(io::ErrorKind::Interrupted.into());
-        }
-        Ok(view.clone())
+        let is = |state: &str| format!("{} {} {state}", self.right, view.tty);
+        let (runs, over) = (is(&view.pid), is("dead"));
+        let row = state.lines().find(|row| *row == runs || *row == over);
+        let row = row.ok_or(io::ErrorKind::Interrupted)?;
+        Ok((view.clone(), row == runs))
     }
     fn check(&self) -> io::Result<(String, String)> {
-        let view = self.terminal()?;
+        let (view, runs) = self.terminal()?;
         if let Some(pin) = view.pin {
             return match check_target(&self.inside, &pin) {
                 Ok(()) => Ok(pin.desk_row()),
                 Err(e) if e.kind() == io::ErrorKind::TimedOut => Err(e),
                 _ => Err(io::ErrorKind::Interrupted.into()),
             };
+        }
+        // The rail stays, or nobody could close the desk: the side that is over takes no key.
+        if !runs {
+            return Err(closed(Msg::DeskEnded));
         }
         let clients = self.inside.query(&[
             "-N",
@@ -503,7 +544,7 @@ impl Connection {
             match fields.as_slice() {
                 [tty, pid, sid, pane]
                     if *tty == view.tty
-                        && *pid == view.pid
+                        && ours(pid, &view.pid)
                         && valid_id(sid, '$')
                         && valid_id(pane, '%') =>
                 {
@@ -531,7 +572,7 @@ impl Connection {
         session.anchor = Some(format!("{sid}:"));
         let dest = path(&session, sid, pane)?;
         self.check()?;
-        let view = self.terminal()?;
+        let (view, _) = self.terminal()?;
         let single = view.pin.is_some() != toggle;
         if self.personal && !single {
             check_attachment(&session, &dest)?;
@@ -579,12 +620,12 @@ impl Connection {
             "#{{&&:#{{==:#{{pane_id}}:#{{pane_tty}},{}:{}}},{owned}}}",
             self.right, view.tty
         );
-        let remain = if single { "failed" } else { "off" };
         let change = format!(
-            "respawn-pane -k -t {0} /usr/bin/env -u TMUX -u TMUX_PANE {cmd} ; \
-             set-option -pt {0} remain-on-exit {remain} ; \
+            "respawn-pane -k -t {0} /usr/bin/env -u TMUX -u TMUX_PANE {1} {cmd} ; \
+             set-option -pt {0} remain-on-exit failed ; \
              display-message -p -t {0} '#{{pane_pid}} #{{pane_tty}}'",
-            self.right
+            self.right,
+            beside()
         );
         let identity =
             self.outside
