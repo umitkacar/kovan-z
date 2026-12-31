@@ -13,6 +13,7 @@ import os
 import pty
 import re
 import select
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -68,12 +69,22 @@ NEXT, LATER = BUILT if BUILT else (NOW[:-2] + "97", NOW[:-2] + "98")
 need(len(NOW) == len(NEXT) == len(LATER) and NOW < NEXT < LATER, f"no later numbers of the same length: {NOW} {NEXT} {LATER}")
 
 
+def small(program):
+    """A development build is three quarters words for a debugger. On a Mac it would want a new signature, so it stays as it is there."""
+    if sys.platform != "linux" or not shutil.which("strip"):
+        return program.read_bytes()
+    file = ROOT / f"small-{program.stat().st_ino}"
+    if not file.exists():
+        subprocess.run(["strip", "-S", "-o", str(file), str(program)], check=True)
+    return file.read_bytes()
+
+
 # ---- made-up releases
 
 def program(version):
     if version in BUILT:
-        return BUILT[version].read_bytes()
-    data = BIN.read_bytes()
+        return small(BUILT[version])
+    data = small(BIN)
     need(data.count(NOW.encode()) > 0, "the number does not stand in the program")
     file = ROOT / f"kovan-{version}"
     file.write_bytes(data.replace(NOW.encode(), version.encode()))
@@ -133,8 +144,8 @@ class Place:
         self.bin, self.lib = self.prefix / "bin/kovan", self.prefix / "lib/kovan"
         self.bin.parent.mkdir(parents=True)
         self.lib.mkdir(parents=True)
-        for source, to in ((BIN, self.bin), (CORE / "tmux", self.lib / "tmux")):
-            to.write_bytes(source.read_bytes())
+        for data, to in ((small(BIN), self.bin), ((CORE / "tmux").read_bytes(), self.lib / "tmux")):
+            to.write_bytes(data)
             to.chmod(0o755)
 
     def tree(self):
@@ -296,7 +307,7 @@ def wrong(one, two):
     try_one("another sum in the list", "not the signed one", another_sum)
     try_one("no archive", "Cannot fetch", lambda f: (f / archive).rename(f / "away"))
     try_one("half an archive", "not the signed one", lambda f: (f / archive).write_bytes((f / archive).read_bytes()[:-5000]))
-    try_one("a tmux that does not start", "does not run on this computer", lambda f: None, release("lame", NEXT, core=b"#!/bin/sh\nexit 1\n"))
+    try_one("a tmux that does not start", "did not pass its check here: tmux could not start", lambda f: None, release("lame", NEXT, core=b"#!/bin/sh\nexit 1\n"))
 
 
 def grants(one, two):
@@ -420,7 +431,7 @@ def stops(one, two, name):
     place.whole(NEXT, f"again behind {name}")
     need(place.update(None, args=["--back"]) == 0, f"{name}: the way back")
     place.whole(NOW, f"back behind {name}")
-    need(digest(place.bin.read_bytes()) == digest(BIN.read_bytes()), f"{name}: back is another program")
+    need(digest(place.bin.read_bytes()) == digest(small(BIN)), f"{name}: back is another program")
 
 
 def gives_way(one, two):
@@ -454,6 +465,40 @@ def copies(one, two):
     place.whole(NOW, "back without the one step")
 
 
+def broken(one, two):
+    """from a version that is not whole any more the way back is open, and a stop behind the yes says where"""
+    for case in ("gone", "other bytes", "no sum"):
+        place = Place(f"broken, {case}")
+        need(place.update(one) == 0, "a change")
+        core = place.lib / f"tmux-{NEXT}"
+        if case == "no sum":
+            os.replace(place.lib / f"tmux-{NEXT}.sha256", place.lib / "away")
+        else:
+            os.replace(core, place.lib / "away")
+        if case == "other bytes":
+            core.write_bytes(b"#!/bin/sh\nexit 1\n")
+            core.chmod(0o755)
+        need(place.update(two) == 1 and "This installation is not whole" in SAID[-1], f"{case}: an update from it")
+        need(printed("update --back") == "kovan update --back", f"{case}: the way back is not named")
+        need(place.update(None, args=["--back"], **OFFLINE) == 0, f"{case}: the way back")
+        place.whole(NOW, f"{case}: back")
+    place = Place("closed")
+    before = place.tree()
+    place.bin.parent.chmod(0o555)
+    rc = place.update(one)
+    place.bin.parent.chmod(0o755)
+    need(rc == 1 and f"{place.bin}: Permission denied" in SAID[-1] and "Nothing was changed." in SAID[-1], "a folder that nobody may write into")
+    after = place.tree()
+    need(all(after[name] == before[name] for name in before), "a file of before is another one")
+    place.whole(NOW, "behind a closed folder")
+    # The reason of doctor goes to the person, with its cure.
+    deep = ROOT / ("deep" * 25)
+    deep.mkdir()
+    need(place.update(one, TMPDIR=str(deep)) == 1 and "TMPDIR path is too long" in SAID[-1] and "shorter temporary directory" in SAID[-1], "a long TMPDIR")
+    need("Downloaded files: " in SAID[-1], "the folder with the download is not named behind an error")
+    need(place.update(one, answer="n") == 0 and "Downloaded files: " in SAID[-1], "nor behind a no")
+
+
 def half(one, two):
     """no way back to half a pair"""
     place = Place("half")
@@ -465,7 +510,7 @@ def half(one, two):
     place.whole(NEXT, "behind half a pair")
 
 
-PARTS = {part.__name__: part for part in (asks, wrong, grants, goes_on, another_first, gives_way, copies, half)}
+PARTS = {part.__name__: part for part in (asks, wrong, grants, goes_on, another_first, broken, gives_way, copies, half)}
 if PART:
     releases = SHARED / "one", SHARED / "two"
     if PART in PARTS:

@@ -64,6 +64,15 @@ fn stop(msg: Msg, values: &[&str]) -> io::Error {
     io::Error::other(format!("{words}{between}{}", say(Msg::TurnNothing, &[])))
 }
 
+/// An error of the system behind the yes and before the change: where, and that nothing was changed.
+fn unchanged(place: &Path, e: io::Error) -> io::Error {
+    if e.kind() == io::ErrorKind::Other {
+        return e;
+    }
+    let place = plain(&place.to_string_lossy());
+    io::Error::other(format!("{place}: {e}. {}", say(Msg::TurnNothing, &[])))
+}
+
 fn sum(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
@@ -235,6 +244,28 @@ impl Place {
         Ok(text.lines().filter_map(turn).collect())
     }
 
+    /// How the program that stands here came: by an update, or by the way back.
+    fn last_turn(&self) -> io::Result<Option<(bool, Pair, Pair)>> {
+        let now = sum_of(&self.bin)?;
+        Ok(self
+            .turns()?
+            .into_iter()
+            .rev()
+            .find(|(_, came, _)| came.program == now))
+    }
+
+    /// The program of before, where it came by an update and the pair of before is whole; with it both versions.
+    fn way_back(&self) -> io::Result<Option<(PathBuf, Pair, Pair)>> {
+        let Some((false, came, went)) = self.last_turn()? else {
+            return Ok(None);
+        };
+        let whole = sum_of(&self.lib.join(&went.tmux)).is_ok_and(|found| found == went.tmux_sum);
+        Ok(self
+            .kept(&went.program)
+            .filter(|_| whole)
+            .map(|aside| (aside, came, went)))
+    }
+
     fn remember(&self, kind: &str, came: &Pair, went: &Pair) -> io::Result<()> {
         let mut file = fs::OpenOptions::new()
             .append(true)
@@ -303,7 +334,7 @@ impl Place {
     /// The program at its place answers for itself, and its tmux is the one that was written down.
     fn good(&self, pair: &Pair) -> bool {
         sum_of(&self.lib.join(&pair.tmux)).is_ok_and(|found| found == pair.tmux_sum)
-            && ready(&self.bin, &pair.version, false)
+            && ready(&self.bin, &pair.version, false).is_ok()
     }
 
     /// `aside` and the program at its place change places. Where a disk cannot do that, the old one is copied aside first and the new
@@ -482,8 +513,8 @@ fn replace(bytes: &[u8], to: &Path) -> io::Result<()> {
     fs::rename(&next, to)
 }
 
-/// `doctor` of that program: is it whole, does its tmux start, and does it say this very number?
-fn ready(program: &Path, version: &str, smoke: bool) -> bool {
+/// `doctor` of that program: is it whole, does its tmux start, and does it say this very number? If not, its own words for it.
+fn ready(program: &Path, version: &str, smoke: bool) -> Result<(), String> {
     let mut command = Command::new(program);
     command
         .args(["doctor", "--json"])
@@ -495,24 +526,35 @@ fn ready(program: &Path, version: &str, smoke: bool) -> bool {
     if smoke {
         command.arg("--smoke");
     }
-    let Ok(mut child) = command.spawn() else {
-        return false;
-    };
-    match child.wait_timeout(Duration::from_secs(60)) {
-        Ok(Some(status)) if status.success() => {}
-        _ => {
-            let _ = child.kill();
-            let _ = child.wait();
-            return false;
-        }
+    let name = program.to_string_lossy();
+    let mut child = command.spawn().map_err(|e| format!("{name}: {e}"))?;
+    let ended = child.wait_timeout(Duration::from_secs(60));
+    if !matches!(ended, Ok(Some(_))) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(format!("{name} doctor: no answer in 60 seconds"));
     }
     let mut said = String::new();
-    child
-        .stdout
-        .take()
-        .is_some_and(|out| out.take(1 << 20).read_to_string(&mut said).is_ok())
-        && serde_json::from_str::<serde_json::Value>(&said)
-            .is_ok_and(|said| said["ready"] == true && said["version"] == version)
+    if let Some(out) = child.stdout.take() {
+        out.take(1 << 20)
+            .read_to_string(&mut said)
+            .map_err(|e| format!("{name}: {e}"))?;
+    }
+    let said: serde_json::Value =
+        serde_json::from_str(&said).map_err(|_| format!("{name} doctor: no answer"))?;
+    if said["ready"] == true && said["version"] == version {
+        return Ok(());
+    }
+    let failed = said["checks"]
+        .as_array()
+        .and_then(|checks| checks.iter().find(|check| check["status"] == "fail"));
+    Err(match failed {
+        Some(check) => {
+            let words = |key: &str| check[key].as_str().unwrap_or_default().to_owned();
+            format!("{}. {}", words("message"), words("fix"))
+        }
+        None => format!("{name}: {}", said["version"].as_str().unwrap_or("?")),
+    })
 }
 
 // ---- the release
@@ -726,24 +768,35 @@ fn forward() -> io::Result<()> {
     machine()?;
     let _lock = place.lock()?;
     // Somebody may have changed it between the start of this program and the lock, and a broken one is no way back.
-    if !ready(&place.bin, NOW, false) {
+    if ready(&place.bin, NOW, false).is_err() {
+        if place.way_back()?.is_some() {
+            println!("{}", say(Msg::TurnBackWay, &[&place.typed()]));
+        }
         return Err(place.not_whole());
     }
+    let work = work_folder()?;
+    let done = forward_with(&place, &work);
+    // Also behind a no and behind an error: it holds the archive and all that was in it.
+    if stands(&work.join("SHA256SUMS")) {
+        println!("{}", say(Msg::TurnCache, &[&work.to_string_lossy()]));
+    }
+    done
+}
+
+fn forward_with(place: &Place, work: &Path) -> io::Result<()> {
     let old = place.pair()?;
     let own = own_archive()?;
-    let work = work_folder()?;
     println!("{}", say(Msg::TurnAsking, &[]));
-    let script = fetch(own.as_deref(), SOURCE, "install.sh", &work)?;
+    let script = fetch(own.as_deref(), SOURCE, "install.sh", work)?;
     let version =
         number(&fs::read_to_string(script)?).ok_or_else(|| stop(Msg::TurnNoNumber, &[]))?;
     if Version::read(&version) <= Version::read(NOW) {
         println!("{}", say(Msg::TurnNewest, &[NOW]));
         return Ok(());
     }
-    let package = package(own.as_deref(), &version, &work)?;
-    if !ready(&package.join("release/kovan"), &version, true) {
-        return Err(stop(Msg::TurnSmoke, &[]));
-    }
+    let package = package(own.as_deref(), &version, work)?;
+    ready(&package.join("release/kovan"), &version, true)
+        .map_err(|why| stop(Msg::TurnSmoke, &[&why]))?;
     let program = fs::read(package.join("release/kovan"))?;
     let tmux = fs::read(package.join("core/tmux"))?;
     let new = Pair {
@@ -778,13 +831,10 @@ fn forward() -> io::Result<()> {
     }
 
     // All of it lies there and changes nothing yet. Where that fails, a full disk for one, everything goes on as it was.
-    let aside = lay_down(&place, &package, &new, &program, &tmux).map_err(|e| match e.kind() {
-        io::ErrorKind::Other => e,
-        _ => io::Error::other(format!("{e}. {}", say(Msg::TurnNothing, &[]))),
-    })?;
-    turn_over(&place, "turn", &aside, &new, &old, &grants)?;
+    let aside = lay_down(place, &package, &new, &program, &tmux)
+        .map_err(|e| unchanged(&place.prefix, e))?;
+    turn_over(place, "turn", &aside, &new, &old, &grants)?;
     println!("{}", say(Msg::TurnBackWay, &[&place.typed()]));
-    println!("{}", say(Msg::TurnCache, &[&work.to_string_lossy()]));
     Ok(())
 }
 
@@ -848,16 +898,23 @@ fn turn_over(
     went: &Pair,
     grants: &[(PathBuf, Option<String>)],
 ) -> io::Result<()> {
+    // Whoever goes back may do so because the version that goes is not whole any more. Its program is what its line was found by.
+    let went_whole = kind == "back"
+        || sum_of(&place.lib.join(&went.tmux)).is_ok_and(|found| found == went.tmux_sum);
     let same = sum_of(&place.bin).is_ok_and(|found| found == went.program)
-        && sum_of(&place.lib.join(&went.tmux)).is_ok_and(|found| found == went.tmux_sum)
+        && went_whole
         && sum_of(aside).is_ok_and(|found| found == came.program)
         && place.grants() == grants;
     if !same {
         return Err(stop(Msg::TurnMoved, &[]));
     }
-    place.remember(kind, came, went)?;
+    place
+        .remember(kind, came, went)
+        .map_err(|e| unchanged(&place.lib.join("turns"), e))?;
     step("remembered");
-    let itself = place.change(aside, &went.version)?;
+    let itself = place
+        .change(aside, &went.version)
+        .map_err(|e| unchanged(&place.bin, e))?;
     step("aside");
     if !place.good(came) {
         let back = place.kept(&went.program).ok_or_else(|| place.not_whole())?;
@@ -871,21 +928,14 @@ fn turn_over(
 fn back() -> io::Result<()> {
     let place = Place::here()?;
     let _lock = place.lock()?;
-    let now = sum_of(&place.bin)?;
-    let turns = place.turns()?;
-    let Some((was_back, came, went)) = turns.iter().rev().find(|(_, came, _)| came.program == now)
-    else {
-        return Err(stop(Msg::TurnNoneKept, &[]));
-    };
-    if *was_back {
+    if let Some((true, came, _)) = place.last_turn()? {
         println!("{}", say(Msg::TurnBackAlready, &[&came.version]));
         return Ok(());
     }
-    let core = place.lib.join(&went.tmux);
-    let aside = place
-        .kept(&went.program)
-        .filter(|_| sum_of(&core).is_ok_and(|found| found == went.tmux_sum))
+    let (aside, came, went) = place
+        .way_back()?
         .ok_or_else(|| stop(Msg::TurnNoneKept, &[]))?;
+    let (came, went) = (&came, &went);
     let grants = place.grants();
     println!("KOVAN {} → {}", plain(&came.version), plain(&went.version));
     let named: Vec<String> = grants

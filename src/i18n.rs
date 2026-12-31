@@ -652,7 +652,7 @@ catalog! {
     TurnList => "The signed list belongs to another release.", "İmzalı liste başka bir sürüme ait.";
     TurnSum => "The archive is not the signed one.", "Arşiv, imzalanan arşiv değil.";
     TurnUnpack => "The archive cannot be unpacked.", "Arşiv açılamadı.";
-    TurnSmoke => "The new KOVAN does not run on this computer.", "Yeni KOVAN bu bilgisayarda çalışmıyor.";
+    TurnSmoke => "The new KOVAN did not pass its check here: {}", "Yeni KOVAN buradaki denetimden geçmedi: {}";
     TurnGrants => "These files stay in force for the other version, too:", "Bu dosyalar öteki sürüm için de geçerli kalır:";
     TurnMayType => "{} allows typing into the sessions {} on the server {}.", "{}: {} oturumlarına yazmaya izin verir, sunucu {}.";
     TurnMayLook => "{} allows looking at the sessions {} on the server {}, not typing.", "{}: {} oturumlarına bakmaya izin verir, yazmaya vermez, sunucu {}.";

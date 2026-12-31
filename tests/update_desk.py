@@ -122,7 +122,15 @@ def through(first, second, name):
         time.sleep(.2)
         keys(desk, "/", "CITRUS")
         until(lambda: "/ CITRUS" in screen(desk), f"the search of the desk that {desk}")
-        keys(desk, "Enter")
+        # The search goes when the desk has taken the choice. On a busy computer it can miss one, and a person presses Enter again.
+        for _ in range(8):
+            keys(desk, "Enter")
+            end = time.monotonic() + 2
+            while time.monotonic() < end:
+                if "/ CITRUS" not in screen(desk):
+                    return
+                time.sleep(.05)
+        fail(f"the desk that {desk} takes no choice")
 
     # The program is changed. Both desks are of the first version and stay open.
     aside = lib / version(first) / "kovan"
