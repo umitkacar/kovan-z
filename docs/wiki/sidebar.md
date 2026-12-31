@@ -33,12 +33,15 @@ The name of the pane and its state, in one word and a colour. **NEW RESULT** (**
 
 KOVAN finds the agent by its process, on Linux also one that is a script in Python. When a wrapper hides it, say it yourself.
 
-In a `kovan start` session, use the tmux that came with KOVAN. The examples use the default install. For the Ubuntu package, use `/usr/lib/kovan/tmux`. On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](../troubleshooting.md#session-and-target-errors)
+Use the tmux that came with your KOVAN: `kovan doctor` shows its path beside **Core**. Put it between the quotes. [Step by step](../terminal-guide.md#start-with-the-terminal-you-know)
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
+core="/home/you/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-agent codex
+"$core" set-option -p @kovan-name reviewer
 ```
+
+On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](../troubleshooting.md#session-and-target-errors)
 
 From outside the pane, or for a program, [`kovan name PIN TEXT`](../cli.md#name) gives the same name and refuses what cannot be one.
 

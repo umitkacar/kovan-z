@@ -118,12 +118,15 @@ claude
 
 Within a few seconds the sidebar row changes from **SHELL** to the agent's state, for example **STANDBY** or **WORKING**. KOVAN recognizes 22 agent CLIs from their process and screen. If yours sits behind a wrapper and stays **SHELL**, label the pane yourself before launching it.
 
-In a `kovan start` session, use the tmux that came with KOVAN. The examples use the default install. For the Ubuntu package, use `/usr/lib/kovan/tmux`. On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](troubleshooting.md#session-and-target-errors)
+Use the tmux that came with your KOVAN. Run `kovan doctor`, by its whole path if the word `kovan` starts another copy. If it ends with `Runtime ready`, the path beside **Core** is that tmux. Put the whole path between the quotes, once in each terminal:
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
+core="/home/you/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-agent codex
+"$core" set-option -p @kovan-name reviewer
 ```
+
+The path does not choose the server. Inside a `kovan start` session the command goes to the server of that session. On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](troubleshooting.md#session-and-target-errors)
 
 Add a second agent window with **Ctrl-b c**. If it has no sidebar, run `kovan open` in it. Check what KOVAN sees from inside the session:
 

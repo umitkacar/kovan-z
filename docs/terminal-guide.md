@@ -74,14 +74,17 @@ Already have your own tmux layout? Use `kovan open` in any window where you want
 
 Start your preferred agent normally. On Linux, KOVAN can also recognize a single foreground Bash → Node → Codex chain. It can identify an agent under a Node launcher when the foreground process is unambiguous. Node-only agent CLIs without a distinct foreground child can appear as a shell. If a wrapper hides its process name, set a pane label and provider before launching it.
 
-In a `kovan start` session, use the tmux that came with KOVAN. The examples use the default install. For the Ubuntu package, use `/usr/lib/kovan/tmux`. On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](troubleshooting.md#session-and-target-errors)
+Use the tmux that came with your KOVAN. Run `kovan doctor`, by its whole path if the word `kovan` starts another copy. If it ends with `Runtime ready`, the path beside **Core** is that tmux. Put the whole path between the quotes, once in each terminal:
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
+core="/home/you/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-name reviewer
+"$core" set-option -p @kovan-agent codex
 ```
 
-Remove these overrides when switching tools with `~/.local/lib/kovan/tmux set-option -pu @kovan-name` and `~/.local/lib/kovan/tmux set-option -pu @kovan-agent`.
+The path does not choose the server. Inside a `kovan start` session the command goes to the server of that session. On your own tmux server, use its client instead. [Why an older client can report `server exited unexpectedly`](troubleshooting.md#session-and-target-errors)
+
+Remove these overrides when switching tools with `"$core" set-option -pu @kovan-name` and `"$core" set-option -pu @kovan-agent`.
 
 ### Open a terminal for typing
 

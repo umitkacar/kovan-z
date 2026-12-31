@@ -33,12 +33,15 @@ Panelin adını ve durumunu, tek sözcük ve bir renkle. **YENİ SONUÇ** (dar b
 
 KOVAN ajanı çalışan programdan tanır; Linux'ta Python betiği olan bir ajanı da. Başka bir program onu gizliyorsa siz söyleyin.
 
-`kovan start` oturumunda KOVAN ile gelen tmux'u kullanın. Örnekler varsayılan kurulum içindir. Ubuntu paketinde `/usr/lib/kovan/tmux` kullanın. Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](../troubleshooting.md#oturum-ve-hedef-hataları)
+Kullandığınız KOVAN ile gelen tmux'u kullanın: `kovan doctor` yolunu **Core** yanında gösterir. Onu tırnakların arasına yazın. [Adım adım](../terminal-guide.md#bildiğiniz-terminalden-başlayın)
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
+core="/home/siz/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-agent codex
+"$core" set-option -p @kovan-name reviewer
 ```
+
+Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](../troubleshooting.md#oturum-ve-hedef-hataları)
 
 Panelin dışından ya da bir programdan [`kovan name PIN TEXT`](../cli.md#name) aynı adı verir ve ad olamayacak bir metni reddeder.
 

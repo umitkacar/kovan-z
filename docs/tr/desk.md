@@ -37,13 +37,14 @@ Diğer panelleri görmek için **F9** ile listeye geçin, bir satır seçip **w*
 
 **F9** ile en soldaki listeye geçin. **F10** ile sağdaki terminale dönene kadar tuşlar soldaki listeye gider. Bir satırı **Enter** tuşuyla veya tıklayarak açtığınızda da klavye odağı sağa geçer. Yazmadan önce sağda hangi panelin etkin olduğunu kontrol edin.
 
-Örneğin `two` sunucusunun `garden` oturumunda yeni pencerelerin kenar çubuğu olmadan açılması için KOVAN ile gelen tmux istemcisini kullanın:
+Örneğin `two` sunucusunun `garden` oturumunda yeni pencerelerin kenar çubuğu olmadan açılması için KOVAN ile gelen tmux istemcisini kullanın. Yolunu nasıl bulacağınızı [Paneli etiketleme](#paneli-etiketleme) bölümü anlatır:
 
 ```sh
-~/.local/lib/kovan/tmux -L two set-option -t garden @kovan-window-sidebar off
+core="/home/siz/.local/lib/kovan/tmux"
+"$core" -L two set-option -t garden @kovan-window-sidebar off
 ```
 
-Kendi sunucu ve oturum adlarınızı yazın. Ubuntu paketinde istemcinin yolu `/usr/lib/kovan/tmux` şeklindedir. Bu ayar açık kenar çubuklarını etkilemez. Birini kapatmak için odağı o kenar çubuğuna taşıyın, aramadan çıkın ve **q** tuşuna basın. Aynı pencereyi paylaşan herkes için kapanır. En soldaki listede **q** tuşu masayı kapatır.
+Kendi sunucu ve oturum adlarınızı yazın; sunucuyu `-L` belirler. Bu ayar açık kenar çubuklarını etkilemez. Birini kapatmak için odağı o kenar çubuğuna taşıyın, aramadan çıkın ve **q** tuşuna basın. Aynı pencereyi paylaşan herkes için kapanır. En soldaki listede **q** tuşu masayı kapatır.
 
 ## Tuşlar
 
@@ -66,14 +67,17 @@ Kendi sunucu ve oturum adlarınızı yazın. Ubuntu paketinde istemcinin yolu `/
 
 Bir sarmalayıcı ajanın adını gizliyorsa ajanı başlatmadan önce panelde şu komutları çalıştırın.
 
-`kovan start` oturumunda KOVAN ile gelen tmux'u kullanın. Örnekler varsayılan kurulum içindir. Ubuntu paketinde `/usr/lib/kovan/tmux` kullanın. Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](troubleshooting.md#oturum-ve-hedef-hataları)
+Kullandığınız KOVAN ile gelen tmux'u kullanın. `kovan doctor` çalıştırın; `kovan` sözü başka bir kopyayı açıyorsa programın tam yolunu yazın. Sonunda `Runtime ready` görürseniz **Core** yanındaki yol o tmux'tur. Yolun tamamını tırnakların arasına yazın, her terminalde bir kez:
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
+core="/home/siz/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-agent codex
+"$core" set-option -p @kovan-name reviewer
 ```
 
-Araç değiştirirken etiketleri `~/.local/lib/kovan/tmux set-option -pu @kovan-agent` ve `~/.local/lib/kovan/tmux set-option -pu @kovan-name` ile kaldırın.
+Sunucuyu bu yol belirlemez. `kovan start` oturumunun içinde komut o oturumun sunucusuna gider. Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](troubleshooting.md#oturum-ve-hedef-hataları)
+
+Araç değiştirirken etiketleri `"$core" set-option -pu @kovan-agent` ve `"$core" set-option -pu @kovan-name` ile kaldırın.
 
 ## Durumlar
 

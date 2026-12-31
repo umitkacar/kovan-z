@@ -58,7 +58,14 @@ KOVAN'ın size ait tek bir küçük dosyası vardır; orada [neler yapabileceği
 
 ## Panel seçenekleri
 
-KOVAN'ın tmux'ta tuttuğu işaretlerdir. Birine bakmak için: `~/.local/lib/kovan/tmux -L kovan show-options -p -t %0`. Ubuntu paketinde `/usr/lib/kovan/tmux` kullanın.
+KOVAN'ın tmux'ta tuttuğu işaretlerdir. Kullandığınız KOVAN ile gelen tmux'u kullanın. `kovan doctor` çalıştırın; `kovan` sözü başka bir kopyayı açıyorsa programın tam yolunu yazın. Sonunda `Runtime ready` görürseniz **Core** yanındaki yol o tmux'tur. Yolun tamamını tırnakların arasına yazın, her terminalde bir kez. Sonra bir işarete bakın:
+
+```sh
+core="/home/siz/.local/lib/kovan/tmux"
+"$core" -L kovan show-options -p -t %0
+```
+
+Sunucuyu bu yol değil, burada da tabloda da `-L kovan` belirler.
 
 **Sizin yazabilecekleriniz**, örneğin ajanı başlatan kendi betiğinizden:
 
@@ -66,8 +73,8 @@ KOVAN'ın tmux'ta tuttuğu işaretlerdir. Birine bakmak için: `~/.local/lib/kov
 | --- | --- |
 | `@kovan-agent` | Burada hangi ajan çalışıyor: `claude`, `codex` ve benzerleri. KOVAN'ın kendi gördüğünün önüne geçer; `kovan launch` da bunu yazar |
 | `@kovan-name` | Listelerin bu panel için gösterdiği ad |
-| `@kovan-window-sidebar` | Yeni pencerelerde kenar çubuğunun kendiliğinden açılmasını önlemek için `~/.local/lib/kovan/tmux -L kovan set-option -t SESSION @kovan-window-sidebar off` komutunu çalıştırın. Güncellemeden sonra `kovan start SESSION` komutunu yeniden çalıştırın. KOVAN kendi kancasını aynı sırada yeniler. Yeni oturumlarda ve kancası olmayan eski oturumlarda `after-new-window[5682]` kullanılır. Kişisel ve devralınan kancalar olduğu gibi kalır. |
-| `@kovan-sidebar-width` | Oturumun kenar çubuğu genişliğini sütun cinsinden ayarlayın. Örneğin `~/.local/lib/kovan/tmux -L kovan set-option -t OTURUM @kovan-sidebar-width 30`. 12 ile 65535 arasında bir tam sayı kullanın. Değer yoksa veya geçersizse üst sınır 26 sütundur. Kenar çubuğu yer elverdiğinde pencerenin en çok %40’ını kaplar. KOVAN bu ayarı açılışta ve standart iki panelli pencereyi yeniden boyutlandırırken uygular. Ayırıcıyı sürükleyerek seçtiğiniz genişlik, pencerenin genişliği değişene kadar korunur. Örneğin 183 sütunluk bir pencerede 300 sütun isterseniz kenar çubuğu 73 sütun olur. Sıfırlamak için `~/.local/lib/kovan/tmux -L kovan set-option -u -t OTURUM @kovan-sidebar-width` komutunu çalıştırın |
+| `@kovan-window-sidebar` | Yeni pencerelerde kenar çubuğunun kendiliğinden açılmasını önlemek için `"$core" -L kovan set-option -t SESSION @kovan-window-sidebar off` komutunu çalıştırın. Güncellemeden sonra `kovan start SESSION` komutunu yeniden çalıştırın. KOVAN kendi kancasını aynı sırada yeniler. Yeni oturumlarda ve kancası olmayan eski oturumlarda `after-new-window[5682]` kullanılır. Kişisel ve devralınan kancalar olduğu gibi kalır. |
+| `@kovan-sidebar-width` | Oturumun kenar çubuğu genişliğini sütun cinsinden ayarlayın. Örneğin `"$core" -L kovan set-option -t OTURUM @kovan-sidebar-width 30`. 12 ile 65535 arasında bir tam sayı kullanın. Değer yoksa veya geçersizse üst sınır 26 sütundur. Kenar çubuğu yer elverdiğinde pencerenin en çok %40’ını kaplar. KOVAN bu ayarı açılışta ve standart iki panelli pencereyi yeniden boyutlandırırken uygular. Ayırıcıyı sürükleyerek seçtiğiniz genişlik, pencerenin genişliği değişene kadar korunur. Örneğin 183 sütunluk bir pencerede 300 sütun isterseniz kenar çubuğu 73 sütun olur. Sıfırlamak için `"$core" -L kovan set-option -u -t OTURUM @kovan-sidebar-width` komutunu çalıştırın |
 
 Güncellemeden sonra `kovan open --all` geçerli sunucudaki tüm KOVAN pencerelerini denetler. tmux dışındaysanız `kovan` adlı sunucuyu kullanır. Sunucuyu seçmek için `open` önüne `-L AD` ya da `-S YOL` ekleyin. Tek oturumla sınırlamak için `open` önüne `-t OTURUM` ekleyin.
 

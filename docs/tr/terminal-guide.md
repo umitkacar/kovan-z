@@ -73,14 +73,17 @@ Kendi tmux düzeniniz mi var? Kenar çubuğunu istediğiniz pencerede `kovan ope
 
 Kullandığınız ajanı her zamanki gibi başlatın. Linux'ta KOVAN, önde çalışan tek bir Bash → Node → Codex zincirini de tanıyabilir. Öndeki süreç belirsiz değilse Node başlatıcısının altındaki ajanı da bulabilir. Ayrı bir ön süreci olmayan, yalnızca Node ile çalışan ajanlar kabuk gibi görünebilir. Bir sarmalayıcı ajanın süreç adını gizliyorsa onu başlatmadan önce panelin etiketini ve ajanını yazın.
 
-`kovan start` oturumunda KOVAN ile gelen tmux'u kullanın. Örnekler varsayılan kurulum içindir. Ubuntu paketinde `/usr/lib/kovan/tmux` kullanın. Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](troubleshooting.md#oturum-ve-hedef-hataları)
+Kullandığınız KOVAN ile gelen tmux'u kullanın. `kovan doctor` çalıştırın; `kovan` sözü başka bir kopyayı açıyorsa programın tam yolunu yazın. Sonunda `Runtime ready` görürseniz **Core** yanındaki yol o tmux'tur. Yolun tamamını tırnakların arasına yazın, her terminalde bir kez:
 
 ```sh
-~/.local/lib/kovan/tmux set-option -p @kovan-name reviewer
-~/.local/lib/kovan/tmux set-option -p @kovan-agent codex
+core="/home/siz/.local/lib/kovan/tmux"
+"$core" set-option -p @kovan-name reviewer
+"$core" set-option -p @kovan-agent codex
 ```
 
-Araç değiştirirken bunları `~/.local/lib/kovan/tmux set-option -pu @kovan-name` ve `~/.local/lib/kovan/tmux set-option -pu @kovan-agent` ile kaldırın.
+Sunucuyu bu yol belirlemez. `kovan start` oturumunun içinde komut o oturumun sunucusuna gider. Kendi tmux sunucunuzda onun istemcisini kullanın. [Eski bir istemci neden `server exited unexpectedly` hatası verebilir?](troubleshooting.md#oturum-ve-hedef-hataları)
+
+Araç değiştirirken bunları `"$core" set-option -pu @kovan-name` ve `"$core" set-option -pu @kovan-agent` ile kaldırın.
 
 ### Yazmak için terminal açın
 
