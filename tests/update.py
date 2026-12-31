@@ -59,9 +59,8 @@ def out(*command, **more):
     return subprocess.run([str(part) for part in command], env=ENV, capture_output=True, text=True, timeout=60, **more)
 
 
-if not json.loads(out(BIN, "settings", "--json").stdout)["path"].startswith(str(ROOT)):
-    print("SKIP  a release build has no word for tests")
-    sys.exit(0)
+# A release build knows none of the words for tests, so it can play one part alone: that it knows none.
+RELEASE = not json.loads(out(BIN, "settings", "--json").stdout)["path"].startswith(str(ROOT))
 NOW = out(BIN, "--version").stdout.split()[1]
 TARGET = {"linux": "Linux-x86_64", "darwin": "Darwin-arm64"}[sys.platform]
 BUILT = {out(os.environ[name], "--version").stdout.split()[1]: Path(os.environ[name]) for name in ("KOVAN_NEXT_BIN", "KOVAN_LATER_BIN") if name in os.environ}
@@ -261,7 +260,7 @@ def asks(one, two):
         need(place.update(folder) == 0 and f"KOVAN {NOW} is the newest version." in SAID[-1], f"an {name} number")
         untouched(place, before, f"an {name} number")
     for answer in ("n", "", "yesterday"):
-        need(place.update(one, answer=answer) == 0 and "Nothing was changed." in SAID[-1], f"the answer {answer!r}")
+        need(place.update(one, answer=answer) == 0 and "This command has not changed the program." in SAID[-1], f"the answer {answer!r}")
         untouched(place, before, f"the answer {answer!r}")
     folder = os.open(place.lib, os.O_RDONLY)
     fcntl.flock(folder, fcntl.LOCK_EX)
@@ -282,7 +281,7 @@ def wrong(one, two):
         folder = copy(source, f"wrong-{name}")
         change(folder)
         need(place.update(folder) == 1, f"{name}: went on")
-        need(words in SAID[-1] and "Nothing was changed." in SAID[-1], f"{name}: {words!r} is not said")
+        need(words in SAID[-1] and "This command has not changed the program." in SAID[-1], f"{name}: {words!r} is not said")
         need("y/n:" not in SAID[-1], f"{name}: a question all the same")
         untouched(place, before, name)
 
@@ -303,11 +302,11 @@ def wrong(one, two):
     try_one("no signature", "Cannot fetch", lambda f: (f / "SHA256SUMS.sig").rename(f / "away"))
     try_one("another key", "signature of the release is wrong", lambda f: sign(f, "other"))
     try_one("a list that was changed", "signature of the release is wrong", lambda f: text(f / "SHA256SUMS", lambda t: t + "\n"))
-    try_one("the list of another version", "belongs to another release", another_list)
+    try_one("the list of another version", "does not name this package", another_list)
     try_one("another sum in the list", "not the signed one", another_sum)
     try_one("no archive", "Cannot fetch", lambda f: (f / archive).rename(f / "away"))
     try_one("half an archive", "not the signed one", lambda f: (f / archive).write_bytes((f / archive).read_bytes()[:-5000]))
-    try_one("a tmux that does not start", "did not pass its check here: tmux could not start", lambda f: None, release("lame", NEXT, core=b"#!/bin/sh\nexit 1\n"))
+    try_one("a tmux that does not start", "did not pass its check on this computer: tmux could not start", lambda f: None, release("lame", NEXT, core=b"#!/bin/sh\nexit 1\n"))
 
 
 def grants(one, two):
@@ -328,7 +327,7 @@ def grants(one, two):
         def change():
             file.write_text(text + "# another word\n")
 
-        need(place.update(one, meanwhile=change) == 1 and "changed meanwhile" in SAID[-1], f"{name} changed behind the words")
+        need(place.update(one, meanwhile=change) == 1 and "Meanwhile a file of this installation has changed" in SAID[-1], f"{name} changed behind the words")
         need(place.version() == NOW, f"{name} changed, and the program too")
         file.write_text(text)
     (place.lib / "operator.toml").write_text("not a grant\n")
@@ -336,8 +335,8 @@ def grants(one, two):
     (place.lib / "operator.toml").write_text(words["operator.toml"])
     need(place.update(one) == 0, "with grants")
     asked = SAID[-1].index("y/n:")
-    for line in ("machine-operator.toml allows typing into the sessions garden, study on the server /tmp/a server.",
-                 "operator.toml allows no typing from a desk on the server /tmp/a server.", "activity.toml limits"):
+    for line in ("machine-operator.toml allows an operator desk, also on another computer, to type into the sessions garden, study on the server /tmp/a server.",
+                 "operator.toml allows no typing from a desk on the server /tmp/a server.", "activity.toml grants nothing, it limits"):
         need(line in SAID[-1][:asked], f"not said before the question: {line}")
     place.whole(NEXT, "with grants")
     need(place.update(None, args=["--back"]) == 0 and "machine-operator.toml, operator.toml, activity.toml" in SAID[-1], "back, and the grants by name")
@@ -435,22 +434,33 @@ def stops(one, two, name):
 
 
 def gives_way(one, two):
-    """a version that is not good at its place gives way to the one of before"""
-    place = Place("bad")
-    core = place.lib / f"tmux-{NEXT}"
-
-    def spoil():
+    """a version that is not good at its place gives way to the one of before, and where even that fails, a person reads what to do"""
+    def spoil(place, close):
         until(lambda: place.version() == NEXT, "the change", 60)
         fresh = place.lib / "fresh"
         fresh.write_bytes(b"#!/bin/sh\nexit 1\n")
         fresh.chmod(0o755)
-        os.replace(fresh, core)
+        os.replace(fresh, place.lib / f"tmux-{NEXT}")
+        if close:
+            place.bin.parent.chmod(0o555)
 
-    spoiler = threading.Thread(target=spoil)
+    place = Place("stuck")
+    spoiler = threading.Thread(target=spoil, args=(place, True))
+    rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP="aside+")
+    spoiler.join()
+    need(rc == 1 and "it stands there still" in SAID[-1] and "Permission denied" in SAID[-1], "the change back that fails")
+    need(f"The program of before lies here: {place.lib / NOW / 'kovan'}. " in SAID[-1] and "has not changed" not in SAID[-1], "where the good one lies")
+    need(place.version() == NEXT, "the refused one is not there")
+    place.bin.parent.chmod(0o755)
+    need(place.update(None, args=["--back"], **OFFLINE) == 0, "the way back when the reason is gone")
+    place.whole(NOW, "behind a change back that failed")
+
+    place = Place("bad")
+    spoiler = threading.Thread(target=spoil, args=(place, False))
     with Eyes(place.bin):
         rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP="aside+")
         spoiler.join()
-    need(rc == 1 and "stands there again" in SAID[-1], "a bad one stays")
+    need(rc == 1 and "stands there again" in SAID[-1] and "has not changed" not in SAID[-1], "a bad one stays")
     place.whole(NOW, "behind a bad one")
     need(place.update(None, args=["--back"]) == 1 and "No whole version" in SAID[-1], "back behind a bad one")
 
@@ -487,7 +497,7 @@ def broken(one, two):
     place.bin.parent.chmod(0o555)
     rc = place.update(one)
     place.bin.parent.chmod(0o755)
-    need(rc == 1 and f"{place.bin}: Permission denied" in SAID[-1] and "Nothing was changed." in SAID[-1], "a folder that nobody may write into")
+    need(rc == 1 and f"{place.bin}: Permission denied" in SAID[-1] and "This command has not changed the program." in SAID[-1], "a folder that nobody may write into")
     after = place.tree()
     need(all(after[name] == before[name] for name in before), "a file of before is another one")
     place.whole(NOW, "behind a closed folder")
@@ -495,8 +505,18 @@ def broken(one, two):
     deep = ROOT / ("deep" * 25)
     deep.mkdir()
     need(place.update(one, TMPDIR=str(deep)) == 1 and "TMPDIR path is too long" in SAID[-1] and "shorter temporary directory" in SAID[-1], "a long TMPDIR")
-    need("Downloaded files: " in SAID[-1], "the folder with the download is not named behind an error")
-    need(place.update(one, answer="n") == 0 and "Downloaded files: " in SAID[-1], "nor behind a no")
+    need("The downloaded files are no longer needed and lie here: " in SAID[-1], "the folder with the download is not named behind an error")
+    need(place.update(one, answer="n") == 0 and "The downloaded files are no longer needed and lie here: " in SAID[-1], "nor behind a no")
+
+
+def release_build(one, two):
+    """a release build knows no word for tests: neither stands in it, and a list signed with a key of the tests is refused"""
+    words = [word for word in (b"KOVAN_TEST_SIGNERS", b"KOVAN_TEST_STEP") if word in BIN.read_bytes()]
+    need(not words, f"in the program: {words}")
+    place = Place("released")
+    before = place.tree()
+    need(place.update(one, KOVAN_TEST_STEP="papers") == 1 and "The signature of the release is wrong." in SAID[-1], "a key of the tests opens a release build")
+    untouched(place, before, "a release build")
 
 
 def half(one, two):
@@ -510,7 +530,7 @@ def half(one, two):
     place.whole(NEXT, "behind half a pair")
 
 
-PARTS = {part.__name__: part for part in (asks, wrong, grants, goes_on, another_first, broken, gives_way, copies, half)}
+PARTS = {"release_build": release_build} if RELEASE else {part.__name__: part for part in (asks, wrong, grants, goes_on, another_first, broken, gives_way, copies, half)}
 if PART:
     releases = SHARED / "one", SHARED / "two"
     if PART in PARTS:
@@ -524,7 +544,7 @@ if PART:
 release("one", NEXT)
 release("two", LATER)
 # Four at a time: each one starts programs, and asks how fast they answer.
-waiting = ONLY or [*PARTS, *(f"stop-{step}" for step in STEPS)]
+waiting = ONLY or [*PARTS, *(f"stop-{step}" for step in ([] if RELEASE else STEPS))]
 running, red = {}, 0
 while waiting or running:
     while waiting and len(running) < 4:

@@ -460,25 +460,23 @@ fn settle_folder(folder: &Path) {
 /// A new file of its own, looked at again, and under its name only when it is whole. A disk that fills up leaves nothing at that name.
 fn write_whole(bytes: &[u8], to: &Path, mode: u32) -> io::Result<PathBuf> {
     let next = beside(to, "new");
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&next)?;
     let written = (|| {
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&next)?;
         file.write_all(bytes)?;
         file.set_permissions(fs::Permissions::from_mode(mode))?;
         file.sync_all()?;
         if fs::read(&next)? != bytes {
-            return Err(io::Error::other("a file was not written as it should be"));
+            return Err(io::Error::other(say(Msg::TurnUnwritten, &[])));
         }
         Ok(())
     })();
     if let Err(e) = written {
-        // It gives its room back. An empty file with a number of its own stays, and is in nobody's way.
-        if let Ok(file) = fs::OpenOptions::new().write(true).open(&next) {
-            let _ = file.set_len(0);
-        }
+        // The file that was made here gives its room back; it stays empty, under a name that nobody takes.
+        let _ = file.set_len(0);
         return Err(e);
     }
     Ok(next)
@@ -551,7 +549,11 @@ fn ready(program: &Path, version: &str, smoke: bool) -> Result<(), String> {
     Err(match failed {
         Some(check) => {
             let words = |key: &str| check[key].as_str().unwrap_or_default().to_owned();
-            format!("{}. {}", words("message"), words("fix"))
+            // The cure for a broken tmux speaks of an installation, and the one that stands here is whole.
+            match check["id"].as_str() {
+                Some("smoke") => format!("{}. {}", words("message"), words("fix")),
+                _ => format!("{}.", words("message")),
+            }
         }
         None => format!("{name}: {}", said["version"].as_str().unwrap_or("?")),
     })
@@ -648,7 +650,9 @@ fn fetch(own: Option<&Path>, address: &str, name: &str, work: &Path) -> io::Resu
     if good {
         Ok(to)
     } else {
-        Err(stop(Msg::TurnFetch, &[address]))
+        // Where it was looked for: the person's own folder, or the address.
+        let there = own.map(|dir| dir.join(name).to_string_lossy().into_owned());
+        Err(stop(Msg::TurnFetch, &[there.as_deref().unwrap_or(address)]))
     }
 }
 
@@ -794,6 +798,7 @@ fn forward_with(place: &Place, work: &Path) -> io::Result<()> {
         println!("{}", say(Msg::TurnNewest, &[NOW]));
         return Ok(());
     }
+    println!("{}", say(Msg::TurnFetching, &[&version]));
     let package = package(own.as_deref(), &version, work)?;
     ready(&package.join("release/kovan"), &version, true)
         .map_err(|why| stop(Msg::TurnSmoke, &[&why]))?;
@@ -917,9 +922,24 @@ fn turn_over(
         .map_err(|e| unchanged(&place.bin, e))?;
     step("aside");
     if !place.good(came) {
-        let back = place.kept(&went.program).ok_or_else(|| place.not_whole())?;
-        place.change(&back, &came.version)?;
-        return Err(stop(Msg::TurnRefused, &[&came.version]));
+        let kept = place.kept(&went.program);
+        let undone = match &kept {
+            Some(file) => place.change(file, &came.version).map(drop),
+            None => Err(io::ErrorKind::NotFound.into()),
+        };
+        // Changed, and changed back: its own sentence says all. Where the way back fails as well, the refused one stands there: the one
+        // moment in which a person has to act.
+        return Err(io::Error::other(match undone {
+            Ok(()) => say(Msg::TurnRefused, &[&came.version]),
+            Err(e) => {
+                let there = kept.unwrap_or_else(|| place.lib.clone());
+                let (why, there) = (e.to_string(), there.to_string_lossy().into_owned());
+                say(
+                    Msg::TurnStuck,
+                    &[&came.version, &why, &there, &place.typed()],
+                )
+            }
+        }));
     }
     place.last_lines(&came.version, itself);
     Ok(())
@@ -929,7 +949,10 @@ fn back() -> io::Result<()> {
     let place = Place::here()?;
     let _lock = place.lock()?;
     if let Some((true, came, _)) = place.last_turn()? {
-        println!("{}", say(Msg::TurnBackAlready, &[&came.version]));
+        println!(
+            "{}",
+            say(Msg::TurnBackAlready, &[&came.version, &place.typed()])
+        );
         return Ok(());
     }
     let (aside, came, went) = place

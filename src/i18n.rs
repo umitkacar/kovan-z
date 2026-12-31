@@ -633,9 +633,9 @@ catalog! {
     // The machine desk's right pane before a terminal is chosen (\r\n: raw terminal).
     Welcome => "  KOVAN   /   Machines\r\n\r\n  Choose a terminal on the left.\r\n\r\n  1–9    Jump to a machine\r\n  ▾ / ▸  Fold or expand a machine\r\n  c      Fold selected machine\r\n  C / a  Fold all / expand all\r\n  /      Find a terminal\r\n  Enter  Open selection\r\n  F9     Machine list\r\n  F10    Terminal\r\n  q      Close from the list\r\n\r\n  Host       Local\r\n  External   SSH\r\n  RO         Monitor only\r\n\r\n  Zoom from the list\r\n  f   Fit remote view (GNOME)\r\n  −   Smaller    +   Larger\r\n  =   Reset",
         "  KOVAN   /   Makineler\r\n\r\n  Soldan bir terminal seç.\r\n\r\n  1–9    Makineye atla\r\n  ▾ / ▸  Makineyi daralt veya aç\r\n  c      Seçili makineyi daralt\r\n  C / a  Hepsini daralt / hepsini aç\r\n  /      Terminal ara\r\n  Enter  Seçileni aç\r\n  F9     Makine listesi\r\n  F10    Terminal\r\n  q      Listeden kapat\r\n\r\n  Host       Yerel\r\n  External   SSH\r\n  RO         Yalnız izleme\r\n\r\n  Listeden yakınlaştır\r\n  f   Uzak görünümü sığdır (GNOME)\r\n  −   Küçült    +   Büyüt\r\n  =   Sıfırla";
-    TurnNothing => "Nothing was changed.", "Hiçbir şey değişmedi.";
+    TurnNothing => "This command has not changed the program.", "Bu komut programı değiştirmedi.";
     TurnNotWhole => "This installation is not whole. This command says more: {} doctor\n", "Bu kurulum eksiksiz değil. Şu komut ayrıntısını söyler: {} doctor\n";
-    TurnPackage => "This KOVAN came with a package of the system: {}. Update it there.", "Bu KOVAN sistemin bir paketiyle geldi: {}. Onu oradan güncelleyin.";
+    TurnPackage => "This KOVAN came with a package of the system: {}. Install the newer package over it.", "Bu KOVAN sistemin bir paketiyle geldi: {}. Yeni paketi onun üstüne kurun.";
     TurnBrew => "This KOVAN came with Homebrew: brew upgrade kovan.", "Bu KOVAN Homebrew ile geldi: brew upgrade kovan.";
     TurnNpm => "This KOVAN came with npm. Update it there.", "Bu KOVAN npm ile geldi. Onu oradan güncelleyin.";
     TurnCheckout => "This KOVAN is not an installed one: {}.", "Bu KOVAN kurulmuş bir kopya değil: {}.";
@@ -645,36 +645,39 @@ catalog! {
     TurnArchive => "KOVAN_ARCHIVE_DIR must be a whole path.", "KOVAN_ARCHIVE_DIR tam bir yol olmalı.";
     TurnNoPlace => "There is no ready KOVAN for this computer.", "Bu bilgisayar için hazır bir KOVAN yok.";
     TurnAsking => "Asking which version is the newest …", "En yeni sürüm soruluyor …";
+    TurnFetching => "Fetching and checking KOVAN {} …", "KOVAN {} indiriliyor ve denetleniyor …";
     TurnNoNumber => "No version number was found there.", "Orada bir sürüm numarası bulunamadı.";
     TurnNewest => "KOVAN {} is the newest version.", "KOVAN {} en yeni sürüm.";
     TurnFetch => "Cannot fetch {}.", "Getirilemedi: {}.";
     TurnSignature => "The signature of the release is wrong.", "Sürümün imzası yanlış.";
-    TurnList => "The signed list belongs to another release.", "İmzalı liste başka bir sürüme ait.";
+    TurnList => "The signed list does not name this package.", "İmzalı listede bu paket yok.";
     TurnSum => "The archive is not the signed one.", "Arşiv, imzalanan arşiv değil.";
     TurnUnpack => "The archive cannot be unpacked.", "Arşiv açılamadı.";
-    TurnSmoke => "The new KOVAN did not pass its check here: {}", "Yeni KOVAN buradaki denetimden geçmedi: {}";
-    TurnGrants => "These files stay in force for the other version, too:", "Bu dosyalar öteki sürüm için de geçerli kalır:";
-    TurnMayType => "{} allows typing into the sessions {} on the server {}.", "{}: {} oturumlarına yazmaya izin verir, sunucu {}.";
-    TurnMayLook => "{} allows looking at the sessions {} on the server {}, not typing.", "{}: {} oturumlarına bakmaya izin verir, yazmaya vermez, sunucu {}.";
-    TurnMayDesk => "{} allows typing from a desk on the server {}.", "{}: masadan yazmaya izin verir, sunucu {}.";
-    TurnNoDesk => "{} allows no typing from a desk on the server {}.", "{}: masadan yazmaya izin vermez, sunucu {}.";
-    TurnLimits => "{} limits: without a grant a desk on the server {} is only for looking.", "{} sınırlar: izin yoksa masadan yalnız bakılır, sunucu {}.";
-    TurnLimitsAll => "{} limits, but it cannot be read: without a grant a desk is only for looking.", "{} sınırlar, ama okunamıyor: izin yoksa masadan yalnız bakılır.";
+    TurnSmoke => "The new KOVAN did not pass its check on this computer: {}", "Yeni KOVAN bu bilgisayardaki denetimden geçmedi: {}";
+    TurnGrants => "These files will hold for the version that you change to as well:", "Bu dosyalar geçeceğiniz sürüm için de geçerli olur:";
+    TurnMayType => "{} allows an operator desk, also on another computer, to type into the sessions {} on the server {}.", "{}: operatör masasına, başka bir bilgisayardan da olsa, {} oturumlarına yazma izni verir; sunucu: {}.";
+    TurnMayLook => "{} allows an operator desk, also on another computer, to look at the sessions {} on the server {}, not to type.", "{}: operatör masasına, başka bir bilgisayardan da olsa, {} oturumlarına yalnızca bakma izni verir; sunucu: {}.";
+    TurnMayDesk => "{} allows typing from a desk on the server {}.", "{}: {} sunucusunda masadan yazmaya izin verir.";
+    TurnNoDesk => "{} allows no typing from a desk on the server {}.", "{}: {} sunucusunda masadan yazmaya izin vermez.";
+    TurnLimits => "{} grants nothing, it limits: without a grant a desk on the server {} is only for looking.", "{} izin vermez, kısıtlar: ayrı bir izin yoksa {} sunucusunda masadan yalnızca bakılır.";
+    TurnLimitsAll => "{} grants nothing, it limits, but it cannot be read: without a grant a desk is only for looking.", "{} izin vermez, kısıtlar, ama okunamıyor: ayrı bir izin yoksa masadan yalnızca bakılır.";
     TurnInvalid => "{} cannot be read or is not valid, so it allows nothing.", "{} okunamıyor ya da geçerli değil, bu yüzden hiçbir şeye izin vermez.";
     TurnGoesOn => "What runs goes on: servers, agents and open windows stay.", "Çalışanlar sürer: sunucular, ajanlar ve açık pencereler kalır.";
     TurnAsk => "Change to the new version? y/n:", "Yeni sürüme geçilsin mi? e/h:";
-    TurnMoved => "Something in this installation has changed meanwhile. Look at it again.", "Bu kurulumda bu arada bir şey değişti. Yeniden bakın.";
+    TurnMoved => "Meanwhile a file of this installation has changed: the program, its tmux or a permission. Run the command again.", "Bu arada bu kurulumun bir dosyası değişti: program, tmux'u ya da bir izin. Komutu yeniden çalıştırın.";
+    TurnUnwritten => "A file was not written as it should be.", "Bir dosya olması gerektiği gibi yazılamadı.";
     TurnConflict => "Another file is in the way: {}.", "Yerinde başka bir dosya var: {}.";
     TurnRefused => "KOVAN {} did not pass its check at its place, so the one of before stands there again.", "KOVAN {} yerindeki denetimden geçmedi, bu yüzden önceki yeniden yerinde.";
+    TurnStuck => "KOVAN {} did not pass its check at its place, and it stands there still, for the change back failed: {}. The program of before lies here: {}. When the reason is gone: {} update --back", "KOVAN {} yerindeki denetimden geçmedi ve hâlâ yerinde, çünkü geri değiştirme başarısız oldu: {}. Önceki program burada duruyor: {}. Neden ortadan kalkınca: {} update --back";
     TurnWord => "The word kovan starts version {} from now on.", "kovan sözcüğü artık {} sürümünü açar.";
     TurnPath => "KOVAN {} stands at its place now: {}", "KOVAN {} artık yerinde: {}";
     TurnOther => "The word kovan starts another one here: {}", "Burada kovan sözcüğü başka bir kopyayı açar: {}";
-    TurnSidebars => "Open sidebars are still those of before. This command refreshes them: {} open --all", "Açık kenar çubukları hâlâ önceki sürümün. Şu komut onları yeniler: {} open --all";
+    TurnSidebars => "Open sidebars still belong to the version before this change. This command refreshes them: {} open --all", "Açık kenar çubukları hâlâ bu değişiklikten önceki sürüme ait. Onları bu komut yeniler: {} open --all";
     TurnNoExchange => "On this disk the program of before was copied aside. Refresh open sidebars now: {} open --all", "Bu diskte önceki program kopyalanarak kenara kondu. Açık kenar çubuklarını şimdi yenileyin: {} open --all";
     TurnBackWay => "The way back, without a network: {} update --back", "Geri dönüş, ağ gerekmeden: {} update --back";
-    TurnCache => "Downloaded files: {}", "İndirilen dosyalar: {}";
+    TurnCache => "The downloaded files are no longer needed and lie here: {}", "İndirilen dosyalara artık gerek yok, burada duruyorlar: {}";
     TurnNoneKept => "No whole version of before is kept here.", "Burada saklanmış eksiksiz bir önceki sürüm yok.";
-    TurnBackAlready => "KOVAN {} is back already.", "KOVAN {} zaten geri geldi.";
+    TurnBackAlready => "KOVAN {} is back already. To go forward again: {} update", "KOVAN {} zaten geri geldi. Yeniden ileri gitmek için: {} update";
 }
 
 /// Status words by pane state: full and compact.
