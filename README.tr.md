@@ -98,6 +98,8 @@ curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh |
 
 [Kurulum betiği](install.sh) **0.9.0-alpha.22** sürümünü indirir; sahibinin [imzasını](docs/tr/install.md#i̇mzayı-denetleyin) ve SHA-256 değerini denetledikten sonra KOVAN'ı kendi tmux'uyla kurar. Bir denetim tutmazsa hiçbir şey kurmaz ve nedenini söyler. Yazdırdığı **Verified installation** yolunu kullanın. Varsayılan yerde eski bir kurulum varsa yenisi onun yanına kurulur, var olan komutunuz değişmez. [Adım adım ne yapar?](docs/tr/install.md#tek-komutla-kurun) · [Kaynaktan derlemek isterseniz](docs/tr/install.md#kaynaktan-tek-satırla-derleyin)
 
+Yazdırdığı son satır, tmux dışındaki bir terminalde KOVAN'ı hemen açar. Orada büyük harfle <kbd>N</kbd> tuşu, bilgisayarınızda varsa Claude Code ya da Codex'i seçmenizi sağlar.
+
 Kabuk ayarlarınıza dokunmaz. Komutun yerini bir kez söyleyin, yeni bir terminal açın ve başlayın. Yazdırdığı yol başkaysa `$HOME/.local/bin` yerine o yolun klasörünü yazın:
 
 ```sh

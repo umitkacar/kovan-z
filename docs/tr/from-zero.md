@@ -67,7 +67,7 @@ curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh |
 Verified installation: /Users/siz/.local/bin/kovan
 ```
 
-Ubuntu'da yol `/home/` ile başlar. **Bu satır yok mu?** O zaman devam etmeyin: neyin eksik ya da yanlış olduğunu ileti söyler. Satırın ardından bu terminalin kovan sözünü henüz tanımadığı yazabilir (`does not know the word kovan yet`). Bu, 4. adımdır.
+Ubuntu'da yol `/home/` ile başlar. **Bu satır yok mu?** O zaman devam etmeyin: neyin eksik ya da yanlış olduğunu ileti söyler. Altında bu terminalin kovan sözünü henüz tanımadığı yazabilir (`does not know the word kovan yet`): bu, 4. adımdır. En son satır, ilk bir bakış isterseniz KOVAN'ı hemen açar; çıkmak için <kbd>q</kbd> tuşuna basın.
 
 ## 4. Terminale yerini söyleyin
 

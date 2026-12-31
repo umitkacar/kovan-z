@@ -39,7 +39,10 @@ When one of the checks fails, nothing is installed, and the message says why. **
 
 **What the signature shows, and what not.** It shows that the package is the owner's and whole. That `install.sh` itself is the owner's rests on GitHub and on the address in the line. If you want more than that, take the package by hand and follow [Check the signature](#check-the-signature).
 
-If this terminal does not find the new program by the word `kovan`, the last line is the `export PATH=…` line for it. The script changes no shell file. Add that line to `~/.zshrc` (macOS) or `~/.bashrc` (Ubuntu) yourself, for each new terminal.
+Below it the script prints how to go on:
+
+- **Open KOVAN now.** The last line is a whole command, for example `"/home/you/.local/bin/kovan" home`. Copy it as it stands into a terminal outside tmux; it works at once. On the screen that opens, press <kbd>N</kbd>, a capital letter, to choose Claude Code or Codex, if you have them. KOVAN starts no agent by itself.
+- **The word `kovan`.** If this terminal does not know it yet, the script prints an `export PATH=…` line. It changes no shell file. Add that line to `~/.zshrc` (macOS) or `~/.bashrc` (Ubuntu) yourself, for each new terminal.
 
 **Another KOVAN in `~/.local` stays as it is,** with its operator permissions and its open sessions. The new one goes to `~/.local/kovan-0.9.0-alpha.22` beside it, and [Update from an older version](#update-from-an-older-version) says how to change over. To choose the folder yourself, end the command with `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` in place of `| sh`.
 

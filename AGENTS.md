@@ -39,7 +39,7 @@ Four rules hold for every step:
 
 1. **Download and read.** `d=$(mktemp -d /tmp/kovan-dl.XXXXXX) && curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh -o "$d/install.sh"`. Read it: it names the release that it installs and carries the digest of that release's installer, which checks the owner's signature. For `--from-source` it names the revision that it builds, and its SHA-256.
 2. **Install.** `TMPDIR=/tmp sh "$d/install.sh" > "$d/install.log" 2>&1`. It needs no input and takes some seconds and the time of the download. To build from source, put `--from-source` behind `"$d/install.sh"`: that takes a few minutes; run it in the background if your shell has a time limit, and wait for it to end. A short `TMPDIR` keeps the tmux socket path short. The installer does not mind tmux.
-3. **Read the end.** `tail -n 6 "$d/install.log"`.
+3. **Read the end.** `tail -n 8 "$d/install.log"`. The last line, `"PATH" home`, is meant for the person: it opens KOVAN on a screen. Do not start it yourself; give them that line in step 5.
    - `Verified installation: PATH`: done. Set `KOVAN=PATH`. If an older KOVAN was there, PATH is in a new folder, `~/.local/kovan-VERSION/bin/kovan` (built from source: `~/.local/kovan-REVISION/bin/kovan`); the old one stays.
    - `There is no ready KOVAN for …` or `The ready KOVAN needs glibc …`: nothing was installed. Ask the **person** whether you may build it from source; then the table above and step 2 with `--from-source`. Do not go that way by yourself.
    - `Missing TOOL` or `Rust 1.89 or newer is required`: nothing was installed. Get what is missing, then run step 2 again.

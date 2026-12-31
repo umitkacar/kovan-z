@@ -39,7 +39,12 @@ Denetimlerden biri tutmazsa hiçbir şey kurulmaz; nedenini ileti söyler. **Son
 
 **İmza neyi gösterir, neyi göstermez?** Paketin sahibinden geldiğini ve bozulmadığını gösterir. `install.sh` dosyasının kendisinin sahibinden geldiği ise GitHub'a ve satırdaki adrese dayanır. Bundan fazlasını isterseniz paketi elle indirin ve [İmzayı denetleyin](#i̇mzayı-denetleyin) bölümünü izleyin.
 
-Bu terminal `kovan` deyince yeni programı bulamıyorsa son satır, bunun için gereken `export PATH=…` satırıdır. Betik hiçbir kabuk dosyasını değiştirmez. Her yeni terminalde geçerli olması için o satırı `~/.zshrc` (macOS) ya da `~/.bashrc` (Ubuntu) dosyasına kendiniz ekleyin. Sonra deneyin:
+Betik onun altına nasıl devam edeceğinizi yazar:
+
+- **KOVAN'ı hemen açın.** Son satır eksiksiz bir komuttur, örneğin `"/home/siz/.local/bin/kovan" home`. Olduğu gibi kopyalayıp tmux dışındaki bir terminale yapıştırın; hemen çalışır. Açılan ekranda büyük harfle <kbd>N</kbd> tuşuna basın ve bilgisayarınızda varsa Claude Code ya da Codex'i seçin. KOVAN kendiliğinden ajan başlatmaz.
+- **`kovan` sözü.** Bu terminal onu henüz tanımıyorsa betik bir `export PATH=…` satırı yazar. Hiçbir kabuk dosyasını değiştirmez. Her yeni terminalde geçerli olması için o satırı `~/.zshrc` (macOS) ya da `~/.bashrc` (Ubuntu) dosyasına kendiniz ekleyin.
+
+Sonra deneyin:
 
 ```sh
 kovan doctor

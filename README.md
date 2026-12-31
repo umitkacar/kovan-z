@@ -105,6 +105,8 @@ occupies the default location, the new one goes alongside it and your
 existing command stays unchanged. [What it does, step by step](docs/install.md#install-with-one-command) ·
 [Build it from source instead](docs/install.md#install-from-source)
 
+The last line it prints opens KOVAN at once, in a terminal outside tmux. There <kbd>N</kbd>, a capital letter, lets you choose Claude Code or Codex, if you have them.
+
 It changes no shell settings. Say once where the command is, open a new terminal, and start. If the printed path is another one, put its folder in the place of `$HOME/.local/bin`:
 
 ```sh

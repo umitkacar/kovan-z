@@ -67,7 +67,7 @@ You can [read the script](../install.sh) first. It fetches the ready program, ch
 Verified installation: /Users/you/.local/bin/kovan
 ```
 
-On Ubuntu the path begins with `/home/`. **The line is not there?** Then do not go on: the message says what was missing or wrong. Behind the line it may say that this terminal does not know the word kovan yet. That is step 4.
+On Ubuntu the path begins with `/home/`. **The line is not there?** Then do not go on: the message says what was missing or wrong. Below it may stand that this terminal does not know the word kovan yet: that is step 4. The very last line opens KOVAN at once, if you want a first look; press <kbd>q</kbd> to leave it again.
 
 ## 4. Tell the terminal where it is
 
