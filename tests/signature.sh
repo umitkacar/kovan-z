@@ -115,6 +115,13 @@ for tool in uname mktemp cat; do
 done
 copy no-ssh-keygen
 refused no-ssh-keygen 'ssh-keygen is needed' "$root/few"
+# The person presses Ctrl-C while the signature is looked at. That is no wrong signature.
+mkdir "$root/interrupts"
+printf '#!/bin/sh\nkill -INT "$PPID"\nexit 130\n' > "$root/interrupts/ssh-keygen"
+chmod 755 "$root/interrupts/ssh-keygen"
+copy interrupted
+refused interrupted 'Stopped.' "$root/interrupts:$PATH"
+! grep -Fq 'signature of the release is wrong' "$root/interrupted.log" || fail 'an interrupted check is called a wrong signature'
 
 # stays NAME KEY TEXT: sign-release.sh stops with TEXT and writes no signature.
 stays() {

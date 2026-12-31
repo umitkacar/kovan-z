@@ -4,6 +4,8 @@
 kovan_install() (
     set -eu
     umask 077
+    # Whoever presses Ctrl-C reads that, and not that a check has failed.
+    trap 'echo "Stopped. The same line begins anew, and completes what is there." >&2; exit 130' INT
     version='@VERSION@'
     machine=$(uname -m)
     # A shell under Rosetta calls an Apple Silicon Mac x86_64.
