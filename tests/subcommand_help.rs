@@ -26,6 +26,28 @@ fn targeted_help_needs_no_live_server() {
     }
 }
 
+/// What a line says stands in the help of its command too, in both languages.
+#[test]
+fn the_help_of_one_command_keeps_its_words() {
+    for (lang, command, words) in [
+        ("en", "update", "--back goes back at once"),
+        ("tr", "update", "--back hemen önceki sürüme döner"),
+        ("en", "modules", "How many messages wait, if known"),
+        ("tr", "modules", "Bekleyen mesaj sayısı, biliniyorsa"),
+    ] {
+        for flag in ["--help", "-h"] {
+            let output = Command::new(env!("CARGO_BIN_EXE_kovan"))
+                .args([command, flag])
+                .env("KOVAN_LANGUAGE", lang)
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(output.status.success(), "{command} {flag}: {output:?}");
+            assert!(stdout.contains(words), "{lang} {command} {flag}: {stdout}");
+        }
+    }
+}
+
 /// #68: `desk --help` and `board --help` printed the global help with rc 1, and
 /// `start --help` treated `--help` as a session name. Each prints its own usage, rc 0.
 #[test]

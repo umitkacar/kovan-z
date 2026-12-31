@@ -116,8 +116,7 @@ const HELP: &str = "Kovan • a local agent sidebar for tmux
   kovan modules --json                 Which modules you have added, and whether each answers
   kovan modules add PATH               Register a local archive, switched off
   kovan modules on|off|forget NAME     Enable, disable or forget a listed program
-  kovan modules count NAME [--as LABEL] --json
-                                       How many messages wait, when the module can say it
+  kovan modules count NAME [--as LABEL] --json  How many messages wait, if known
   kovan modules questions NAME --json  How many questions wait, have ended or have newer replies
   kovan modules turns NAME --json      Which next step open tasks wait for
   kovan modules recent NAME --json     How many decisions there are, and what the last day brought
@@ -125,7 +124,7 @@ const HELP: &str = "Kovan • a local agent sidebar for tmux
   kovan language [en|tr|system]        Show or save your language
   kovan settings worktrees|links use|forbidden  Allow it or forbid it for yourself
   kovan doctor [--json] [--smoke]       Check the install. Alias: check-up
-  kovan update [--back]                 Change to the newest signed release, or go back
+  kovan update [--back]                 Change to the newest signed release; --back goes back at once
   kovan --version
 Inside tmux, select the sidebar and use / search, a attention, Enter focus, ? help, q quit.
 Set pane options @kovan-agent and @kovan-name for wrappers and custom labels.";
@@ -195,8 +194,7 @@ const HELP_TR: &str = "Kovan • tmux için yerel ajan kenar çubuğu
   kovan modules --json                 Hangi modülleri eklediğiniz ve her birinin cevap verip vermediği
   kovan modules add PATH               Yerel arşivi kapalı olarak listeye ekle
   kovan modules on|off|forget NAME     Listedeki programı aç, kapat veya listeden çıkar
-  kovan modules count NAME [--as LABEL] --json
-                                       Kaç mesaj beklediği; modül bunu söyleyebiliyorsa
+  kovan modules count NAME [--as LABEL] --json  Bekleyen mesaj sayısı, biliniyorsa
   kovan modules questions NAME --json  Kaç soru yanıt bekliyor, kaçı sona erdi, kaç yeni yanıt var
   kovan modules turns NAME --json      Açık görevler hangi sıradaki adımı bekliyor
   kovan modules recent NAME --json     Kaç karar var, son 24 saatte ne eklendi
@@ -204,7 +202,7 @@ const HELP_TR: &str = "Kovan • tmux için yerel ajan kenar çubuğu
   kovan language [en|tr|system]        Dili göster veya seçiminizi kaydet
   kovan settings worktrees|links use|forbidden  Kendiniz için izin verin ya da yasaklayın
   kovan doctor [--json] [--smoke]       Kurulumu denetle. Diğer adı: check-up
-  kovan update [--back]                 En yeni imzalı sürüme geç veya önceki sürüme dön
+  kovan update [--back]                 En yeni imzalı sürüme geç; --back hemen önceki sürüme döner
   kovan --version
 tmux içinde kenar çubuğunu seçin: / ara, a dikkat, Enter odaklan, ? yardım, q çık.
 Sarmalayıcılar ve özel etiketler için @kovan-agent ve @kovan-name panel seçeneklerini ayarlayın.";
@@ -3179,6 +3177,8 @@ mod tests {
         // they first differ right after a space.
         let mut described = 0;
         for (e, t) in en.iter().zip(&tr) {
+            // `COMMAND --help` takes whole lines: what stood on a second one would be lost there.
+            assert!(!e.starts_with("   ") && !t.starts_with("   "), "{e}{t}");
             if !e.trim_start().starts_with("kovan") || e == t {
                 continue;
             }
@@ -3187,8 +3187,16 @@ mod tests {
             let cut = e[..same].rfind(' ').map_or(0, |space| space + 1);
             let command = e[..cut].trim();
             assert!(command.starts_with("kovan"), "{e}");
-            // The rest is prose: no option or placeholder of the command was translated.
-            assert!(!e[cut..].contains("--") && !e[cut..].contains('['), "{e}");
+            // The rest is prose: no option or placeholder of the command was translated. It may speak of an option that the command
+            // has named before.
+            for prose in [&e[cut..], &t[cut..]] {
+                assert!(!prose.contains('['), "{prose}");
+                let mut options = prose.split_whitespace().filter(|w| w.contains("--"));
+                assert!(
+                    options.all(|word| command.contains(&format!("[{word}]"))),
+                    "{prose}"
+                );
+            }
             described += 1;
         }
         assert!(
