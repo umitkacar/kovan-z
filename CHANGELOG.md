@@ -1,6 +1,6 @@
 # KOVAN changelog
 
-## Unreleased
+## 0.9.0-alpha.23 · distribution candidate
 
 - **The one command installs the signed, ready program** and wants no build tools. That program runs on x86_64 Linux with glibc 2.39 or newer, as in Ubuntu 24.04, and on Macs with Apple Silicon. The command checks the installer of the release, and that one checks the signature, before anything is installed. It used to build KOVAN from its source; `--from-source` still does. See [Install](docs/install.md).
 - **An installation that you stop with Ctrl-C says so.** The release's own installer said that the signature is wrong when it was stopped while it looked at it. It says `Stopped.` now, and the same line begins anew.
