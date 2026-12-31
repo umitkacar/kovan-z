@@ -105,7 +105,7 @@ while True:
 # Is called as Codex is. So long behind the last letter of a word it has a question, and behind a `1` it has the next one.
 ASKS = r'''
 import os, pathlib, sys, time, tty
-place, screen, first, slow = sys.argv[1], open(sys.argv[2], encoding="utf-8").read().rstrip("\n"), sys.argv[3] == "first", sys.argv[3] == "half"
+place, screen, first, slow = sys.argv[1], open(sys.argv[2], encoding="utf-8").read().rstrip("\n"), sys.argv[3] in ("first", "now"), sys.argv[3] == "half"
 pathlib.Path("/proc/self/comm").write_text("codex")
 tty.setraw(0)
 heard = open(place + "/heard", "ab", buffering=0)
@@ -121,7 +121,7 @@ while True:
     got += new
     heard.write(new)
     if got.endswith(b"there" if not first else b"1"):
-        time.sleep(0.06)
+        time.sleep(0.06 if sys.argv[3] != "now" else 0)
         if slow:
             # The picture is begun, and its question comes with the rest of it a quarter of a second later.
             lines = screen.replace("\n", "\r\n").split("\r\n")
@@ -669,6 +669,35 @@ def asked_meanwhile(fresh, how="none"):
         view.end()
 
 
+def unread(fresh, apart):
+    """A line that stood still brings a `1` and an Enter at once, or some ms apart. The digit answers the question that somebody has read, and the next
+    one stands there in the same moment. Nobody has read that one, so the Enter does not answer it."""
+    if not os.path.exists("/proc/self/comm"):
+        print("SKIP  no program can take the name of another here: an Enter at a question that nobody has read is not tried")
+        return
+    name = f"unread {'apart' if apart else 'one read'}{'' if fresh else ' without flag'}"
+    screen = pathlib.Path(__file__).resolve().parent / "questions" / "codex-command.txt"
+    begin = f"exec -a codex '{sys.executable}' -I '{root}/asks.py' '{root / name.replace(' ', '-')}' '{screen}' now"
+    view = View(name, "bash", "-c", begin, fresh=fresh, rows=30)
+    try:
+        view.send(b"1" if apart else b"1\r")
+        if apart:
+            time.sleep(0.004)
+            view.send(b"\r")
+        time.sleep(1.2)
+        got = view.heard()
+        if got != b"1" or fresh and not view.refused():
+            failures.append(f"{name}: {got!r} arrived, {view.refused()} refusals")
+        elif not fresh:
+            # Now it has been read.
+            view.send(b"\r")
+            time.sleep(0.5)
+            if view.heard() != b"1\r":
+                failures.append(f"{name}: an Enter at the question that stands there: {view.heard()!r}")
+    finally:
+        view.end()
+
+
 def another_size():
     """The terminal grows when a line above it goes, and it gets smaller when one comes."""
     name = "another size"
@@ -759,6 +788,9 @@ asked_meanwhile(fresh=False)
 asked_meanwhile(fresh=False, how="first")
 asked_meanwhile(fresh=False, how="half")
 asked_meanwhile(fresh=True)
+for apart in (False, True):
+    unread(fresh=False, apart=apart)
+    unread(fresh=True, apart=apart)
 if failures:
     print("\n".join(failures), file=sys.stderr)
     sys.exit(1)
