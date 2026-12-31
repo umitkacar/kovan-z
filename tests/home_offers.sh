@@ -13,6 +13,7 @@ root=$(mktemp -d "$base/kv-off.XXXXXX")
 root=$(cd "$root" && pwd -P)
 mkdir -p "$root/home" "$root/none" "$root/one" "$root/both" "$root/later"
 export HOME="$root/home" LC_ALL=C.UTF-8 SHELL=/bin/sh TMUX_TMPDIR="$root" XDG_STATE_HOME="$root" XDG_RUNTIME_DIR="$root"
+source "$(dirname "$0")/own-server.sh"
 sock="$root/s"
 work="$root/tmux-$(id -u)/default"   # the server that tmux makes below this folder
 trap 'tmux -S "$work" kill-session -t "=work" 2>/dev/null || true; if [[ -S $sock ]]; then for s in none one both later turkish nothing inside filter; do tmux -S "$sock" kill-session -t "=$s" 2>/dev/null || true; done; fi' EXIT
@@ -101,7 +102,7 @@ open filter en both 80 24
 line 'Choose agent: claude, codex'
 press n
 sees 'Shift+N chooses an agent.'
-tmux -L default -f /dev/null new-session -d -s work -x 80 -y 24 'exec /bin/cat'
+own default -f /dev/null new-session -d -s work -x 80 -y 24 'exec /bin/cat'
 press r
 sees 'work'
 if screen | grep -qF 'No matching panes.'; then fail "a filter that nobody asked for"; fi
@@ -114,7 +115,7 @@ press r
 line 'Choose agent: claude, codex'
 press n
 sees 'Shift+N chooses an agent.'
-tmux -L default -f /dev/null new-session -d -s work -x 80 -y 24 'exec /bin/cat'
+own default -f /dev/null new-session -d -s work -x 80 -y 24 'exec /bin/cat'
 press r
 sees 'work'
 if screen | grep -qF 'No matching panes.'; then fail "the filter of before"; fi
