@@ -2743,10 +2743,16 @@ impl OwnWindow<'_> {
                         }
                         looked = Instant::now();
                         // It was typed for the line. A question that has come while it waited here gets no yes of it: the words stay in the
-                        // box, and the person sees the question first. With receipts that is decided below, and said.
-                        if !self.fresh_input && before.is_followed_by(&self.asks(&frame)) {
-                            wait = AT_ONCE;
-                            continue;
+                        // box, and the person sees the question first. With receipts that is decided below, and said. But a window can say
+                        // that it shows the question before an Enter comes that was typed with its letters: that receipt does not count.
+                        if before.is_followed_by(&self.asks(&frame)) {
+                            if !self.fresh_input {
+                                wait = AT_ONCE;
+                                continue;
+                            }
+                            if soon {
+                                receipts.lock();
+                            }
                         }
                     }
                     // Of letters that go together the first one has waited longest.

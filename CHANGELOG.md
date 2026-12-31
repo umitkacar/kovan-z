@@ -4,6 +4,7 @@
 
 - **[`kovan update`](docs/install.md#with-kovan-update) brings the next signed release into your installation** and asks before it changes anything. Servers, agents and open windows run on. `kovan update --back` goes back to the version before, without a network. It is new: it has been tried on Linux with releases made for the trial, and no published release has come this way yet.
 - **An empty Home names the agents that you can choose with N,** before you press the key: `claude`, `codex` or both, or that neither is on the `PATH`.
+- **In Codex terminal views, KOVAN can pause before an Enter even when it arrives with a short stretch of typed text.** The pause adds up to 0.2 seconds; under load the whole way can take longer. A long line can still stay in Codex's box, and with the experimental `--fresh-input` also a line that had to wait for long. Check whether it was sent before you press Enter again. Not yet tried with a true Codex.
 
 ## 0.9.0-alpha.23 · distribution candidate
 

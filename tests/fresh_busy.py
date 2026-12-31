@@ -670,30 +670,42 @@ def asked_meanwhile(fresh, how="none"):
 
 
 def unread(fresh, apart):
-    """A line that stood still brings a `1` and an Enter at once, or some ms apart. The digit answers the question that somebody has read, and the next
-    one stands there in the same moment. Nobody has read that one, so the Enter does not answer it."""
+    """A line that stood still brings a `1` and an Enter at once, or `apart` ms from one another. The digit answers the question that somebody has read,
+    and the next one stands there in the same moment. Nobody has read that one, so the Enter does not answer it, also when the window has shown it
+    already. A busy computer can pull the two keys apart, and then a hand may have typed them: so there are three trials for those with a distance."""
+    for trial in range(3 if apart else 1):
+        if not (said := unread_once(fresh, apart, trial)):
+            return
+    failures.append(said)
+
+
+def unread_once(fresh, apart, trial):
     if not os.path.exists("/proc/self/comm"):
         print("SKIP  no program can take the name of another here: an Enter at a question that nobody has read is not tried")
-        return
-    name = f"unread {'apart' if apart else 'one read'}{'' if fresh else ' without flag'}"
+        return ""
+    name = f"unread {f'{apart} ms {trial}' if apart else 'one read'}{'' if fresh else ' without flag'}"
     screen = pathlib.Path(__file__).resolve().parent / "questions" / "codex-command.txt"
     begin = f"exec -a codex '{sys.executable}' -I '{root}/asks.py' '{root / name.replace(' ', '-')}' '{screen}' now"
     view = View(name, "bash", "-c", begin, fresh=fresh, rows=30)
     try:
         view.send(b"1" if apart else b"1\r")
         if apart:
-            time.sleep(0.004)
+            time.sleep(apart / 1000)
             view.send(b"\r")
         time.sleep(1.2)
         got = view.heard()
         if got != b"1" or fresh and not view.refused():
-            failures.append(f"{name}: {got!r} arrived, {view.refused()} refusals")
-        elif not fresh:
-            # Now it has been read.
-            view.send(b"\r")
-            time.sleep(0.5)
-            if view.heard() != b"1\r":
-                failures.append(f"{name}: an Enter at the question that stands there: {view.heard()!r}")
+            return f"{name}: {got!r} arrived, {view.refused()} refusals"
+        # Now it has been read. Behind a refusal the window has to say so, with its newest picture, and before that nothing goes through.
+        if fresh:
+            newest = max(int(n) for n in re.findall(rb"5682;frame;(\d+)", view.seen))
+            view.send(b"\x1b]5682;resume;%d\x1b\\" % newest)
+            time.sleep(0.3)
+        view.send(b"\r")
+        time.sleep(0.5)
+        if view.heard() != b"1\r":
+            return f"{name}: an Enter at the question that stands there: {view.heard()!r}"
+        return ""
     finally:
         view.end()
 
@@ -788,7 +800,7 @@ asked_meanwhile(fresh=False)
 asked_meanwhile(fresh=False, how="first")
 asked_meanwhile(fresh=False, how="half")
 asked_meanwhile(fresh=True)
-for apart in (False, True):
+for apart in (0, 4, 12):
     unread(fresh=False, apart=apart)
     unread(fresh=True, apart=apart)
 if failures:
