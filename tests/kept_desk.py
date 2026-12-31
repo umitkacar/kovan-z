@@ -23,7 +23,9 @@ if not os.path.exists(SSHD) or not shutil.which("ssh-keygen") or not TMUX:
     print("SKIP  no sshd or no tmux on this computer")
     sys.exit(0)
 
-root = pathlib.Path(tempfile.mkdtemp(prefix="kv-kd-", dir=os.environ.get("TMPDIR") or "/tmp")).resolve()
+# KOVAN keeps no connection where the name of its socket would be too long, and the folder that macOS gives is.
+parent = os.path.realpath(os.environ.get("TMPDIR") or "/tmp")
+root = pathlib.Path(tempfile.mkdtemp(prefix="kv-kd-", dir=parent if len(parent) <= 36 else "/tmp")).resolve()
 os.chmod(root, 0o700)
 (root / "run").mkdir(mode=0o700)
 (root / "stand").mkdir()
@@ -145,6 +147,8 @@ def desk(host, more=""):
 try:
     if not until(connects) or server.poll() is not None:
         fail("the sshd of this test did not start")
+    # A tmux whose last session ends says no to the next one while it closes. This session keeps it.
+    tmux("new-session", "-d", "-s", "hold", "sleep", "600")
     pid = desk("far")
     if not until(lambda: len(sockets()) == 1):
         fail("no connection is kept", sockets())

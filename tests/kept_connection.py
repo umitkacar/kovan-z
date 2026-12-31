@@ -24,7 +24,9 @@ if not os.path.exists(SSHD) or not shutil.which("ssh-keygen"):
     print("SKIP  no sshd on this computer")
     sys.exit(0)
 
-root = pathlib.Path(tempfile.mkdtemp(prefix="kv-kc-", dir=os.environ.get("TMPDIR") or "/tmp")).resolve()
+# KOVAN keeps no connection where the name of its socket would be too long, and the folder that macOS gives is.
+parent = os.path.realpath(os.environ.get("TMPDIR") or "/tmp")
+root = pathlib.Path(tempfile.mkdtemp(prefix="kv-kc-", dir=parent if len(parent) <= 36 else "/tmp")).resolve()
 os.chmod(root, 0o700)
 MARK = f"6{os.getpid()}.5"     # a sleep of this length is ours, wherever it runs
 

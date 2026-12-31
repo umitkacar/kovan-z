@@ -2,7 +2,7 @@
 # Requires bash, jq, tmux and a built Kovan binary. Run from the project root.
 set -euo pipefail
 fail() { printf 'FAIL %s:%s %s\n' "${0##*/}" "${BASH_LINENO[0]}" "$*" >&2; exit 1; }
-unset TMUX TMUX_PANE
+unset TMUX TMUX_PANE NO_COLOR
 export KOVAN_LANGUAGE=en
 bin=${KOVAN_BIN:-./target/debug/kovan}
 source "$(dirname "$0")/test-root.sh"
