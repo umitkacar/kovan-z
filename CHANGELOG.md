@@ -4,6 +4,7 @@
 
 - [`kovan modules questions NAME --json`](docs/cli.md#modules) asks a module that offers it for three numbers about questions put to several names: how many still wait, how many have ended and are not marked, and how many answers came after the end. KOVAN receives the three numbers alone, and what is not known is `null`, never 0. Linux only for now.
 - With the experimental `--fresh-input` a Ctrl+C right behind a letter reaches an agent that writes without a pause. It was refused together with the letter.
+- **An Enter in Codex sends the line, also while the computer is busy.** Letters that had to wait in KOVAN reached Codex close together. It took them for a paste and the Enter right behind them for a new line. In the terminal views of the window the Enter keeps its distance now, 0.2 seconds at the most, and only behind such letters.
 
 ## 0.9.0-alpha.22 · distribution candidate
 

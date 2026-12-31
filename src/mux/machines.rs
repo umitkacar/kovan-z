@@ -1156,6 +1156,12 @@ const OFFERED_CALM: Duration = Duration::from_secs(1);
 /// At most so many bytes of letters go to a program at once when they have waited here. Nobody looks between two of them: if the first
 /// one opened a question, the others would go into it. In the box of an agent a letter does not do that. Enter does, so it goes alone.
 const TOGETHER: usize = 64;
+/// Codex takes letters that come at once for a paste, and an Enter less than some 130 ms behind them for a line of it: nothing is sent, and
+/// the person has to press it again. A hand leaves that much, but not when its letters had to wait here and then went out close together. So
+/// the Enter behind such letters comes no sooner than this.
+const PAUSE: Duration = Duration::from_millis(200);
+/// Letters that took longer than this from the hand to the program, in milliseconds, had to wait.
+const HELD_UP: u64 = 30;
 /// How long we remember whether an agent stands in a pane that a view follows.
 const ASKED_AGAIN: Duration = Duration::from_millis(500);
 /// So long a key waits while nobody can say who stands in front. A program has stopped or ended there, and its shell comes back to the
@@ -2144,7 +2150,6 @@ impl OwnWindow<'_> {
         } / CHUNK;
         let (tx, rx) = sync_channel(capacity);
         let (stamp, times) = sync_channel(capacity + 1);
-        let timing = self.fresh_input;
         // Another size of our terminal is an empty read, and so is the wish to stop: the view may rest for seconds. When the
         // terminal is gone both threads end, and the channel with them.
         let wakes = [
@@ -2173,7 +2178,7 @@ impl OwnWindow<'_> {
             let mut stdin = io::stdin().lock();
             while let Ok(n) = stdin.read(&mut buf) {
                 if n == 0
-                    || (timing && stamp.send(hook::since_boot()).is_err())
+                    || stamp.send(hook::since_boot()).is_err()
                     || tx.send(buf[..n].to_vec()).is_err()
                 {
                     break;
@@ -2182,9 +2187,7 @@ impl OwnWindow<'_> {
             gone.close();
         });
         let mut typed = Typed::new(rx);
-        if timing {
-            typed.arrivals = Some(times);
-        }
+        typed.arrivals = Some(times);
         if self.sight {
             typed.sight();
         }
@@ -2385,6 +2388,8 @@ impl OwnWindow<'_> {
         let mut wish = None;
         let mut typing = None;
         let mut key_since_look = false;
+        // When letters that had to wait here have gone out last.
+        let mut held_up: Option<Instant> = None;
         let mut unseen = false;
         let mut answers = 0usize;
         let mut fit = self.fit.then(|| Fit::new(Instant::now()));
@@ -2621,6 +2626,16 @@ impl OwnWindow<'_> {
                             continue;
                         }
                     }
+                    let near =
+                        held_up.map_or(Duration::ZERO, |at| PAUSE.saturating_sub(at.elapsed()));
+                    let enters = batch.kind == Kind::Keys && batch.bytes.first() == Some(&b'\r');
+                    if enters && !near.is_zero() && self.stands() == Stands::Agent("codex") {
+                        thread::sleep(near);
+                        frame = self.look_at(&mut past, rows)?;
+                        looked = Instant::now();
+                    }
+                    // Of letters that go together the first one has waited longest.
+                    let from_hand = typed.arrived;
                     self.check()?;
                     // While a picture waits for its receipt nobody looks, and that is just when a line is silent. What stands there now
                     // decides whether a question of an agent is on the screen.
@@ -2833,6 +2848,10 @@ impl OwnWindow<'_> {
                     }
                     tries = 0;
                     typing = Some(Instant::now());
+                    let on_the_way = |at| hook::since_boot().saturating_sub(at);
+                    if batch.plain() && from_hand.is_some_and(|at| on_the_way(at) > HELD_UP) {
+                        held_up = typing;
+                    }
                     key_since_look |= batch.kind == Kind::Keys;
                     if guarded && *pasting && !batch.open && typed.has_ready_keys() {
                         tail = typed.arrived.and_then(|at| {

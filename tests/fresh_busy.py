@@ -89,11 +89,25 @@ while True:
     open(sys.argv[1] + "/heard", "ab", buffering=0).write(os.read(0, 65536))
 '''
 
+# Is called as Codex is, and writes down when each key came.
+CLOCK = r'''
+import json, os, pathlib, sys, time, tty
+pathlib.Path("/proc/self/comm").write_text("codex")
+tty.setraw(0)
+os.write(1, b"\x1b[?2004h\x1b[2J\x1b[H ready")
+heard = open(sys.argv[1] + "/clock", "a", buffering=1)
+while True:
+    got = os.read(0, 65536)
+    heard.write(json.dumps([time.monotonic(), got.decode()]) + "\n")
+    os.write(1, b"\r\n" if got == b"\r" else got)
+'''
+
 root = pathlib.Path(tempfile.mkdtemp(prefix="kv-fb-", dir=os.environ.get("TMPDIR") or "/tmp")).resolve()
 os.chmod(root, 0o700)
 (root / "program.py").write_text(PROGRAM, encoding="utf-8")
 (root / "quiet.py").write_text(QUIET, encoding="utf-8")
 (root / "begins.py").write_text(BEGINS, encoding="utf-8")
+(root / "clock.py").write_text(CLOCK, encoding="utf-8")
 env = {"PATH": "/usr/bin:/bin", "TERM": "xterm-256color", "LANG": "C.UTF-8", "HOME": str(root), "TMPDIR": str(root), "SHELL": "/bin/sh",
        "XDG_RUNTIME_DIR": str(root), "XDG_STATE_HOME": str(root / "state")}
 failures = []
@@ -102,7 +116,7 @@ failures = []
 class View:
     """One pane with a program, and KOVAN's own view of it in a terminal of this script."""
 
-    def __init__(self, name, *program, flags=(), rows=24):
+    def __init__(self, name, *program, flags=(), rows=24, fresh=True):
         self.place = root / name.replace(" ", "-")
         self.place.mkdir(mode=0o700)
         self.tmux = [TMUX, "-S", str(self.place / "s"), "-f", "/dev/null"]
@@ -117,7 +131,7 @@ class View:
         self.pid, self.me = pty.fork()
         if self.pid == 0:
             os.execve(KOVAN, [KOVAN, "-S", str(self.place / "s"), "machine-join", pin, "--interactive", "--own-window", "--sight", "--smooth",
-                              "--frame-ack", "--last", "--fresh-input", *flags], env)
+                              "--frame-ack", "--last", *(["--fresh-input"] if fresh else []), *flags], env)
         tty.setraw(self.me)
         self.size(rows)
         self.seen, self.tail, self.wire, self.lock, self.over = b"", b"", b"", threading.Lock(), False
@@ -494,6 +508,64 @@ def stop_behind(letters, question=False):
         view.end()
 
 
+def pause(fresh):
+    """A true Codex takes letters that come at once for a paste, and an Enter less than some 130 ms behind them for a line of it: nothing is sent.
+    A hand leaves that much. Letters that had to wait for tmux go out close together, and the Enter behind them keeps its distance all the same.
+    Where nothing had to wait nobody waits for the Enter either."""
+    if not os.path.exists("/proc/self/comm"):
+        print("SKIP  no program can take the name of another here: the pause before an Enter is not tried")
+        return
+    name = f"the pause before an Enter{'' if fresh else ', without the flag'}"
+    begin = f"exec -a codex '{sys.executable}' -I '{root}/clock.py' '{root / name.replace(' ', '-')}'"
+    view = View(name, "bash", "-c", begin, fresh=fresh)
+    server = int(subprocess.run([*view.tmux, "display-message", "-p", "#{pid}"], env=env, capture_output=True, text=True, check=True).stdout)
+    over = threading.Event()
+
+    def halts():
+        while not over.is_set():
+            os.kill(server, signal.SIGSTOP)
+            time.sleep(0.25)
+            os.kill(server, signal.SIGCONT)
+            time.sleep(LET)
+
+    def lines(count, behind):
+        for _ in range(count):
+            for letter in b"hello there":
+                view.send(bytes([letter]))
+                time.sleep(0.06)
+            time.sleep(behind - 0.06)
+            view.send(b"\r")
+            time.sleep(0.4)
+
+    helper = threading.Thread(target=halts, daemon=True)
+    try:
+        lines(4, 0.06)
+        helper.start()
+        lines(6, 0.15)
+    finally:
+        over.set()
+        if helper.ident:
+            helper.join()
+        os.kill(server, signal.SIGCONT)
+    try:
+        # One key at a time the view is slower than the hand here, so the last lines still lie in it.
+        end = time.monotonic() + 20
+        heard = []
+        while sum(keys == "\r" for _, keys in heard) < 10 and time.monotonic() < end:
+            time.sleep(0.1)
+            heard = [json.loads(line) for line in (view.place / "clock").read_text(encoding="utf-8").splitlines()]
+        gaps = [now[0] - before[0] for before, now in zip(heard, heard[1:]) if now[1] == "\r"]
+        said = "".join(keys for _, keys in heard)
+        if said != "hello there\r" * 10 or len(gaps) != 10 or view.refused():
+            failures.append(f"{name}: {said!r}, {len(gaps)} times Enter alone, {view.refused()} refusals")
+        elif max(gaps[:4]) > 0.15:
+            failures.append(f"{name}: nothing had to wait, and the Enter came {[round(gap * 1000) for gap in gaps[:4]]} ms behind the letters")
+        elif min(gaps[4:]) < 0.15:
+            failures.append(f"{name}: letters that had to wait, and the Enter {[round(gap * 1000) for gap in gaps[4:]]} ms behind them")
+    finally:
+        view.end()
+
+
 def another_size():
     """The terminal grows when a line above it goes, and it gets smaller when one comes."""
     name = "another size"
@@ -576,6 +648,8 @@ stop_behind(1)
 stop_behind(5)
 stop_behind(1, question=True)
 another_size()
+pause(fresh=True)
+pause(fresh=False)
 if failures:
     print("\n".join(failures), file=sys.stderr)
     sys.exit(1)
