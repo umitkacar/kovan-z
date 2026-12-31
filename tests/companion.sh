@@ -72,8 +72,15 @@ put "$root/away/$own" "$lib/$own" 644
 core fail "Bundled tmux is not executable ($own)"
 chmod 755 "$lib/$own"
 mv "$lib/$own.sha256" "$root/away/"
-core fail "Bundled tmux is not the one recorded for this version ($own)"
-mv "$root/away/$own.sha256" "$lib/"
+core fail "Bundled tmux has no readable sum beside it ($own)"
+
+# Both are gone, by one hand that cleaned up. The list of versions still names this one.
+mv "$lib/$own" "$root/away/$own"
+printf '0.0.1 a b\n%s c d\n' "$version" > "$lib/versions"
+core fail "Bundled tmux is missing ($own)"
+if "$client" -L nobody list > "$root/said" 2>&1; then fail 'a list without its tmux'; fi
+grep -qF "$own is missing beside this KOVAN" "$root/said" || fail 'the missing one is not named'
+mv "$root/away/$own" "$root/away/$own.sha256" "$lib/"
 core pass "tmux 3.8a starts ($own)"
 
 # A program that was put aside into lib is there to be laid back, and not to be called: it finds no tmux.

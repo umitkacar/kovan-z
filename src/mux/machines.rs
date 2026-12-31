@@ -249,7 +249,7 @@ impl Operator {
             .then(|| io::Error::other("no machine-operator.toml in lib/kovan of this installation"))
     }
     fn file() -> io::Result<PathBuf> {
-        let exe = env::current_exe()?;
+        let exe = crate::companion::program()?;
         let prefix = exe
             .parent()
             .filter(|d| d.ends_with("bin"))
@@ -775,7 +775,7 @@ impl Machine {
             if view {
                 // Keep connection attempts in the attachment client, off the rail thread. It keeps what somebody types meanwhile, too.
                 let pin = pin.ok_or_else(|| io::Error::other("missing join pin"))?;
-                let mut client = Command::new(env::current_exe()?);
+                let mut client = Command::new(crate::companion::program()?);
                 client.env_remove("TMUX").env_remove("TMUX_PANE");
                 client.args([
                     "internal-machines",
@@ -866,7 +866,7 @@ impl Machine {
             c.arg(self.program());
             c
         } else {
-            Command::new(env::current_exe()?)
+            Command::new(crate::companion::program()?)
         };
         cmd.env_remove("TMUX").env_remove("TMUX_PANE");
         if let Some(socket) = &self.socket {

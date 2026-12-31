@@ -50,6 +50,11 @@ printf 'preserve' > "$conflict/licenses/tmux-COPYING"
 if bash scripts/install.sh "$bin" "$root/conflict" >/dev/null 2>&1; then exit 1; fi
 [[ $(cat "$conflict/licenses/tmux-COPYING") == preserve ]] || fail
 [[ ! -e "$root/conflict/bin/kovan" && ! -e "$root/conflict/lib/kovan/tmux" && ! -e "$conflict/LICENSE" ]] || fail
+# A tmux with the number of this very version is taken before the plain one: a foreign one there stops the installation.
+mkdir -p "$root/numbered/lib/kovan"
+echo 'another build' > "$root/numbered/lib/kovan/tmux-$version"
+if bash scripts/install.sh "$bin" "$root/numbered" >/dev/null 2>&1; then exit 1; fi
+[[ ! -e "$root/numbered/bin/kovan" && ! -e "$root/numbered/lib/kovan/tmux" ]] || fail
 # Existing documentation for an unrelated version must survive.
 mkdir -p "$root/older/share/doc/kovan/previous"
 echo keep > "$root/older/share/doc/kovan/previous/NOTICE"

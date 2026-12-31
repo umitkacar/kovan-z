@@ -103,7 +103,7 @@
     {"id": "check-up", "en": "Check-up and language", "tr": "Kontrol ve dil", "group": "ground",
      "short": {"en": "Is this installation whole, and in which language does it speak?", "tr": "Bu kurulum eksiksiz mi ve hangi dilde konuşuyor?"},
      "commands": ["doctor", "settings", "modules", "language"], "settings": ["KOVAN_LANGUAGE", "KOVAN_PREFIX", "KOVAN_ARCHIVE_DIR", "KOVAN_WORKTREES", "KOVAN_LINKS", "KOVAN_CLIPBOARD"], "options": [],
-     "sources": ["src/doctor.rs", "src/companion.rs", "src/i18n.rs", "src/mux/settings.rs", "src/mux/settings/language.rs", "src/mux/settings/screen.rs", "src/modules.rs", "src/modules/edit.rs", "src/modules_tests.rs"], "tests": ["language.rs", "settings.sh", "settings_screen.sh", "doctor.sh", "doctor-path.sh", "companion.sh", "install.sh", "smoke.sh", "subcommand_help.rs", "modules_word.rs"],
+     "sources": ["src/doctor.rs", "src/companion.rs", "src/i18n.rs", "src/mux/settings.rs", "src/mux/settings/language.rs", "src/mux/settings/screen.rs", "src/modules.rs", "src/modules/edit.rs", "src/modules_tests.rs"], "tests": ["language.rs", "settings.sh", "settings_screen.sh", "doctor.sh", "doctor-path.sh", "companion.sh", "turn.sh", "install.sh", "smoke.sh", "subcommand_help.rs", "modules_word.rs"],
      "pages": ["install.md", "troubleshooting.md", "distribution.md", "modules.md"], "near": [["reads", "server"]]}
   ],
   "groups": {"ground": {"en": "What everything stands on", "tr": "Her şeyin temeli"}, "see": {"en": "Seeing", "tr": "Görmek"},

@@ -132,7 +132,7 @@ fn operator_allowed(source: &str, mux: &Mux) -> io::Result<bool> {
     {
         return Ok(false);
     }
-    let exe = env::current_exe()?;
+    let exe = crate::companion::program()?;
     let Some(bin) = exe.parent().filter(|d| d.ends_with("bin")) else {
         return Ok(false);
     };
@@ -291,7 +291,7 @@ pub(super) fn launch(
             Box::new(move |key| question(&asked, key)),
         );
     }
-    let exe = env::current_exe()?;
+    let exe = crate::companion::program()?;
     let bin = exe
         .to_str()
         .ok_or_else(|| io::Error::other("Invalid path"))?;
@@ -540,7 +540,7 @@ impl Connection {
     // share a tmux command queue. Keep refresh from observing half a switch.
     fn replace(&self, pin: Pin, single: bool) -> io::Result<()> {
         let mut view = self.view.lock().unwrap();
-        let exe = env::current_exe()?;
+        let exe = crate::companion::program()?;
         let bin = exe
             .to_str()
             .ok_or_else(|| io::Error::other("Invalid path"))?;

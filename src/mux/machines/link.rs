@@ -57,7 +57,7 @@ struct Held {
 impl Held {
     fn open(host: &str) -> Option<Self> {
         let control = keep::socket(&keep::folder()?)?;
-        let mut keeper = Command::new(std::env::current_exe().ok()?)
+        let mut keeper = Command::new(crate::companion::program().ok()?)
             .env_remove("TMUX")
             .env_remove("TMUX_PANE")
             .args(["internal-machines", "keep"])

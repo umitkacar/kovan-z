@@ -57,6 +57,8 @@ check_file() {
 }
 check_file "$bin" "$prefix/bin/kovan" 755
 check_file "$core" "$prefix/lib/kovan/tmux" 755
+# A program takes the tmux with its own number before the plain one. Another build with this number must not find a foreign one there.
+check_file "$core" "$prefix/lib/kovan/tmux-$version" 755
 check_file "$(dirname "$core")/libevent-COPYING" "$doc/licenses/libevent-COPYING" 644
 for file in "$@"; do check_file "$file" "$doc/${file#"$base"/}" 644; done
 mkdir -p "$prefix/bin" "$prefix/lib/kovan" "$doc/licenses" "$doc/vendor/tmux"

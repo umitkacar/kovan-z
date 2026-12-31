@@ -19,6 +19,7 @@ mod watch;
 mod worktree;
 mod zoom;
 fn main() {
+    companion::settle();
     of_a_session::leave_behind();
     if let Err(error) = mux::run() {
         eprintln!("kovan: {error}{}", mux::afterthought(&error));
