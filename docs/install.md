@@ -203,7 +203,13 @@ The one command and `Install.command` never replace a program that is there. The
    "$bin/kovan" --version
    ```
 
-   The last line has to show the new version. If it shows the older one, nothing was changed, and a message above it says why. If it was interrupted and `kovan` does not start, the new version still opens from its own folder: `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
+   The last line has to show the new version. Then see whether the program is complete:
+
+   ```sh
+   "$bin/kovan" doctor --json | grep -o '"ready":true'
+   ```
+
+   It has to print `"ready":true`. If the version is another one, or if this prints nothing, stop here and do not refresh the sidebars; a message above may say why. The new version is still complete in the folder of the first line. Start it there with `"$new/bin/kovan"`, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
 
 2. Run `"$bin/kovan" open --all` to refresh the sidebars on the KOVAN server. For another server use `"$bin/kovan" -L NAME open --all`. This keeps the widths and focus. If a sidebar has the keys, finish typing, move to a working pane and run the command again. It also opens missing sidebars unless you [turned them off](settings.md). For an open desk, press **q** and start it again.
 
