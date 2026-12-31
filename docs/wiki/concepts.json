@@ -68,7 +68,7 @@
     {"id": "launch", "en": "Launch", "tr": "Başlatma", "group": "act",
      "short": {"en": "A new agent in a folder with a task. You see everything before anything starts.", "tr": "Bir klasörde, bir görevle yeni ajan. Bir şey başlamadan önce hepsini görürsünüz."},
      "commands": ["home", "launch", "demo"], "settings": [], "options": [],
-     "sources": ["src/mux/home.rs", "src/mux/home/fresh.rs", "src/mux/launch.rs", "src/of_a_session.rs", "src/sample.rs"], "tests": ["launch.sh", "launch_wait.sh", "launch_name.sh", "launch_shared.sh", "folder_names.sh", "of_a_session.sh", "groups.rs", "demo.py"],
+     "sources": ["src/mux/home.rs", "src/mux/home/fresh.rs", "src/mux/launch.rs", "src/of_a_session.rs", "src/sample.rs"], "tests": ["launch.sh", "home_offers.sh", "launch_wait.sh", "launch_name.sh", "launch_shared.sh", "folder_names.sh", "of_a_session.sh", "groups.rs", "demo.py"],
      "pages": ["from-zero.md", "getting-started.md", "examples.md", "workspace-recovery.md"], "near": [["opens", "server"], ["waits for", "agent-state"]]},
     {"id": "worktrees", "en": "Worktrees", "tr": "Çalışma ağaçları", "group": "act",
      "short": {"en": "A folder and a branch for one agent alone. Off until you turn it on.", "tr": "Tek bir ajana ait bir klasör ve bir dal. Siz açana kadar kapalı."},

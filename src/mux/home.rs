@@ -516,7 +516,13 @@ struct Home {
     still: Option<RowKey>,
     /// That row, while the next key or click is handled.
     asked: Option<RowKey>,
+    /// What `offers` found at the last reading. It names programs, not sessions.
+    offers: Option<Vec<String>>,
     lang: Lang,
+}
+/// The agents that N offers, for the hint and for the key. None inside tmux, where N starts nothing.
+fn offers() -> Option<Vec<String>> {
+    env::var_os("TMUX").is_none().then(super::launch::agents)
 }
 /// Below this many rows the left column has no place for all four actions.
 const SHORT: usize = 10;
@@ -891,7 +897,15 @@ impl Home {
             } else {
                 Msg::HomeNoMatch
             };
-            for (i, line) in hints.text(lang).lines().enumerate() {
+            let start = match self.offers.as_deref() {
+                None => Msg::HomeStart.text(lang).to_owned(),
+                Some([]) => Msg::HomeStartNone.text(lang).to_owned(),
+                Some(agents) => {
+                    crate::i18n::fill(Msg::HomeStartOne.text(lang), &[&agents.join(", ")])
+                }
+            };
+            let hints = crate::i18n::fill(hints.text(lang), &[&start]);
+            for (i, line) in hints.lines().enumerate() {
                 c.put(
                     (x + 3, 2 + i),
                     width - 5,
@@ -1123,7 +1137,7 @@ fn picker(socket: Vec<String>, groups: Groups, failure: &str) -> io::Result<Open
     let (wake, requests) = mpsc::sync_channel(1);
     std::thread::spawn(move || loop {
         let scan = read(&socket).map(|(spaces, whole)| (groups.arrange(spaces), whole));
-        if tx.send(scan).is_err() {
+        if tx.send((scan, offers())).is_err() {
             break;
         }
         if matches!(
@@ -1137,8 +1151,9 @@ fn picker(socket: Vec<String>, groups: Groups, failure: &str) -> io::Result<Open
     let mut dirty = true;
     let mut message = failure;
     loop {
-        if let Ok(result) = rx.try_recv() {
+        if let Ok((result, found)) = rx.try_recv() {
             home.reading = false;
+            home.offers = found;
             match result {
                 Ok((snapshot, whole)) => {
                     home.scan_failed = false;
@@ -1368,14 +1383,17 @@ fn picker(socket: Vec<String>, groups: Groups, failure: &str) -> io::Result<Open
             }
             K::Char('s') => home.ssh = Some(String::new()),
             K::Char('N') => {
-                let agents = super::launch::agents();
-                if env::var_os("TMUX").is_some() {
+                // Looked up anew: the hint may be a few seconds old.
+                home.offers = offers();
+                match home.offers.clone() {
                     // Said before the questions and not behind them.
-                    message = Msg::HomeInsideTmux.text(home.lang);
-                } else if agents.is_empty() {
-                    message = Msg::HomeNoAgent.text(home.lang);
-                } else {
-                    home.fresh = Some(fresh::Fresh::new(agents, env::current_dir().ok()));
+                    None => message = Msg::HomeInsideTmux.text(home.lang),
+                    Some(agents) if agents.is_empty() => {
+                        message = Msg::HomeNoAgent.text(home.lang);
+                    }
+                    Some(agents) => {
+                        home.fresh = Some(fresh::Fresh::new(agents, env::current_dir().ok()));
+                    }
                 }
             }
             K::Char('?') => home.help = true,
@@ -1389,7 +1407,13 @@ fn picker(socket: Vec<String>, groups: Groups, failure: &str) -> io::Result<Open
             }
             K::Char('p') if !home.filtered().is_empty() => home.preview = !home.preview,
             K::Char('n') => {
-                home.active_only = !home.active_only;
+                // The filter. With nothing to filter somebody may have meant the other N, and no filter
+                // stays on behind them: it would hide the first session that comes.
+                let nothing = home.data.is_empty() && !home.reading && !home.scan_failed;
+                if nothing {
+                    message = Msg::HomeShift.text(home.lang);
+                }
+                home.active_only = !home.active_only && !nothing;
                 home.preview = false;
                 home.selected = 0;
             }
@@ -2157,6 +2181,78 @@ mod tests {
             assert!(!screen.contains(none));
             view.reading = false;
             assert!(drawn(&mut view).contains(none));
+        }
+    }
+
+    #[test]
+    fn an_empty_home_names_the_agents_that_n_would_offer() {
+        let some = |names: &[&str]| Some(names.iter().map(|n| (*n).to_owned()).collect());
+        let cases: [(Option<Vec<String>>, &str, &str); 5] = [
+            (None, "Choose agent", "Ajan seç"),
+            (
+                some(&[]),
+                "No claude or codex on the PATH",
+                "PATH üzerinde claude/codex yok",
+            ),
+            (
+                some(&["claude"]),
+                "Choose agent: claude",
+                "Ajan seç: claude",
+            ),
+            (some(&["codex"]), "Choose agent: codex", "Ajan seç: codex"),
+            (
+                some(&["claude", "codex"]),
+                "Choose agent: claude, codex",
+                "Ajan seç: claude, codex",
+            ),
+        ];
+        for (offers, en, tr) in cases {
+            for (lang, words) in [(Lang::En, en), (Lang::Tr, tr)] {
+                // The smallest Home, the narrowest with a left column, and an ordinary one.
+                for (w, h) in [(40, 9), (68, 12), (100, 30)] {
+                    let mut view = Home {
+                        lang,
+                        offers: offers.clone(),
+                        ..Home::default()
+                    };
+                    let screen = String::from_utf8(view.draw_size(w, h).unwrap()).unwrap();
+                    // The key of the left column stands there by itself, without words behind it.
+                    let line = screen
+                        .split('\x1b')
+                        .filter_map(|part| part.split_once("N   "))
+                        .map(|(_, rest)| rest.trim_end())
+                        .find(|rest| !rest.is_empty());
+                    assert_eq!(line, Some(words), "{w} × {h}");
+                    // A list, a reading and a failed one say nothing of it.
+                    let plain = |view: &mut Home| {
+                        !String::from_utf8(view.draw_size(w, h).unwrap())
+                            .unwrap()
+                            .contains(words)
+                    };
+                    view.reading = true;
+                    assert!(plain(&mut view));
+                    view.reading = false;
+                    view.scan_failed = true;
+                    assert!(plain(&mut view));
+                    view.scan_failed = false;
+                    view.replace(vec![space("default", "$1", "local")]);
+                    assert!(plain(&mut view));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn what_n_answers_stands_whole_at_80_columns() {
+        for lang in [Lang::En, Lang::Tr] {
+            for answer in [Msg::HomeInsideTmux, Msg::HomeNoAgent, Msg::HomeShift] {
+                let mut view = Home {
+                    lang,
+                    note: answer.text(lang).into(),
+                    ..Home::default()
+                };
+                assert!(drawn(&mut view).contains(answer.text(lang)));
+            }
         }
     }
 

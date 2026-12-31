@@ -1,5 +1,9 @@
 # KOVAN changelog
 
+## Unreleased
+
+- **An empty Home names the agents that you can choose with N,** before you press the key: `claude`, `codex` or both, or that neither is on the `PATH`.
+
 ## 0.9.0-alpha.23 · distribution candidate
 
 - **The one command installs the signed, ready program** and wants no build tools. That program runs on x86_64 Linux with glibc 2.39 or newer, as in Ubuntu 24.04, and on Macs with Apple Silicon. The command checks the installer of the release, and that one checks the signature, before anything is installed. It used to build KOVAN from its source; `--from-source` still does. See [Install](docs/install.md).

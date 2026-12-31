@@ -118,7 +118,7 @@ without that emoji. We know no way round it yet.
 | `home requires a terminal; use list for JSON` | Home ran through a pipe | Use `kovan list` or `kovan home --groups FILE --json` in scripts |
 | Home shows *Could not read sessions.* | No session was found and at least one server answered with an error other than "no server running" | Check the socket and the tmux core (`make core`). Press **r** to retry |
 | Home shows *No local sessions yet.* | No server is running on the scanned sockets | Press **w** for a shell, **d** for the demo or **s** for SSH |
-| `Use a regular terminal to attach. You are already inside tmux.` | Opened a pane from Home inside tmux | Run Home from a regular terminal |
+| `Inside tmux: use a regular terminal.` | Opened a pane from Home inside tmux | Run Home from a regular terminal |
 | `Pane in copy mode. Exit copy mode in its terminal first.` | The pane chosen in Home is in copy mode | Leave copy mode in that pane |
 | `the tmux server did not answer in time` | The tmux server did not answer in time: 10 seconds for a person, 3 for a script that reads | The computer is very busy, or the server stands still. Look at its load, then try again. A command that makes something adds that it may have happened all the same: tmux does what it has heard as soon as it goes on. Look at `kovan list` first |
 | `demo is incomplete; press q in a remaining example before reopening` | A previous demo is half closed | Press **q** in the remaining example, then run `kovan demo` again |
