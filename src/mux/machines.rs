@@ -1237,8 +1237,9 @@ fn give_up_the_terminal(viewer: libc::pthread_t) {
 struct Letters {
     /// No Enter before this.
     until: Option<Instant>,
-    /// When tmux said yes to them, while nothing has shown yet that they have left it.
+    /// When tmux said yes to them, and whether something has shown since then that they have left it.
     yes: Option<Instant>,
+    left: bool,
 }
 
 impl Letters {
@@ -1247,27 +1248,39 @@ impl Letters {
         if late {
             self.until = Some(now + PAUSE);
         }
-        self.yes = Some(now);
+        (self.yes, self.left) = (Some(now), false);
+    }
+    /// An Enter is here. No hand types it so soon: letters and Enter have waited somewhere on their way to us, and nobody has said so.
+    fn enter(&mut self, now: Instant) {
+        if let Some(yes) = self.yes.filter(|yes| Self::close(*yes, now)) {
+            self.until = self.until.max(Some(yes + PAUSE));
+        }
+    }
+    fn close(yes: Instant, now: Instant) -> bool {
+        now.saturating_duration_since(yes) < Duration::from_millis(HELD_UP)
     }
     /// tmux says yes to a key first and writes it to the program with its next breath. When the computer halts it in between, the letter
     /// lies there and our pause runs out meanwhile. An answer to what was asked behind the yes comes behind the letter. One that took long,
     /// or was asked for late, does not say when that was: then they have left just now.
     fn answered(&mut self, asked: Instant, now: Instant) {
-        let Some(yes) = self.yes.take() else {
+        let Some(yes) = self.yes.filter(|_| !self.left) else {
             return;
         };
+        self.left = true;
         let long = now.saturating_duration_since(asked) > Duration::from_millis(HELD_UP);
         if long || asked.saturating_duration_since(yes) > FLOWING * 2 {
             self.until = Some(now + PAUSE);
         }
     }
-    fn left(&self, now: Instant) -> Duration {
+    fn pause(&self, now: Instant) -> Duration {
         self.until
             .map_or(Duration::ZERO, |until| until.saturating_duration_since(now))
     }
     /// Whether an Enter of now may have to wait.
     fn hold(&self, now: Instant) -> bool {
-        self.yes.is_some() || !self.left(now).is_zero()
+        self.yes
+            .is_some_and(|yes| !self.left || Self::close(yes, now))
+            || !self.pause(now).is_zero()
     }
 }
 
@@ -2669,16 +2682,25 @@ impl OwnWindow<'_> {
                             continue;
                         }
                     }
+                    // A line that stands still for a moment brings the letters and the Enter behind them at once. Codex takes that for a
+                    // paste, so the Enter goes by itself.
+                    let behind = batch.enter_behind().filter(|_| suffix.is_none());
+                    if let Some(first) = behind {
+                        if self.stands() == Stands::Agent("codex") {
+                            typed.split(&mut batch, first);
+                        }
+                    }
                     let enters = batch.kind == Kind::Keys && batch.bytes.first() == Some(&b'\r');
                     let hold = enters && letters.hold(Instant::now());
                     if hold && self.stands() == Stands::Agent("codex") {
                         let before = self.asks(&frame);
-                        if letters.yes.is_some() {
-                            let asked = Instant::now();
-                            frame = self.look_at(&mut past, rows)?;
+                        let asked = Instant::now();
+                        letters.enter(asked);
+                        if !letters.left {
+                            self.look_at(&mut past, rows)?;
                             letters.answered(asked, Instant::now());
                         }
-                        thread::sleep(letters.left(Instant::now()));
+                        thread::sleep(letters.pause(Instant::now()));
                         let waited = Instant::now();
                         frame = self.look_at(&mut past, rows)?;
                         // Half a picture does not say whether something is asked. A program that forgets its end holds nobody up for long.
@@ -2910,8 +2932,9 @@ impl OwnWindow<'_> {
                     typing = Some(Instant::now());
                     let on_the_way = |at| hook::since_boot().saturating_sub(at);
                     if batch.plain() {
+                        // Letters that came in one read have waited before us.
                         let late = from_hand.is_some_and(|at| on_the_way(at) > HELD_UP);
-                        letters.sent(late, Instant::now());
+                        letters.sent(late || batch.many(), Instant::now());
                     }
                     key_since_look |= batch.kind == Kind::Keys;
                     if guarded && *pasting && !batch.open && typed.has_ready_keys() {
@@ -3758,7 +3781,7 @@ mod tests {
     fn the_pause_before_an_enter_begins_when_the_letters_have_left_tmux() {
         let start = Instant::now();
         let at = |ms| start + Duration::from_millis(ms);
-        let left = |letters: &Letters, ms| letters.left(at(ms)).as_millis();
+        let left = |letters: &Letters, ms| letters.pause(at(ms)).as_millis();
         // Nothing had to wait, and the next look says so at once: the Enter goes as it comes.
         let mut calm = Letters::default();
         assert!(!calm.hold(at(0)));
@@ -3794,6 +3817,14 @@ mod tests {
         more.answered(at(11), at(12));
         more.answered(at(100), at(180));
         assert_eq!(left(&more, 180), 20);
+        // No hand types an Enter 12 ms behind a letter, and 60 ms are its own.
+        for (ms, pause) in [(12, 188), (60, 0)] {
+            let mut soon = Letters::default();
+            soon.sent(false, at(0));
+            soon.answered(at(1), at(2));
+            soon.enter(at(ms));
+            assert_eq!(left(&soon, ms), pause, "{ms}");
+        }
     }
     #[test]
     fn frame_receipt_is_specific_bounded_and_optional() {

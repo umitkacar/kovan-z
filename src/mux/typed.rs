@@ -111,6 +111,21 @@ impl Batch {
             })
     }
 
+    /// How many bytes of letters stand before an Enter that came with them.
+    pub(super) fn enter_behind(&self) -> Option<usize> {
+        let at = self.bytes.iter().position(|b| *b == b'\r')?;
+        let letters = Self {
+            bytes: self.bytes[..at].to_vec(),
+            ..*self
+        };
+        letters.plain().then_some(at)
+    }
+
+    /// Whether this is more than one letter.
+    pub(super) fn many(&self) -> bool {
+        std::str::from_utf8(&self.bytes).is_ok_and(|text| text.chars().nth(1).is_some())
+    }
+
     /// Whether this was made under another paste mode than the one of the pane now.
     pub(super) fn outdated(&self, marks_wanted: bool) -> bool {
         match self.kind {

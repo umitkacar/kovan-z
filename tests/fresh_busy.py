@@ -138,6 +138,7 @@ os.chmod(root, 0o700)
 (root / "quiet.py").write_text(QUIET, encoding="utf-8")
 (root / "begins.py").write_text(BEGINS, encoding="utf-8")
 (root / "clock.py").write_text(CLOCK, encoding="utf-8")
+(root / "other.py").write_text(CLOCK.replace('pathlib.Path("/proc/self/comm").write_text("codex")', ""), encoding="utf-8")
 (root / "asks.py").write_text(ASKS, encoding="utf-8")
 env = {"PATH": "/usr/bin:/bin", "TERM": "xterm-256color", "LANG": "C.UTF-8", "HOME": str(root), "TMPDIR": str(root), "SHELL": "/bin/sh",
        "XDG_RUNTIME_DIR": str(root), "XDG_STATE_HOME": str(root / "state")}
@@ -600,6 +601,36 @@ def pause(fresh):
         view.end()
 
 
+def together(fresh):
+    """An ssh line that stands still for a moment brings the letters and the Enter behind them at once, or some ms apart. Codex would take that for a
+    paste, so the Enter keeps its distance here too. Any other program gets them as they come."""
+    if not os.path.exists("/proc/self/comm"):
+        print("SKIP  no program can take the name of another here: letters and an Enter that come together are not tried")
+        return
+    for codex in (True, False):
+        name = f"together{'' if fresh else ' without flag'}{'' if codex else ' beside another'}"
+        clock = f"'{sys.executable}' -I '{root}/{'clock' if codex else 'other'}.py' '{root / name.replace(' ', '-')}'"
+        view = View(name, "bash", "-c", f"exec {'-a codex ' if codex else ''}{clock}", fresh=fresh)
+        try:
+            for first, wait in ((b"hello there\r", 0), (b"hello there", 0.005), (b"e", 0.005), ("çok güzel\r".encode(), 0)):
+                view.send(first)
+                if wait:
+                    time.sleep(wait)
+                    view.send(b"\r")
+                time.sleep(0.9)
+            heard = [json.loads(line) for line in (view.place / "clock").read_text(encoding="utf-8").splitlines()]
+            said = "".join(keys for _, keys in heard)
+            gaps = [round((now[0] - before[0]) * 1000) if now[1] == "\r" else 0 for before, now in zip(heard, heard[1:]) if "\r" in now[1]]
+            if said != "hello there\r" * 2 + "e\rçok güzel\r" or view.refused():
+                failures.append(f"{name}: {said!r}, {view.refused()} refusals")
+            elif codex and (len(gaps) != 4 or min(gaps) < 150):
+                failures.append(f"{name}: the Enter {gaps} ms behind letters that came with it")
+            elif not codex and max(gaps, default=0) > 100:
+                failures.append(f"{name}: no Codex stands there, and the Enter came {gaps} ms behind the letters")
+        finally:
+            view.end()
+
+
 def asked_meanwhile(fresh, how="none"):
     """An Enter that waits for its pause was typed for the line. A question that comes in that moment gets no yes of it, nor does the next question
     behind one that a digit has just answered, nor one that is drawn to the half when the pause is over. An Enter at a question that stands
@@ -722,6 +753,8 @@ stop_behind(1, question=True)
 another_size()
 pause(fresh=True)
 pause(fresh=False)
+together(fresh=True)
+together(fresh=False)
 asked_meanwhile(fresh=False)
 asked_meanwhile(fresh=False, how="first")
 asked_meanwhile(fresh=False, how="half")
