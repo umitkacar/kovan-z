@@ -207,21 +207,34 @@ impl Client {
     }
 }
 
-/// Looks once a second, and at once when it is asked to.
+/// Rings when the looks are over, in whatever way: a terminal at which nobody looks any more would keep its right for ever.
+struct Over {
+    gone: Arc<AtomicBool>,
+    bell: UnixStream,
+}
+
+impl Drop for Over {
+    fn drop(&mut self) {
+        self.gone.store(true, Ordering::Release);
+        let _ = self.bell.write_all(b"!");
+    }
+}
+
+/// Looks once a second, and at once when it is asked to. It ends at a no, and then `gone` is said.
 fn looks(
     client: Pid,
     mut right: impl FnMut(u32) -> Right + Send + 'static,
     gone: Arc<AtomicBool>,
-    mut bell: UnixStream,
+    bell: UnixStream,
 ) -> io::Result<std::sync::mpsc::Sender<()>> {
     let (look, asked) = channel();
     let client = client.as_raw_nonzero().get().unsigned_abs();
+    let over = Over { gone, bell };
     thread::Builder::new().spawn(move || {
+        let _over = over;
         let mut looks = Looks::default();
         while asked.recv_timeout(EACH) != Err(RecvTimeoutError::Disconnected) {
             if looks.end(right(client)) {
-                gone.store(true, Ordering::Release);
-                let _ = bell.write_all(b"!");
                 return;
             }
         }
@@ -381,6 +394,26 @@ mod tests {
             ends(&[Unclear, Unknown, Unclear, Unknown, Unclear]),
             Some(4)
         );
+    }
+
+    #[test]
+    fn a_terminal_at_which_nobody_looks_any_more_is_told_to_end() {
+        let us = rustix::process::getpid();
+        for broken in [true, false] {
+            let (mut wake, bell) = UnixStream::pair().unwrap();
+            wake.set_read_timeout(Some(Duration::from_secs(10)))
+                .unwrap();
+            let gone = Arc::new(AtomicBool::new(false));
+            let right = move |_| {
+                assert!(!broken, "a look that breaks");
+                Right::Gone
+            };
+            let look = looks(us, right, Arc::clone(&gone), bell).unwrap();
+            assert!(!gone.load(Ordering::Acquire));
+            look.send(()).unwrap();
+            assert_eq!(wake.read(&mut [0; 8]).unwrap(), 1, "{broken}");
+            assert!(gone.load(Ordering::Acquire), "{broken}");
+        }
     }
 
     #[test]

@@ -21,8 +21,9 @@ BIN = Path(os.environ.get("KOVAN_BIN", "target/debug/kovan")).absolute()
 OLDER = Path(os.environ["KOVAN_OTHER_BIN"]).absolute() if "KOVAN_OTHER_BIN" in os.environ else None
 TMUX = next(file for file in (BIN.parent / "core/tmux", BIN.parent.parent / "core/tmux", BIN.parent.parent / "lib/kovan/tmux") if file.exists())
 base = os.environ.get("TMPDIR", "/tmp")
-# A clear no ends it at the next look, a file that is gone or not valid at the third. A look comes once a second; the rest is for a busy computer.
-AT_ONCE, THIRD = 3.5, 6
+# A clear no ends it at the next look, a file that is gone or not valid at the third. A look comes once a second; the rest is for a busy computer, and
+# for the first one it is short, or three looks would do as well.
+AT_ONCE, THIRD = 2.2, 6
 TOLD = "right to type here"
 
 
