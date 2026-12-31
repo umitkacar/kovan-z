@@ -105,7 +105,7 @@ while True:
 # Is called as Codex is. So long behind the last letter of a word it has a question, and behind a `1` it has the next one.
 ASKS = r'''
 import os, pathlib, sys, time, tty
-place, screen, first = sys.argv[1], open(sys.argv[2], encoding="utf-8").read().rstrip("\n"), sys.argv[3] == "first"
+place, screen, first, slow = sys.argv[1], open(sys.argv[2], encoding="utf-8").read().rstrip("\n"), sys.argv[3] == "first", sys.argv[3] == "half"
 pathlib.Path("/proc/self/comm").write_text("codex")
 tty.setraw(0)
 heard = open(place + "/heard", "ab", buffering=0)
@@ -122,7 +122,14 @@ while True:
     heard.write(new)
     if got.endswith(b"there" if not first else b"1"):
         time.sleep(0.06)
-        show(screen.replace("head -40", "head -41") if first else screen)
+        if slow:
+            # The picture is begun, and its question comes with the rest of it a quarter of a second later.
+            lines = screen.replace("\n", "\r\n").split("\r\n")
+            os.write(1, ("\x1b[?2026h\x1b[2J\x1b[H" + "\r\n".join(lines[:5])).encode())
+            time.sleep(0.25)
+            os.write(1, ("\r\n" + "\r\n".join(lines[5:]) + "\x1b[?2026l").encode())
+        else:
+            show(screen.replace("head -40", "head -41") if first else screen)
 '''
 
 root = pathlib.Path(tempfile.mkdtemp(prefix="kv-fb-", dir=os.environ.get("TMPDIR") or "/tmp")).resolve()
@@ -579,10 +586,12 @@ def pause(fresh):
         while sum(keys == "\r" for _, keys in heard) < 10 and time.monotonic() < end:
             time.sleep(0.1)
             heard = [json.loads(line) for line in (view.place / "clock").read_text(encoding="utf-8").splitlines()]
-        gaps = [now[0] - before[0] for before, now in zip(heard, heard[1:]) if now[1] == "\r"]
+        # A busy computer can let the program read a letter and the Enter behind it at once. Then nobody has waited: that is right for the first
+        # four lines, and wrong for the others.
+        gaps = [now[0] - before[0] if now[1] == "\r" else 0 for before, now in zip(heard, heard[1:]) for _ in range(now[1].count("\r"))]
         said = "".join(keys for _, keys in heard)
         if said != "hello there\r" * 10 or len(gaps) != 10 or view.refused():
-            failures.append(f"{name}: {said!r}, {len(gaps)} times Enter alone, {view.refused()} refusals")
+            failures.append(f"{name}: {said!r}, {len(gaps)} times Enter, {view.refused()} refusals")
         elif max(gaps[:4]) > 0.15:
             failures.append(f"{name}: nothing had to wait, and the Enter came {[round(gap * 1000) for gap in gaps[:4]]} ms behind the letters")
         elif min(gaps[4:]) < 0.15:
@@ -591,15 +600,17 @@ def pause(fresh):
         view.end()
 
 
-def asked_meanwhile(fresh, first=False):
+def asked_meanwhile(fresh, how="none"):
     """An Enter that waits for its pause was typed for the line. A question that comes in that moment gets no yes of it, nor does the next question
-    behind one that a digit has just answered. An Enter at a question that stands there does."""
+    behind one that a digit has just answered, nor one that is drawn to the half when the pause is over. An Enter at a question that stands
+    there does."""
     if not os.path.exists("/proc/self/comm"):
         print("SKIP  no program can take the name of another here: a question in the pause before an Enter is not tried")
         return
-    name = f"asked{' next' if first else ''}{'' if fresh else ' without flag'}"
+    first = how == "first"
+    name = f"asked {how}{'' if fresh else ' without flag'}"
     screen = pathlib.Path(__file__).resolve().parent / "questions" / "codex-command.txt"
-    begin = f"exec -a codex '{sys.executable}' -I '{root}/asks.py' '{root / name.replace(' ', '-')}' '{screen}' {'first' if first else 'none'}"
+    begin = f"exec -a codex '{sys.executable}' -I '{root}/asks.py' '{root / name.replace(' ', '-')}' '{screen}' {how}"
     view = View(name, "bash", "-c", begin, fresh=fresh, rows=30)
     server = int(subprocess.run([*view.tmux, "display-message", "-p", "#{pid}"], env=env, capture_output=True, text=True, check=True).stdout)
     word = b"1" if first else b"hello there"
@@ -712,7 +723,8 @@ another_size()
 pause(fresh=True)
 pause(fresh=False)
 asked_meanwhile(fresh=False)
-asked_meanwhile(fresh=False, first=True)
+asked_meanwhile(fresh=False, how="first")
+asked_meanwhile(fresh=False, how="half")
 asked_meanwhile(fresh=True)
 if failures:
     print("\n".join(failures), file=sys.stderr)

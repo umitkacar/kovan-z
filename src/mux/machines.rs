@@ -2632,7 +2632,13 @@ impl OwnWindow<'_> {
                     if enters && !near.is_zero() && self.stands() == Stands::Agent("codex") {
                         let before = self.asks(&frame);
                         thread::sleep(near);
+                        let waited = Instant::now();
                         frame = self.look_at(&mut past, rows)?;
+                        // Half a picture does not say whether something is asked. A program that forgets its end holds nobody up for long.
+                        while frame.half && waited.elapsed() < LONGEST {
+                            thread::sleep(AT_ONCE);
+                            frame = self.look_at(&mut past, rows)?;
+                        }
                         looked = Instant::now();
                         // It was typed for the line. A question that has come while it waited here gets no yes of it: the words stay in the
                         // box, and the person sees the question first. With receipts that is decided below, and said.
