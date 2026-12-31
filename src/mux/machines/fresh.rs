@@ -494,9 +494,11 @@ impl InputReceipts {
 
     /// The receipt for Ctrl+C, Ctrl+\ or Ctrl+Z behind letters that were refused. Somebody has typed them to stop the program, and that is
     /// one which leaves no moment for a letter. They answer nothing, and they go by the clock of `typed`: in time when they came, and not
-    /// too long in our line. Whoever sends still looks whether something is asked by now.
+    /// too long in our line. Whoever sends still looks whether something is asked by now. A question that was seen since the refusal can be
+    /// what the key was meant for, and when that has gone it must not stop the work behind it.
     pub(super) fn stopping(&self, came: Option<u64>, now: u64) -> io::Result<InputReceipt> {
-        let before = self.before.clone().filter(|_| self.locked);
+        let calm = self.seen.as_ref().is_none_or(InputReceipt::is_calm);
+        let before = self.before.clone().filter(|_| self.locked && calm);
         let (before, came) = before.zip(came).ok_or_else(stale)?;
         before.with(Timing::Laid(came)).check_age(now)
     }
@@ -1470,7 +1472,9 @@ mod tests {
         later
             .issue(&at(2, (80, 25), 0, &ask), true, 200, claude)
             .unwrap();
+        assert!(later.stopping(Some(130), 205).is_ok());
         later.accept(2, 210);
+        assert!(later.stopping(Some(130), 220).is_err());
         later.lock();
         assert!(later.stopping(Some(130), 220).is_err());
     }
