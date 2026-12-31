@@ -73,6 +73,20 @@ impl Target {
         matches!(self, Self::Asked(_))
     }
 
+    /// Whether `now` asks something that this one did not. Words that somebody types into an answer change its label, so the labels do not
+    /// count. For a view that keeps no receipts and does not know what it has sent.
+    pub(super) fn is_followed_by(&self, now: &Self) -> bool {
+        let words = |q: &Question| {
+            let (title, detail) = (q.title.clone(), q.detail.clone());
+            (q.kind, title, detail, q.command.clone())
+        };
+        match (self, now) {
+            (_, Self::Ordinary) | (Self::Exact, Self::Exact) => false,
+            (Self::Asked(a), Self::Asked(b)) => words(a) != words(b),
+            _ => true,
+        }
+    }
+
     /// Whether `now` asks what this one did. `sent` is what has gone to the program since, and `next` what would go now.
     fn holds(&self, now: &Self, sent: Option<&[u8]>, next: &[u8]) -> bool {
         match (self, now) {
@@ -1418,6 +1432,29 @@ mod tests {
         let mut refused = seen(CALM);
         refused.locked = true;
         assert!(refused.typed(Some(130), 140).is_err());
+    }
+
+    #[test]
+    fn a_question_that_comes_is_told_from_one_that_stands() {
+        let read = |text: &str| claude(&at(1, (80, 25), 0, text));
+        let one = read(&asked("cat notes.txt", &[">Yes", "No"]));
+        let typed = read(&asked("cat notes.txt", &[">Yes, and be quick", "No"]));
+        let other = read(&asked("cat report.txt", &[">Yes", "No"]));
+        let calm = read(CALM);
+        for (before, now, new) in [
+            (&calm, &calm, false),
+            (&one, &calm, false),
+            (&one, &one, false),
+            (&one, &typed, false),
+            (&Target::Exact, &Target::Exact, false),
+            (&calm, &one, true),
+            (&one, &other, true),
+            (&calm, &Target::Exact, true),
+            (&Target::Exact, &one, true),
+            (&one, &Target::Exact, true),
+        ] {
+            assert_eq!(before.is_followed_by(now), new, "{before:?} {now:?}");
+        }
     }
 
     #[test]

@@ -2630,9 +2630,16 @@ impl OwnWindow<'_> {
                         held_up.map_or(Duration::ZERO, |at| PAUSE.saturating_sub(at.elapsed()));
                     let enters = batch.kind == Kind::Keys && batch.bytes.first() == Some(&b'\r');
                     if enters && !near.is_zero() && self.stands() == Stands::Agent("codex") {
+                        let before = self.asks(&frame);
                         thread::sleep(near);
                         frame = self.look_at(&mut past, rows)?;
                         looked = Instant::now();
+                        // It was typed for the line. A question that has come while it waited here gets no yes of it: the words stay in the
+                        // box, and the person sees the question first. With receipts that is decided below, and said.
+                        if !self.fresh_input && before.is_followed_by(&self.asks(&frame)) {
+                            wait = AT_ONCE;
+                            continue;
+                        }
                     }
                     // Of letters that go together the first one has waited longest.
                     let from_hand = typed.arrived;
