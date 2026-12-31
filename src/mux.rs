@@ -125,6 +125,7 @@ const HELP: &str = "Kovan • a local agent sidebar for tmux
   kovan language [en|tr|system]        Show or save your language
   kovan settings worktrees|links use|forbidden  Allow it or forbid it for yourself
   kovan doctor [--json] [--smoke]       Check the install. Alias: check-up
+  kovan update [--back]                 Change to the newest signed release, or go back
   kovan --version
 Inside tmux, select the sidebar and use / search, a attention, Enter focus, ? help, q quit.
 Set pane options @kovan-agent and @kovan-name for wrappers and custom labels.";
@@ -203,6 +204,7 @@ const HELP_TR: &str = "Kovan • tmux için yerel ajan kenar çubuğu
   kovan language [en|tr|system]        Dili göster veya seçiminizi kaydet
   kovan settings worktrees|links use|forbidden  Kendiniz için izin verin ya da yasaklayın
   kovan doctor [--json] [--smoke]       Kurulumu denetle. Diğer adı: check-up
+  kovan update [--back]                 En yeni imzalı sürüme geç veya önceki sürüme dön
   kovan --version
 tmux içinde kenar çubuğunu seçin: / ara, a dikkat, Enter odaklan, ? yardım, q çık.
 Sarmalayıcılar ve özel etiketler için @kovan-agent ve @kovan-name panel seçeneklerini ayarlayın.";

@@ -56,7 +56,7 @@ kovan settings
 
 | | |
 | --- | --- |
-| **Komutlar** | [`kovan doctor`](../cli.md) · [`kovan settings`](../cli.md#ayarlar) · [`kovan modules`](../cli.md#modules) · [`kovan language`](../cli.md#dil) |
+| **Komutlar** | [`kovan doctor`](../cli.md) · [`kovan update`](../cli.md) · [`kovan settings`](../cli.md#ayarlar) · [`kovan modules`](../cli.md#modules) · [`kovan language`](../cli.md#dil) |
 | **Ayarlar** | [`KOVAN_LANGUAGE`](../settings.md) · [`KOVAN_PREFIX`](../settings.md) · [`KOVAN_ARCHIVE_DIR`](../settings.md) · [`KOVAN_WORKTREES`](../settings.md) · [`KOVAN_LINKS`](../settings.md) · [`KOVAN_CLIPBOARD`](../settings.md) |
 | **Daha derine** | [KOVAN'ı kurun](../install.md) · [Sorun giderme](../troubleshooting.md) · [Native distribution](../../distribution.md) (İngilizce) · [Kovan-Z modülü yazın](../modules.md) |
 | **Kodda** | [`src/doctor.rs`](../../../src/doctor.rs) · [`src/companion.rs`](../../../src/companion.rs) · [`src/mux/update.rs`](../../../src/mux/update.rs) · [`src/i18n.rs`](../../../src/i18n.rs) · [`src/mux/settings.rs`](../../../src/mux/settings.rs) · [`src/mux/settings/language.rs`](../../../src/mux/settings/language.rs) · [`src/mux/settings/screen.rs`](../../../src/mux/settings/screen.rs) · [`src/modules.rs`](../../../src/modules.rs) · [`src/modules/edit.rs`](../../../src/modules/edit.rs) · [`src/modules_tests.rs`](../../../src/modules_tests.rs) |
