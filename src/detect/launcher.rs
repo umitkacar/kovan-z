@@ -1176,8 +1176,14 @@ mod jobs {
                 Foreground::install(&path);
                 let mut child = std::process::Command::new(path).arg("30").spawn().unwrap();
                 let pid = child.id();
+                // Linux lets the parent go on a moment before the child has its new name.
+                let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+                let named = || fs::read_to_string(format!("/proc/{pid}/comm")).unwrap();
+                while named().trim() != name && std::time::Instant::now() < until {
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                }
                 let value = super::super::is_agent(pid);
-                let comm = fs::read_to_string(format!("/proc/{pid}/comm")).unwrap();
+                let comm = named();
                 child.kill().unwrap();
                 child.wait().unwrap();
                 assert_eq!(comm.trim(), name);
