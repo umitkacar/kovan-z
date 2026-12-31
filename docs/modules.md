@@ -47,20 +47,21 @@ Print `{"unread": 3}` as one line ending in one LF, with no other field, and exi
 
 If your module also keeps questions put to several names, it can offer three numbers about them. Add `"questions"` to `counts`, with or without `"unread"`. For `kovan modules questions mesh-sundial --json` KOVAN sends `hello` first and then starts `sundial questions --json`. Print `{"waiting": 0, "unhandled": 1, "newer": 1}` as one line ending in one LF, with these three fields alone, and exit 0 within two seconds. Each is a whole number from 0 to 999999, for all labels together and all three at the same moment: `waiting` counts questions whose wait is still open, `unhandled` those whose wait has ended and whose result the asker has not marked (a wait that the asker ended early counts as marked), `newer` single answers that came after the end and are not marked yet. Put no text, title or name into it and change no record. If you cannot tell one of them, exit with a code other than 0. See [fields and reasons](json-api.md#modules-questions).
 
-Two more summaries work in the same way, each with its own word in `counts`:
+Two more summaries work in the same way, each with its own word in `counts`. The example above exits 2 for these as well, so handle each form before you offer it:
 
 - **`"turns"`, if your module keeps tasks.** KOVAN starts `sundial turns --json`. Print `{"assign": 0, "submit": 2, "attach_evidence": 0, "review": 1, "resubmit": 0, "close": 0}`. Count each open task once, under the step that it waits for now, and no task that is over. See [fields](json-api.md#modules-turns).
 - **`"recent"`, if your module keeps decisions and replies.** KOVAN starts `sundial recent --json`. Print `{"decisions": 26, "posts_24h": 1, "replies_24h": 3}`: all decisions, and how many new ones and how many replies the last 24 hours have brought. This is not about what somebody has read. See [fields](json-api.md#modules-recent).
 
-The rules are those of the questions: one line with these fields alone, whole numbers from 0 to 999999 for all labels together and of the same moment, exit 0 within two seconds, no text in it, and no record changed. If you cannot tell one of the numbers, exit with a code other than 0.
+The rules are those of the questions: one line with these fields alone, whole numbers from 0 to 999999 for all labels together and of the same moment, exit 0 within two seconds, no text in it, and no record changed. Write each number without a point, `2` and not `2.0`: if one of them is not right, KOVAN takes none. If you cannot tell one of the numbers, exit with a code other than 0.
 
 ## Build, register and check
 
-For an optional version preview, include an uncompressed `module.json` in the archive root.
+For an optional version preview, save an uncompressed `module.json` in `source/` before you build.
 It holds at most 2,048 bytes and exactly two fields, for example
 `{"name":"mesh-sundial","version":"1.0.0"}`. The name must match the archive filename
 without `.pyz`. Use the same version format as for `hello`. An older archive without
-this member shows “not stated”. Keep `display.json` separate. The version is the
+this member shows “not stated”. If the file is there but not valid, `add` refuses the
+program. Keep `display.json` separate. The version is the
 program author's statement. KOVAN never starts the program to obtain it.
 
 Optionally add an uncompressed `display.json` in `source/` (2,048 bytes maximum). Include exactly `en` and `tr`, each with a plain-text `title` (48 bytes maximum) and `summary` (180 bytes maximum). Without valid display text the page shows the module name.
@@ -94,6 +95,8 @@ and spacing. Exit 0 indicates success or no change needed, 1 cancellation or
 failure, and 2 incorrect arguments for an editing command.
 
 ### Editing by hand
+
+This takes the place of `kovan modules add` and `on`. If you have used `add`, your entry is in the list already. Do not add it a second time: KOVAN refuses a list that has one name twice.
 
 In `~/.config/kovan/modules-v1.json`, add your entry to `modules`. Preserve existing entries. Use only the fields shown. Replace both placeholders with the physical absolute path and the archive’s SHA-256 in lowercase hex.
 
@@ -132,6 +135,12 @@ If another module already stands in the list, the file has two entries with a co
 
 A placeholder left at `sha256` in one entry makes KOVAN refuse the list for every module.
 
+If you wrote the list in an editor outside the shell above, others may be able to read the file. KOVAN then refuses the whole list. Open it to yourself alone:
+
+```sh
+chmod 600 ~/.config/kovan/modules-v1.json
+```
+
 Keep the list within 65,536 bytes and 32 modules. Give each module a separate directory. Never use your home, an ancestor of it or a folder inside another module. Avoid links. Use private directories and ordinary, single-link files owned by you (mode `0600` for the list and archive). Parent directories must belong to you or root and be writable by neither group nor others. Limit the archive to 16 MiB.
 
 Run `kovan modules --json`. Expect `disabled`, then set `enabled` to `true` and run again. Expect `ready`. Review changes before replacing a digest. Disabling a module leaves other programs’ settings intact.
@@ -141,9 +150,9 @@ Run `kovan modules --json`. Expect `disabled`, then set `enabled` to `true` and 
 | `ready` | The program answered and its dependencies are ready. |
 | `disabled` | The list switches this program off. |
 | `missing` | Check the path, permissions, size and digest. |
-| `unavailable` | Check the runtime, response format and timeout. |
+| `unavailable` | Run `/usr/bin/python3 -ISB ~/mesh-sundial/active/mesh-sundial.pyz hello` yourself: an error of the program shows there alone. Then check the runtime, response format and timeout. |
 | `module_too_old` | Update the module. |
-| `host_too_old` | Update KOVAN. |
+| `host_too_old` | If `data_schema` in your reply is not 1, correct it. Otherwise update KOVAN. |
 | `dependency_missing` | Resolve the remaining entries in `needs`. |
 
 The result is a name-sorted array. An empty array means no registrations. A malformed entry such as an unreplaced digest makes the entire list unreadable (exit 1). Only `ready` has `usable: true`. Record health and contents remain unknown. See [JSON fields and reasons](json-api.md#modules---json).

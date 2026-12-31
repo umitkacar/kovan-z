@@ -494,7 +494,7 @@ An array, one object for each module in your list, by name. Linux only.
 | `state`, `why`, `action` | string | One of the rows below |
 | `usable` | bool | True only for `ready` |
 | `empty` | null | Whether the module holds nothing. KOVAN asks for its name and not for its content, so it does not know |
-| `needs` | array of strings | What is missing, for `dependency_missing`. A need that stands in your list and answers is not named |
+| `needs` | array of strings | What is missing, for `dependency_missing`. A need that stands in your list and is `ready` is not named |
 | `leaves` | array of strings or null | Outside its own folder: whose settings hold an entry of it now, such as `claude` or `codex`. `[]` when it says there is none. Null when KOVAN has not asked it or got no whole answer, so an entry may still stand. KOVAN takes none out: the module's own guide says how |
 | `place` | string or null | What `why` is about, for `missing`: the folder that is open to others, the link, or the program |
 | `capabilities` | array of strings | What it offers, only when it is ready |
@@ -514,11 +514,11 @@ An array, one object for each module in your list, by name. Linux only.
 | `missing` | `open-folder` | `repair` | Others can write into a folder on the way to it |
 | `missing` | `not-private` | `repair` | Others can read or write the file, it has a second name, or a step on the way is a link |
 | `missing` | `not-readable` | `repair` | KOVAN could not read the file or enter a folder on the way to it, or the file is longer than 16 MiB |
-| `unavailable` | `no-answer` | `retry` | Started, and no whole answer came in two seconds |
+| `unavailable` | `no-answer` | `retry` | Started, and no whole answer came: it took longer than two seconds, wrote nothing, or ended with an error |
 | `unavailable` | `not-understood` | `update_module` | It answered, and KOVAN can make nothing of the answer. Asking again does not help |
 | `unavailable` | `no-runtime` | `install_runtime` | `/usr/bin/python3` is not there, or too old for this module |
 | `module_too_old` | `update-module` | `update_module` | It speaks an older contract, or cannot read what a newer one has written |
-| `host_too_old` | `update-host` | `update_host` | It speaks a newer contract than this KOVAN |
+| `host_too_old` | `update-host` | `update_host` | It speaks a newer contract than this KOVAN, or says a `data_schema` other than 1 |
 | `dependency_missing` | `needs` | `install_dependency` | It needs what stands in `needs` |
 
 ## `modules count`
@@ -539,7 +539,7 @@ One object, for one module in your list. Linux only.
 | `no-answer` | It did not end within two seconds, or ended with another exit code than 0 |
 | `not-understood` | Its answer was something else than one line with that one number |
 
-KOVAN first asks the module who it is, as `modules --json` does, and then starts it a second time as `CAPABILITY count [--as LABEL] --json`, in the same surroundings. Each start has two seconds. When the module needs others, they are asked in between, so an answer can take up to six seconds. The module writes `{"unread": 2}` with one LF, and no other field. It offers this with `"counts": ["unread"]` in its `hello`; a word there that this KOVAN does not know is passed over.
+KOVAN first asks the module who it is, as `modules --json` does, and then starts it a second time as `CAPABILITY count [--as LABEL] --json`, in the same surroundings. Each start has two seconds. When the module needs others, every module that is switched on is asked in between, so an answer can take up to six seconds. The module writes `{"unread": 2}` with one LF, and no other field. It offers this with `"counts": ["unread"]` in its `hello`; a word there that this KOVAN does not know is passed over.
 
 ## `modules questions`
 

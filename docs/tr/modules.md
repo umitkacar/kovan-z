@@ -49,20 +49,21 @@ Modülünüz mesaj saklıyorsa KOVAN ona kaç mesajın beklediğini sorabilir. B
 
 Modülünüz birkaç ada birden sorulan soruları da saklıyorsa bunlar için üç sayı sunabilir. `counts` alanına `"questions"` ekleyin; `"unread"` olsa da olmasa da geçerlidir. `kovan modules questions mesh-sundial --json` için KOVAN önce `hello` isteğini gönderir, sonra `sundial questions --json` komutunu başlatır. `{"waiting": 0, "unhandled": 1, "newer": 1}` biçiminde, sonunda tek bir LF bulunan tek bir satır yazın; yalnızca bu üç alanı kullanın ve iki saniye içinde 0 koduyla çıkın. Her biri 0 ile 999999 arasında bir tam sayıdır; bütün adları birlikte ve üçünü de aynı an için sayın: `waiting` beklemesi süren soruları, `unhandled` beklemesi biten, ama soranın sonucunu henüz işaretlemediği soruları (soranın erken bitirdiği bekleme işaretlenmiş sayılır), `newer` bekleme bittikten sonra gelen ve henüz işaretlenmeyen yanıtları tek tek sayar. İçine metin, başlık ya da ad koymayın, hiçbir kaydı değiştirmeyin. Birini bilemiyorsanız 0'dan başka bir kodla çıkın. Bkz. [alanlar ve nedenler](json-api.md#modules-questions).
 
-İki özet daha aynı yoldan çalışır; her birinin `counts` içinde kendi sözcüğü vardır:
+İki özet daha aynı yoldan çalışır; her birinin `counts` içinde kendi sözcüğü vardır. Yukarıdaki örnek bunlarda da 2 koduyla çıkar; bu yüzden sunmadan önce her biçimi karşılayın:
 
 - **Modülünüz görev saklıyorsa `"turns"`.** KOVAN `sundial turns --json` komutunu başlatır. `{"assign": 0, "submit": 2, "attach_evidence": 0, "review": 1, "resubmit": 0, "close": 0}` yazın. Açık her görevi, şu anda beklediği adımın altında bir kez sayın; bitmiş görevi saymayın. Bkz. [alanlar](json-api.md#modules-turns).
 - **Modülünüz karar ve yanıt saklıyorsa `"recent"`.** KOVAN `sundial recent --json` komutunu başlatır. `{"decisions": 26, "posts_24h": 1, "replies_24h": 3}` yazın: bütün kararlar, son 24 saatte eklenen kararlar ve son 24 saatte gelen yanıtlar. Bu sayılar kimin neyi okuduğunu söylemez. Bkz. [alanlar](json-api.md#modules-recent).
 
-Kurallar sorulardakiyle aynıdır: yalnızca bu alanların bulunduğu tek bir satır; bütün adlar için birlikte ve aynı ana ait, 0 ile 999999 arasında tam sayılar; iki saniye içinde 0 çıkış kodu. İçine metin koymayın, hiçbir kaydı değiştirmeyin. Sayılardan birini bilemiyorsanız 0'dan başka bir kodla çıkın.
+Kurallar sorulardakiyle aynıdır: yalnızca bu alanların bulunduğu tek bir satır; bütün adlar için birlikte ve aynı ana ait, 0 ile 999999 arasında tam sayılar; iki saniye içinde 0 çıkış kodu. İçine metin koymayın, hiçbir kaydı değiştirmeyin. Her sayıyı noktasız yazın: `2.0` değil, `2`. Biri bile uygun değilse KOVAN hiçbirini almaz. Sayılardan birini bilemiyorsanız 0'dan başka bir kodla çıkın.
 
 ## Derleyin, listeye ekleyin ve denetleyin
 
-Sürümü göstermek için arşivin köküne isteğe bağlı, sıkıştırılmamış bir
-`module.json` koyabilirsiniz. En fazla 2.048 baytlık bu dosyada yalnızca
+Sürümü göstermek için derlemeden önce `source/` klasörüne isteğe bağlı,
+sıkıştırılmamış bir `module.json` koyabilirsiniz. En fazla 2.048 baytlık bu dosyada yalnızca
 iki alan bulunur. Örnek olarak `{"name":"mesh-sundial","version":"1.0.0"}`
 kullanabilirsiniz. Ad, arşivin `.pyz` öncesindeki adıyla aynı olmalıdır.
 Sürüm biçimi `hello` ile aynıdır. Dosya yoksa “belirtilmemiş” görünür.
+Dosya var ama geçerli değilse `add` programı kabul etmez.
 `display.json` ayrı kalır. Sürüm, yazarın beyanıdır. KOVAN sürümü
 öğrenmek için programı çalıştırmaz.
 
@@ -96,6 +97,8 @@ boşluklar değişebilir. Düzenleme komutlarında çıkış kodu 0 başarı vey
 değişiklik gerekmediğini, 1 iptal veya hatayı, 2 yanlış argümanı bildirir.
 
 ### Elle düzenleme
+
+Bu yol, `kovan modules add` ve `on` komutlarının yerine geçer. `add` kullandıysanız kaydınız zaten listededir. İkinci kez eklemeyin: KOVAN aynı adın iki kez geçtiği listeyi reddeder.
 
 `~/.config/kovan/modules-v1.json` dosyasında `modules` içine kendi kaydınızı ekleyin. Var olan kayıtları koruyun. Yalnızca burada gösterilen alanları kullanın. İki örnek değerin yerine arşivin bağlantı içermeyen tam yolunu ve küçük harfli onaltılık SHA-256 değerini yazın.
 
@@ -149,11 +152,11 @@ Liste en çok 65.536 bayt ve 32 modül olabilir. Her modüle ayrı bir klasör v
 | `ready` | Program yanıt verdi ve gerektirdiği modüller hazır. |
 | `disabled` | Program listede kapalı. |
 | `missing` | Yolu, izinleri, boyutu ve SHA-256 değerini denetleyin. |
-| `unavailable` | Çalışma ortamını, yanıtın biçimini ve süreyi denetleyin. |
+| `unavailable` | `/usr/bin/python3 -ISB ~/mesh-sundial/active/mesh-sundial.pyz hello` komutunu kendiniz çalıştırın: programın hatası yalnızca orada görünür. Sonra çalışma ortamını, yanıtın biçimini ve süreyi denetleyin. |
 | `module_too_old` | Modülü güncelleyin. |
-| `host_too_old` | KOVAN'ı güncelleyin. |
+| `host_too_old` | Yanıtınızdaki `data_schema` 1 değilse düzeltin. 1 ise KOVAN'ı güncelleyin. |
 | `dependency_missing` | `needs` içinde kalan gereksinimleri giderin. |
 
 Sonuç, ada göre sıralı bir dizidir. Boş dizi, listede modül olmadığını gösterir. Biçimi bozuk tek bir kayıt, örneğin değiştirilmemiş bir SHA-256 değeri, listenin tamamını okunamaz yapar (çıkış kodu 1). `usable` yalnızca `ready` durumunda `true` olur. Modülün kayıtlarının sağlam olup olmadığı ve içeriği bilinmez. Bkz. [JSON alanları ve nedenler](json-api.md#modules---json).
 
-<!-- en: 79268221a547 -->
+<!-- en: ca1b04d93b74 -->
