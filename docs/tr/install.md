@@ -227,7 +227,7 @@ Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komu
 
    Yanıt `"ready":true` olmalıdır. Sürüm başkaysa ya da bu komut hiçbir şey yazmıyorsa burada durun ve kenar çubuklarını yenilemeyin; nedeni yukarıdaki bir iletide yazıyor olabilir. Yeni sürüm, ilk satırdaki klasörde eksiksiz durur. Onu oradan `"$new/bin/kovan"` ile başlatın, burada `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
 
-2. KOVAN sunucusundaki kenar çubuklarını yenilemek için `"$bin/kovan" open --all` komutunu çalıştırın. Başka bir sunucu için `"$bin/kovan" -L AD open --all` kullanın. Genişlikler ve odak korunur. Klavye odağı bir kenar çubuğundaysa yazmayı bitirin, çalışma paneline geçin ve komutu yeniden çalıştırın. [Otomatik açmayı kapatmadıysanız](settings.md) eksik kenar çubukları da açılır. Açık bir masa varsa **q** tuşuna basıp yeniden başlatın.
+2. KOVAN sunucusundaki kenar çubuklarını yenilemek için `"$bin/kovan" open --all` komutunu çalıştırın. Başka bir sunucu için `"$bin/kovan" -L AD open --all` kullanın. Genişlikler ve odak korunur. Klavye odağı bir kenar çubuğundaysa yazmayı bitirin, çalışma paneline geçin ve komutu yeniden çalıştırın. [Otomatik açmayı kapatmadıysanız](settings.md) eksik kenar çubukları da açılır. İçine yazabildiğiniz açık bir masayı yeniden başlatmak için **F9** ile listeye geçin, **q** tuşuna basın ve masayı yeniden açın.
 
    Eski program dosyası silindiğinde macOS kenar çubuğunu artık tanıyamıyorsa `open --all` onu olduğu gibi bırakır. O kenar çubuğunu **q** ile kapatıp yeni sürümle `kovan open` komutunu çalıştırın.
 

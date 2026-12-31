@@ -211,7 +211,7 @@ The one command and `Install.command` never replace a program that is there. The
 
    It has to print `"ready":true`. If the version is another one, or if this prints nothing, stop here and do not refresh the sidebars; a message above may say why. The new version is still complete in the folder of the first line. Start it there with `"$new/bin/kovan"`, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
 
-2. Run `"$bin/kovan" open --all` to refresh the sidebars on the KOVAN server. For another server use `"$bin/kovan" -L NAME open --all`. This keeps the widths and focus. If a sidebar has the keys, finish typing, move to a working pane and run the command again. It also opens missing sidebars unless you [turned them off](settings.md). For an open desk, press **q** and start it again.
+2. Run `"$bin/kovan" open --all` to refresh the sidebars on the KOVAN server. For another server use `"$bin/kovan" -L NAME open --all`. This keeps the widths and focus. If a sidebar has the keys, finish typing, move to a working pane and run the command again. It also opens missing sidebars unless you [turned them off](settings.md). To restart an open interactive desk, press **F9** to reach the list, then **q**, and open the desk again.
 
    If macOS can no longer identify a sidebar after its old executable was removed, `open --all` leaves it alone, so close that sidebar with **q** and run `kovan open` with the new version.
 
