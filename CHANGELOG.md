@@ -3,6 +3,7 @@
 ## Unreleased
 
 - [`kovan modules questions NAME --json`](docs/cli.md#modules) asks a module that offers it for three numbers about questions put to several names: how many still wait, how many have ended and are not marked, and how many answers came after the end. KOVAN receives the three numbers alone, and what is not known is `null`, never 0. Linux only for now.
+- With the experimental `--fresh-input` a Ctrl+C right behind a letter reaches an agent that writes without a pause. It was refused together with the letter.
 
 ## 0.9.0-alpha.22 · distribution candidate
 

@@ -2677,6 +2677,11 @@ impl OwnWindow<'_> {
                                         && !batch.open
                                 })
                                 .or_else(|| receipts.typed(typed.arrived, hook::since_boot()).ok())
+                                .or_else(|| {
+                                    let now = hook::since_boot();
+                                    let came = batch.stops().then_some(typed.arrived)?;
+                                    receipts.stopping(came, now).ok()
+                                })
                                 // The rest of a text that got its marks from us is no key, whatever it looks like.
                                 .filter(|_| !given || batch.wants_marks(given).is_none())
                         };
@@ -2787,8 +2792,7 @@ impl OwnWindow<'_> {
                             }
                             admitted = None;
                             refused_paste = batch.open;
-                            receipts.locked = true;
-                            receipts.invalidate();
+                            receipts.lock();
                             frame = self.look_at(&mut past, rows)?;
                             looked = Instant::now();
                             wait = FLOWING;

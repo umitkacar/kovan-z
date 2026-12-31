@@ -468,6 +468,8 @@ pub(super) struct InputReceipts {
     journey: Option<u64>,
     prior_sample: Option<(u64, u64)>,
     pub(super) locked: bool,
+    /// Behind a refusal: the picture that was seen until then, where it asked nothing. For a stop key alone.
+    before: Option<InputReceipt>,
 }
 
 impl InputReceipts {
@@ -475,7 +477,28 @@ impl InputReceipts {
         self.last_ack = None;
         self.seen = None;
         self.sent = None;
+        self.before = None;
         self.pending.clear();
+    }
+
+    /// Something was refused. Nothing goes on by itself until the person has looked, but for a stop key that lies here already.
+    pub(super) fn lock(&mut self) {
+        let before = match self.seen.take() {
+            Some(seen) => Some(seen).filter(InputReceipt::is_calm),
+            // The next letter of the same line, refused behind the first one.
+            None => self.before.take().filter(|_| self.locked),
+        };
+        self.invalidate();
+        (self.locked, self.before) = (true, before);
+    }
+
+    /// The receipt for Ctrl+C, Ctrl+\ or Ctrl+Z behind letters that were refused. Somebody has typed them to stop the program, and that is
+    /// one which leaves no moment for a letter. They answer nothing, and they go by the clock of `typed`: in time when they came, and not
+    /// too long in our line. Whoever sends still looks whether something is asked by now.
+    pub(super) fn stopping(&self, came: Option<u64>, now: u64) -> io::Result<InputReceipt> {
+        let before = self.before.clone().filter(|_| self.locked);
+        let (before, came) = before.zip(came).ok_or_else(stale)?;
+        before.with(Timing::Laid(came)).check_age(now)
     }
 
     /// The number for a picture, when it needs one. `asks` is not called for a picture that has one.
@@ -547,6 +570,7 @@ impl InputReceipts {
         let good = self.last_ack == Some(n) && self.seen.as_ref().is_some_and(|r| r.is_young(now));
         self.locked && good && {
             self.locked = false;
+            self.before = None;
             true
         }
     }
@@ -1392,6 +1416,63 @@ mod tests {
         let mut refused = seen(CALM);
         refused.locked = true;
         assert!(refused.typed(Some(130), 140).is_err());
+    }
+
+    #[test]
+    fn behind_a_refusal_a_stop_key_goes_by_the_picture_before_it() {
+        let ask = asked("cat notes.txt", &[">Yes", "No"]);
+        let seen = |text: &str| {
+            let mut r = InputReceipts::default();
+            r.issue(&at(1, (80, 25), 0, text), true, 100, claude)
+                .unwrap();
+            r.accept(1, 120);
+            r
+        };
+        let mut calm = seen(CALM);
+        // Nothing was refused, so there is nothing to go behind.
+        assert!(calm.stopping(Some(130), 140).is_err());
+        calm.lock();
+        assert!(calm.current(140).is_err() && calm.typed(Some(130), 140).is_err());
+        assert!(calm.stopping(Some(130), 1200).is_ok());
+        // The second letter of the line is refused too, and the key lies behind both.
+        calm.lock();
+        assert!(calm.stopping(Some(130), 1200).is_ok());
+        // Without a time, too late when it came, and too long in the line.
+        assert!(calm.stopping(None, 140).is_err());
+        assert!(calm.stopping(Some(1100), 1100).is_err());
+        assert!(calm.stopping(Some(130), 2129).is_ok());
+        assert!(calm.stopping(Some(130), 2130).is_err());
+        // Something is asked by now.
+        let (log, now) = (RefCell::new(Sent::default()), at(3, (80, 25), 0, &ask));
+        let receipt = calm.stopping(Some(130), 1200).unwrap();
+        assert!(receipt
+            .moved_to(&now, claude, claude_box, &log, b"\x03")
+            .is_none());
+        // Nobody sees the view any more, or the person has looked and goes on.
+        calm.invalidate();
+        assert!(calm.stopping(Some(130), 140).is_err());
+        let mut resumed = seen(CALM);
+        resumed.lock();
+        resumed
+            .issue(&at(2, (80, 25), 0, CALM), true, 200, claude)
+            .unwrap();
+        resumed.accept(2, 210);
+        assert!(resumed.resume(2, 220));
+        resumed.locked = true;
+        assert!(resumed.stopping(Some(130), 230).is_err());
+        // A letter was refused at a question. What was typed there is judged there.
+        let mut asking = seen(&ask);
+        asking.lock();
+        assert!(asking.stopping(Some(130), 140).is_err());
+        // The picture of a question was seen behind the first refusal: the older one does not count any more.
+        let mut later = seen(CALM);
+        later.lock();
+        later
+            .issue(&at(2, (80, 25), 0, &ask), true, 200, claude)
+            .unwrap();
+        later.accept(2, 210);
+        later.lock();
+        assert!(later.stopping(Some(130), 220).is_err());
     }
 
     #[test]

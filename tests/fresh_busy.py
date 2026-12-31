@@ -468,6 +468,32 @@ def flood():
         view.end()
 
 
+def stop_behind(letters, question=False):
+    """Beside a program that never rests a letter finds no moment and is refused. The Ctrl+C right behind it was typed to stop that program: it
+    arrives all the same, behind the letters and never before them. At a question that has come meanwhile it does not."""
+    name = f"Ctrl+C behind {letters} letters{' and a question' if question else ''}"
+    view = View(name, sys.executable, "-I", str(root / "program.py"), str(root / name.replace(" ", "-")), "0", "parts")
+    try:
+        for _ in range(letters):
+            view.send(b"k")
+            time.sleep(0.01)
+        view.send(b"\x03")
+        if question:
+            time.sleep(0.1)
+            early = view.heard()
+            (view.place / "ask").touch()
+        time.sleep(2.2)
+        got = view.heard()
+        if question and early:
+            print(f"SKIP  {name}: {early!r} arrived before the question, so it is no trial")
+        elif question and (got or view.refused() < 2):
+            failures.append(f"{name}: {got!r} arrived at the question, {view.refused()} refusals")
+        elif not question and (got.count(b"\x03") != 1 or not got.endswith(b"\x03")):
+            failures.append(f"{name}: {got!r} arrived, {view.refused()} refusals")
+    finally:
+        view.end()
+
+
 def another_size():
     """The terminal grows when a line above it goes, and it gets smaller when one comes."""
     name = "another size"
@@ -546,6 +572,9 @@ halting("halting tmux", 0.1, 0.5)
 halting("halting tmux beside a quick writer", 0.15, 0.15)
 halting("halting tmux and a question", 0.1, 0.18, question=True)
 flood()
+stop_behind(1)
+stop_behind(5)
+stop_behind(1, question=True)
 another_size()
 if failures:
     print("\n".join(failures), file=sys.stderr)
