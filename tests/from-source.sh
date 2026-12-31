@@ -65,13 +65,13 @@ unset XDG_STATE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
 
 if [[ $way == pinned ]]; then
     cat install.sh > "$root/install.sh"
-    run=(sh "$root/install.sh")
+    run=(sh "$root/install.sh" --from-source)
 elif [[ $way == command ]]; then
     # Nothing but the pin may differ.
     sed -e "s/^    revision=.*/    revision=$revision/" -e "s/^    digest_kovan_z=.*/    digest_kovan_z=$(sum < "$root/source.tar")/" \
         install.sh > "$root/install.sh"
     [[ $(diff install.sh "$root/install.sh" | grep -c '^>') -eq 2 ]] || fail 'the pin of install.sh is written in another way'
-    run=(sh "$root/install.sh")
+    run=(sh "$root/install.sh" --from-source)
 else
     tar -xf "$root/source.tar" -C "$root/work"
     run=(bash "$root/work/kovan-z-$revision/Install.command")
@@ -80,7 +80,7 @@ if [[ $way != checkout ]]; then
     # Whoever kept an old copy, or has no line, reads in plain words that nothing was installed.
     for gone in "https://codeload.github.com/umitkacar/kovan-z/tar.gz/$revision" "$address"; do
         printf '%s' "$gone" > "$root/gone"
-        ! (cd "$root" && sh "$root/install.sh") > "$root/said" 2>&1 < /dev/null || fail "installed although $gone does not answer"
+        ! (cd "$root" && sh "$root/install.sh" --from-source) > "$root/said" 2>&1 < /dev/null || fail "installed although $gone does not answer"
         [[ $(tail -n 1 "$root/said") == *'Nothing was installed.'*'install.sh from the main branch'* ]] ||
             fail "no plain word at the end: $(tail -n 1 "$root/said")"
         [[ ! -e $root/home/.local/bin/kovan ]] || fail 'something was installed'
