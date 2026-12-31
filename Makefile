@@ -109,6 +109,7 @@ integration: core
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/of_a_session.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/settings.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/settings_screen.sh
+	KOVAN_BIN="$(KOVAN_BIN)" bash tests/home_offers.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/sidebar_race.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/flow.sh
 	KOVAN_BIN="$(KOVAN_BIN)" bash tests/flow_claims.sh

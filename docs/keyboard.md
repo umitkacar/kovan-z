@@ -46,7 +46,7 @@ Every key KOVAN handles, per screen, taken from the input handlers in the source
 
 With the mouse: click a workspace in the left column to filter by it, and click **N**, **s**, **w**, **d** or **? Shortcuts** at the bottom of that column for the same actions.
 
-With no pane to list, the footer reads **r** Refresh, **?** Keys, **q** Quit, and the hints offer **N**, **w**, **s** and **d** (or **r** after a failed scan). When the window is smaller than 40 × 9, Home shows only "enlarge window or q" and accepts **q**, **-** and **=**.
+With no pane to list, the footer reads **r** Refresh, **?** Keys, **q** Quit, and the hints offer **N**, **w**, **s** and **d** (or **r** after a failed scan). Beside **N** stand the agents that it can start: those of `claude` and `codex` that are on your `PATH`. These are programs, not running sessions, and none has been started. When the window is smaller than 40 × 9, Home shows only "enlarge window or q" and accepts **q**, **-** and **=**.
 
 ### Preview
 

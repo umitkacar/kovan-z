@@ -389,8 +389,11 @@ catalog! {
         "TUŞLAR\n0–9     Çalışma alanına göre süz\n↑ ↓     Terminal seç\nEnter   Çalışma alanını aç\np       Salt okunur önizleme\nN       Yeni ajan\nn       Sizi bekleyenler\n/       Ara\ns       SSH ile bağlan\n+ - =   Yazı boyutu / sıfırla (GNOME X11)\nw       Kabuk başlat ya da sürdür\nd       Yerel demo\n,       Ayarlar\nEsc     Geri\nq       Çık";
     HomeFailed => "Could not read sessions.\nCheck the socket and tmux core.\nr   Retry\nq   Quit",
         "Oturumlar okunamadı.\nSoketi ve tmux çekirdeğini denetleyin.\nr   Yeniden dene\nq   Çık";
-    HomeEmpty => "No local sessions yet.\nN   Start an agent\nw   Open a shell\ns   Connect to an SSH host\nd   Try three offline examples",
-        "Henüz yerel oturum yok.\nN   Ajan başlat\nw   Kabuk aç\ns   SSH ile bir bilgisayara bağlan\nd   Üç çevrimdışı örneği dene";
+    HomeStart => "Start an agent", "Ajan başlat";
+    HomeStartOne => "Start an agent: {}", "Ajan başlat: {}";
+    HomeStartNone => "No claude or codex on the PATH", "PATH üzerinde claude/codex yok";
+    HomeEmpty => "No local sessions yet.\nN   {}\nw   Open a shell\ns   Connect to an SSH host\nd   Try three offline examples",
+        "Henüz yerel oturum yok.\nN   {}\nw   Kabuk aç\ns   SSH ile bir bilgisayara bağlan\nd   Üç çevrimdışı örneği dene";
     HomeNoMatch => "No matching panes.\nEsc   Clear filters\n0     All workspaces\nr     Refresh",
         "Eşleşen panel yok.\nEsc   Filtreleri temizle\n0     Tüm çalışma alanları\nr     Yenile";
     HomePaneGone => "Pane unavailable", "Panele erişilemiyor";
