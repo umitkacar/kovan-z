@@ -68,7 +68,7 @@ install_signed_release() (
             exit 1 ;;
     esac
     printf 'Verified installation: %s\n' "$kovan"
-    open='Open it now, in a terminal outside tmux. There the key N, a capital letter, starts claude or codex, if you have them:'
+    open='Open it now, in a terminal outside tmux, and press N, a capital letter, to choose claude or codex, if you have them:'
     found=$(command -v kovan || :)
     if [ "$found" = "$kovan" ]; then
         printf '%s\n  kovan home\n' "$open"
