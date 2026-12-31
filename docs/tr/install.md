@@ -219,7 +219,13 @@ Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komu
    "$bin/kovan" --version
    ```
 
-   Son satır yeni sürümü göstermelidir. Eski sürümü gösteriyorsa hiçbir şey değişmemiştir; nedeni üstündeki iletide yazar. Yarıda kaldıysa ve `kovan` açılmıyorsa yeni sürüm kendi klasöründen yine açılır: `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
+   Son satır yeni sürümü göstermelidir. Sonra programın eksiksiz olup olmadığına bakın:
+
+   ```sh
+   "$bin/kovan" doctor --json | grep -o '"ready":true'
+   ```
+
+   Yanıt `"ready":true` olmalıdır. Sürüm başkaysa ya da bu komut hiçbir şey yazmıyorsa burada durun ve kenar çubuklarını yenilemeyin; nedeni yukarıdaki bir iletide yazıyor olabilir. Yeni sürüm, ilk satırdaki klasörde eksiksiz durur. Onu oradan `"$new/bin/kovan"` ile başlatın, burada `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
 
 2. KOVAN sunucusundaki kenar çubuklarını yenilemek için `"$bin/kovan" open --all` komutunu çalıştırın. Başka bir sunucu için `"$bin/kovan" -L AD open --all` kullanın. Genişlikler ve odak korunur. Klavye odağı bir kenar çubuğundaysa yazmayı bitirin, çalışma paneline geçin ve komutu yeniden çalıştırın. [Otomatik açmayı kapatmadıysanız](settings.md) eksik kenar çubukları da açılır. Açık bir masa varsa **q** tuşuna basıp yeniden başlatın.
 
