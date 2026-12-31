@@ -1167,6 +1167,10 @@ const TOGETHER: usize = 64;
 const PAUSE: Duration = Duration::from_millis(200);
 /// Letters that took longer than this from the hand to the program, in milliseconds, had to wait.
 const HELD_UP: u64 = 30;
+/// With receipts a key may lie here for two seconds, and behind that it and all the others are refused. When an Enter has lain here for so long,
+/// in milliseconds, tmux is not asked once more whether the letters have left it: where it stands still again and again, each question takes a
+/// halt, and the keys behind it wait as well.
+const LAIN_LONG: u64 = 300;
 /// How long we remember whether an agent stands in a pane that a view follows.
 const ASKED_AGAIN: Duration = Duration::from_millis(500);
 /// So long a key waits while nobody can say who stands in front. A program has stopped or ended there, and its shell comes back to the
@@ -1235,8 +1239,9 @@ fn give_up_the_terminal(viewer: libc::pthread_t) {
 /// The letters that have gone to the program last, for the Enter behind them.
 #[derive(Default)]
 struct Letters {
-    /// No Enter before this.
+    /// No Enter before this, by our own clocks, and by tmux's answer behind them.
     until: Option<Instant>,
+    behind: Option<Instant>,
     /// When tmux said yes to them, and whether something has shown since then that they have left it.
     yes: Option<Instant>,
     left: bool,
@@ -1287,16 +1292,22 @@ impl Letters {
         self.left = true;
         let long = now.saturating_duration_since(asked) > Duration::from_millis(HELD_UP);
         if long || asked.saturating_duration_since(yes) > FLOWING * 2 {
-            self.until = Some(now + PAUSE);
+            self.behind = Some(now + PAUSE);
         }
     }
-    fn pause(&self, now: Instant) -> Duration {
+    /// `lain`: the Enter has lain here for long and goes by our own clocks alone.
+    fn pause(&self, lain: bool, now: Instant) -> Duration {
         self.until
+            .max(self.behind.filter(|_| !lain))
             .map_or(Duration::ZERO, |until| until.saturating_duration_since(now))
     }
     /// Whether an Enter of now may have to wait.
-    fn hold(&self, now: Instant) -> bool {
-        (self.yes.is_some() && !self.left) || !self.pause(now).is_zero()
+    fn hold(&self, lain: bool, now: Instant) -> bool {
+        self.asks(lain) || !self.pause(lain, now).is_zero()
+    }
+    /// Whether tmux has to be asked, for nothing has shown yet that they have left it.
+    fn asks(&self, lain: bool) -> bool {
+        self.yes.is_some() && !self.left && !lain
     }
 }
 
@@ -2708,7 +2719,9 @@ impl OwnWindow<'_> {
                     }
                     let enters = batch.kind == Kind::Keys && batch.bytes.first() == Some(&b'\r');
                     let soon = enters && letters.soon(typed.arrived, Instant::now());
-                    let hold = soon || enters && letters.hold(Instant::now());
+                    let here = |at| hook::since_boot().saturating_sub(at);
+                    let lain = self.fresh_input && typed.arrived.map_or(0, here) > LAIN_LONG;
+                    let hold = soon || enters && letters.hold(lain, Instant::now());
                     if hold && self.stands() == Stands::Agent("codex") {
                         let before = if soon {
                             Target::read(self.stands(), &letters.front)
@@ -2716,11 +2729,11 @@ impl OwnWindow<'_> {
                             self.asks(&frame)
                         };
                         let asked = Instant::now();
-                        if !letters.left {
+                        if letters.asks(lain) {
                             self.look_at(&mut past, rows)?;
                             letters.answered(asked, Instant::now());
                         }
-                        thread::sleep(letters.pause(Instant::now()));
+                        thread::sleep(letters.pause(lain, Instant::now()));
                         let waited = Instant::now();
                         frame = self.look_at(&mut past, rows)?;
                         // Half a picture does not say whether something is asked. A program that forgets its end holds nobody up for long.
@@ -3805,32 +3818,34 @@ mod tests {
     fn the_pause_before_an_enter_begins_when_the_letters_have_left_tmux() {
         let start = Instant::now();
         let at = |ms| start + Duration::from_millis(ms);
-        let left = |letters: &Letters, ms| letters.pause(at(ms)).as_millis();
+        let left = |letters: &Letters, ms| letters.pause(false, at(ms)).as_millis();
         let sent = |letters: &mut Letters, late, ms: u64| {
             letters.sent(late, [Some(ms); 2], format!("at {ms}"), at(ms));
         };
         // Nothing had to wait, and the next look says so at once: the Enter goes as it comes.
         let mut calm = Letters::default();
-        assert!(!calm.hold(at(0)));
+        let hold = |letters: &Letters, ms| letters.hold(false, at(ms));
+        assert!(!hold(&calm, 0));
         sent(&mut calm, false, 0);
-        assert!(
-            calm.hold(at(1)),
-            "nothing has shown yet that they have left"
-        );
+        assert!(hold(&calm, 1), "nothing has shown yet that they have left");
+        assert!(!calm.hold(true, at(1)), "an Enter that has lain long");
         calm.answered(at(40), at(41));
-        assert!(!calm.hold(at(41)));
+        assert!(!hold(&calm, 41));
         // They had to wait here: the pause counts from the yes, as nothing held them up behind it.
         let mut late = Letters::default();
         sent(&mut late, true, 0);
         late.answered(at(0), at(1));
         assert_eq!((left(&late, 1), left(&late, 200)), (199, 0));
-        assert!(late.hold(at(199)) && !late.hold(at(200)));
+        assert!(hold(&late, 199) && !hold(&late, 200));
         // tmux was halted behind its yes: for letters that had to wait and for those that had not, the pause counts from its next answer.
         for waited in [true, false] {
             let mut halted = Letters::default();
             sent(&mut halted, waited, 0);
             halted.answered(at(1), at(251));
             assert_eq!(left(&halted, 251), 200, "{waited}");
+            // One that has lain here for long goes by our own clocks, as if nobody had asked.
+            assert!(!halted.hold(true, at(251)));
+            assert_eq!(halted.hold(true, at(150)), waited);
         }
         // Nobody asked for a long time, so nobody knows when they left.
         let mut unknown = Letters::default();
