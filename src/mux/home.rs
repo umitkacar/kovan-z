@@ -1407,7 +1407,13 @@ fn picker(socket: Vec<String>, groups: Groups, failure: &str) -> io::Result<Open
             }
             K::Char('p') if !home.filtered().is_empty() => home.preview = !home.preview,
             K::Char('n') => {
-                home.active_only = !home.active_only;
+                // The filter. With nothing to filter somebody may have meant the other N, and no filter
+                // stays on behind them: it would hide the first session that comes.
+                let nothing = home.data.is_empty() && !home.reading && !home.scan_failed;
+                if nothing {
+                    message = Msg::HomeShift.text(home.lang);
+                }
+                home.active_only = !home.active_only && !nothing;
                 home.preview = false;
                 home.selected = 0;
             }
@@ -2182,7 +2188,7 @@ mod tests {
     fn an_empty_home_names_the_agents_that_n_would_offer() {
         let some = |names: &[&str]| Some(names.iter().map(|n| (*n).to_owned()).collect());
         let cases: [(Option<Vec<String>>, &str, &str); 5] = [
-            (None, "Start an agent", "Ajan başlat"),
+            (None, "Choose agent", "Ajan seç"),
             (
                 some(&[]),
                 "No claude or codex on the PATH",
@@ -2190,18 +2196,14 @@ mod tests {
             ),
             (
                 some(&["claude"]),
-                "Start an agent: claude",
-                "Ajan başlat: claude",
+                "Choose agent: claude",
+                "Ajan seç: claude",
             ),
-            (
-                some(&["codex"]),
-                "Start an agent: codex",
-                "Ajan başlat: codex",
-            ),
+            (some(&["codex"]), "Choose agent: codex", "Ajan seç: codex"),
             (
                 some(&["claude", "codex"]),
-                "Start an agent: claude, codex",
-                "Ajan başlat: claude, codex",
+                "Choose agent: claude, codex",
+                "Ajan seç: claude, codex",
             ),
         ];
         for (offers, en, tr) in cases {
@@ -2236,6 +2238,20 @@ mod tests {
                     view.replace(vec![space("default", "$1", "local")]);
                     assert!(plain(&mut view));
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn what_n_answers_stands_whole_at_80_columns() {
+        for lang in [Lang::En, Lang::Tr] {
+            for answer in [Msg::HomeInsideTmux, Msg::HomeNoAgent, Msg::HomeShift] {
+                let mut view = Home {
+                    lang,
+                    note: answer.text(lang).into(),
+                    ..Home::default()
+                };
+                assert!(drawn(&mut view).contains(answer.text(lang)));
             }
         }
     }

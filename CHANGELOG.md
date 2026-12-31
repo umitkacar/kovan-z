@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **An empty Home names the agents that N can start,** before you press the key: `claude`, `codex` or both, or that neither is on the `PATH`.
+- **An empty Home names the agents that you can choose with N,** before you press the key: `claude`, `codex` or both, or that neither is on the `PATH`.
 - [`kovan modules questions NAME --json`](docs/cli.md#modules) asks a module that offers it for three numbers about questions put to several names: how many still wait, how many have ended and are not marked, and how many answers came after the end. KOVAN receives the three numbers alone, and what is not known is `null`, never 0. Linux only for now.
 - [`kovan modules turns NAME --json`](docs/cli.md#modules) asks a module that offers it which next step its open tasks wait for, and `kovan modules recent NAME --json` how many decisions there are and what the last 24 hours have brought. KOVAN receives the numbers alone, and what is not known is `null`, never 0. Linux only for now.
 - With the experimental `--fresh-input` a Ctrl+C right behind a letter reaches an agent that writes without a pause. It was refused together with the letter.

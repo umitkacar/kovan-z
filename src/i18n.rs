@@ -380,7 +380,7 @@ catalog! {
     HomeNoFolder => "  No such folder {}▏  Esc Back", "  Böyle bir klasör yok {}▏  Esc Geri";
     HomeNewTask => "  Task {}▏  Enter Preview  Esc Back", "  Görev {}▏  Enter Önizle  Esc Geri";
     HomeNoTask => "  Not with - first or ';' last: {}▏  Esc Back", "  Başta - ya da sonda ';' olmaz: {}▏  Esc Geri";
-    HomeNoAgent => "Neither claude nor codex is on the PATH.", "PATH üzerinde claude da codex de yok.";
+    HomeNoAgent => "No claude or codex on the PATH. w opens a shell.", "PATH üzerinde claude/codex yok. w kabuk açar.";
     HomeShell => "New shell", "Yeni kabuk";
     HomeDemo => "Local demo", "Yerel demo";
     HomeShortcuts => "  ?  Shortcuts", "  ?  Kısayollar";
@@ -389,8 +389,9 @@ catalog! {
         "TUŞLAR\n0–9     Çalışma alanına göre süz\n↑ ↓     Terminal seç\nEnter   Çalışma alanını aç\np       Salt okunur önizleme\nN       Yeni ajan\nn       Sizi bekleyenler\n/       Ara\ns       SSH ile bağlan\n+ - =   Yazı boyutu / sıfırla (GNOME X11)\nw       Kabuk başlat ya da sürdür\nd       Yerel demo\n,       Ayarlar\nEsc     Geri\nq       Çık";
     HomeFailed => "Could not read sessions.\nCheck the socket and tmux core.\nr   Retry\nq   Quit",
         "Oturumlar okunamadı.\nSoketi ve tmux çekirdeğini denetleyin.\nr   Yeniden dene\nq   Çık";
-    HomeStart => "Start an agent", "Ajan başlat";
-    HomeStartOne => "Start an agent: {}", "Ajan başlat: {}";
+    HomeStart => "Choose agent", "Ajan seç";
+    HomeShift => "Shift+N chooses an agent.", "Ajan seçmek için Shift+N.";
+    HomeStartOne => "Choose agent: {}", "Ajan seç: {}";
     HomeStartNone => "No claude or codex on the PATH", "PATH üzerinde claude/codex yok";
     HomeEmpty => "No local sessions yet.\nN   {}\nw   Open a shell\ns   Connect to an SSH host\nd   Try three offline examples",
         "Henüz yerel oturum yok.\nN   {}\nw   Kabuk aç\ns   SSH ile bir bilgisayara bağlan\nd   Üç çevrimdışı örneği dene";
@@ -416,8 +417,8 @@ catalog! {
     HomeStill => "This server does not answer now. r retries.", "Bu sunucu şu an yanıt vermiyor. r yeniden dener.";
     // It has to fit beside the list of workspaces in 80 columns.
     HomeAnyway => "Server does not answer. Enter: try anyway   r: read again", "Sunucu yanıt vermiyor. Enter: yine de dene   r: yenile";
-    HomeInsideTmux => "Use a regular terminal to attach. You are already inside tmux.",
-        "Bağlanmak için normal bir terminal açın. Şu an tmux içindesiniz.";
+    HomeInsideTmux => "Inside tmux: use a regular terminal.",
+        "tmux içindesiniz: normal bir terminal açın.";
     HomeMoved => "Pane moved or closed. Select it again.", "Panel taşınmış ya da kapanmış. Yeniden seçin.";
     HomeExited => "Process exited. Choose a live pane.", "Program kapanmış. Çalışan bir panel seçin.";
     HomeCopyMode => "Pane in copy mode. Exit copy mode in its terminal first.",

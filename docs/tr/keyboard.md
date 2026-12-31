@@ -22,7 +22,7 @@ En sık kullanılan tuşlar. Tüm ekranlar ve ayrıntılar için İngilizce ası
 | **?** | Tuş yardımı |
 | **q** | Çık |
 
-Listede hiç panel yoksa **N** satırında, başlatabileceği ajanlar yazar: `claude` ve `codex` programlarından `PATH` üzerinde olanlar. Bunlar çalışan oturumlar değil, programlardır; hiçbiri başlatılmış değildir.
+Listede hiç panel yoksa **N** satırında, orada seçebileceğiniz ajanlar yazar: `claude` ve `codex` programlarından `PATH` üzerinde olanlar. Bunlar çalışan oturumlar değil, programlardır; hiçbiri başlatılmış değildir. Hiç oturum yokken küçük **n** yalnızca ajan seçmek için **Shift+N** gerektiğini söyler.
 
 ## Kenar çubuğu (`kovan open`, `kovan start`)
 

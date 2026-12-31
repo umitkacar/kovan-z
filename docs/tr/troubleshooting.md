@@ -118,7 +118,7 @@ düzelir. Henüz bir çaresini bilmiyoruz.
 | `home requires a terminal; use list for JSON` | Ana ekran bir boru üzerinden çalıştı | Betiklerde `kovan list` ya da `kovan home --groups DOSYA --json` kullanın |
 | Ana ekranda *Oturumlar okunamadı.* (*Could not read sessions.*) | Hiç oturum bulunamadı ve en az bir sunucu "no server running" dışında bir hatayla yanıt verdi | Soketi ve tmux çekirdeğini (`make core`) denetleyin. Yeniden denemek için **r** |
 | Ana ekranda *Henüz yerel oturum yok.* (*No local sessions yet.*) | Taranan soketlerde çalışan sunucu yok | Kabuk için **w**, tanıtım için **d**, SSH için **s** |
-| `Bağlanmak için normal bir terminal açın. Şu an tmux içindesiniz.` (`Use a regular terminal to attach. You are already inside tmux.`) | Ana ekrandan tmux içinde bir panel açıldı | Ana ekranı sıradan bir terminalden çalıştırın |
+| `tmux içindesiniz: normal bir terminal açın.` (`Inside tmux: use a regular terminal.`) | Ana ekrandan tmux içinde bir panel açıldı | Ana ekranı sıradan bir terminalden çalıştırın |
 | `Panel kopyalama kipinde. Önce kendi terminalinde bu kipten çıkın.` (`Pane in copy mode. Exit copy mode in its terminal first.`) | Ana ekranda seçilen panel kopyalama kipinde | O panelde kopyalama kipinden çıkın |
 | `the tmux server did not answer in time` | tmux sunucusu zamanında yanıt vermedi: bir kişi için 10, okuyan bir betik için 3 saniye | Bilgisayar çok yoğun ya da sunucu duruyor. Yüküne bakın. Komut bir şey oluşturuyorsa yeniden denemeden önce `kovan list` çıktısına bakın: tmux duyduğunu, devam eder etmez yapar; iş yine de yapılmış olabilir |
 | `demo is incomplete; press q in a remaining example before reopening` | Önceki tanıtım yarı kapanmış | Kalan örnekte **q**'ya basın, sonra yeniden `kovan demo` çalıştırın |
