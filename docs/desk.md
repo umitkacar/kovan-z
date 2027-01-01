@@ -103,7 +103,32 @@ keyboard = true
 
 Run `kovan -S /absolute/path/to/your/socket desk --operator --groups teams.toml` outside tmux. The initial focus is on the list to protect existing drafts. Click a pane or press **Enter** to type on the right. **F9** returns to the list. **F10** focuses the current terminal. Other clients sharing that session can see focus changes.
 
-Only use this on a trusted local account. The grant applies to the whole socket and is checked at launch. End the desk before revoking the grant. Ordinary `desk`, `--monitor`, `--interactive` and SSH machine policies stay unchanged.
+Only use this on a trusted local account. The grant applies to the whole socket. It changes nothing for an ordinary `desk`, `--monitor`, `--interactive` and the policies of SSH machines.
+
+#### Take the right away again
+
+Since 0.9.0-alpha.25 KOVAN looks at the file once a second for as long as the terminal is open, and not only at launch.
+
+- **To end it,** remove the file or write `keyboard = false` into it. The open terminal closes by itself and says why. That takes about a second when the file says no, and a few seconds when the file is gone, is not valid or is not private any more.
+- **To change the file and go on typing,** write the new one beside it, with mode `0600`, and lay it over the old one: `mv operator.toml.new operator.toml`. Do not take the old one away first: a few seconds without a file are a no.
+- **What goes on:** the session and the programs in it. KOVAN closes this one terminal, and no session and no server. If you were typing when it closed, look at the last line and at what came last before you send it again.
+- **Then** the list says `Terminal ended. Close: F9, then q`. Press **F9**, then **q**.
+
+In `desk --interactive` the whole window, which **F9** then **w** opens, closes in the same way when `activity.toml` begins to name that server, or is not valid any more. The view of a single pane asks before each key instead, and ends at the next one.
+
+A desk that an older KOVAN has opened looks at the file at launch only, also when you have updated since. End that desk before you take its right away.
+
+The file is a rule among people who share this account and no wall: whoever can log in there can type with tmux alone.
+
+#### Count the attached terminals
+
+```sh
+kovan -S /absolute/path/to/your/socket desk --clients
+```
+
+It says how many terminals are attached to this server now, in every session and also those that only look. For the server of `kovan start`, write `kovan -L kovan desk --clients`. It counts terminals and not people: one person can have several open. What each answer means stands in the [CLI reference](cli.md#desk---clients).
+
+**A zero does not say that nobody can type there.** The view of a single pane is not counted; it asks for the right before each key. Nor is a terminal that somebody has suspended; it can come back.
 
 ### Keys on every desk
 
