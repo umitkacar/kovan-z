@@ -2,7 +2,7 @@
 
 # Komut başvurusu
 
-Bu sayfa KOVAN 0.9.0-alpha.24 sürümünde `kovan --help` çıktısındaki tüm komutları, alt komutların yardım ekranlarını (`kovan flow --help`, `kovan inbox --help`, `kovan review --help`) ve KOVAN’ın kendi çalıştırdığı iç komutları açıklar. JSON alanları için [json-api.md](json-api.md), süreçlerin birlikte nasıl çalıştığı için [architecture.md (İngilizce)](../architecture.md) sayfasına bakın.
+Bu sayfa KOVAN 0.9.0-alpha.25 sürümünde `kovan --help` çıktısındaki tüm komutları, alt komutların yardım ekranlarını (`kovan flow --help`, `kovan inbox --help`, `kovan review --help`) ve KOVAN’ın kendi çalıştırdığı iç komutları açıklar. JSON alanları için [json-api.md](json-api.md), süreçlerin birlikte nasıl çalıştığı için [architecture.md (İngilizce)](../architecture.md) sayfasına bakın.
 
 Yazım: köşeli ayraç isteğe bağlı bölümü, `A | B` ikisinden birini gösterir. Büyük harfli sözcüklerin yerine kendi değerinizi yazarsınız. `%ID`, `%5` gibi bir tmux panel kimliğidir. Kutulardaki yardım metinleri ve hata iletileri, programın İngilizce yazdığı biçimdedir.
 
@@ -880,7 +880,7 @@ Bu anahtarlar KOVAN'ı bağlar. Ajan ise sizin haklarınızla çalışır: dosya
 ## Sürüm ve yardım
 
 ```text
-kovan --version | -V      # "kovan 0.9.0-alpha.24" yazar. KOVAN_BUILD_REVISION ile derlenmişse sonuna " (COMMIT)",
+kovan --version | -V      # "kovan 0.9.0-alpha.25" yazar. KOVAN_BUILD_REVISION ile derlenmişse sonuna " (COMMIT)",
                           # KOVAN_BUILD_ID de verildiyse " (COMMIT, build ID)", revizyon yoksa " (build ID)";
                           # ID = 1-64 karakter, A-Z a-z 0-9 . _ + -; başka her şey dışarıda bırakılır
 kovan --help | -h | help  # genel yardımı standart çıktıya yazar, kod 0
@@ -1034,4 +1034,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: afae4ac4b1f1 -->
+<!-- en: d11e609c7d2a -->

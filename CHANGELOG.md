@@ -1,6 +1,6 @@
 # KOVAN changelog
 
-## Unreleased
+## 0.9.0-alpha.25 · distribution candidate
 
 - **An open terminal of a desk closes when its right to type is taken away.** Until now the owner's file was looked at only when the terminal was opened. Now KOVAN looks once a second. What runs there goes on. See [Take the right away again](docs/desk.md#take-the-right-away-again).
 - **`kovan -S PATH desk --clients` says how many terminals are attached to a server now.** When it cannot know, it says so and gives no number. See [the command](docs/cli.md#desk---clients).
