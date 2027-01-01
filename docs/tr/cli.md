@@ -999,7 +999,7 @@ Bir duraklama, yapıştırmanın bittiğini kanıtlamaz; işaretsiz bir yapışt
 
 Görünüm başlarken terminalinizden yapıştırma işareti ister ve bunları şu anda koyup koymadığını sorar (`ESC [?2004$p`). Hayır diyen ya da bu soruyu bilmeyen terminal kanıt vermez; orada görünüm her metinden sonra sorar. GNOME Terminal, tmux 3.8 ve KOVAN Desktop yanıtlar. Hiçbir soru, görünümle terminaliniz arasındaki bir programın ötesini göremez: işaretleri bilen bir çoğullayıcı, çevresindeki terminal hiç koymasa da kendi adına yanıt verir.
 
-Son satırda sorar: `Type 4821 to leave`. Rakamlar her seferinde yenidir. Yarım saniye başka bir şey gelmedikten sonra sayılırlar, başka bir tuş onları siler. Rakamlar yazılmazsa görünüm, 30 saniye hiçbir şey gelmeyince çıkar. macOS'ta görünüm Linux'takinden daha sık sorabilir, çünkü oradaki terminal bir seferde daha az verir ve görünüm bir yapıştırmanın bittiğini her zaman anlayamaz. Bundan sonra gelen, görünümün arkasındaki programa ulaşır; bir kabuk onu satır satır çalıştırır. Metnin ardından TERM gönderen bir betik terminali kapatmalı, beklemeli ya da KILL kullanmalıdır. Büyük bir metni bu görünüme değil, programın kendi penceresine yapıştırın.
+Son satırda sorar: `Çıkmak için 4821 yazın`. Rakamlar her seferinde yenidir. Yarım saniye başka bir şey gelmedikten sonra sayılırlar; Enter dışında başka bir tuş onları siler. Rakamlar yazılmazsa görünüm, 30 saniye hiçbir şey gelmeyince çıkar. macOS'ta görünüm Linux'takinden daha sık sorabilir, çünkü oradaki terminal bir seferde daha az verir ve görünüm bir yapıştırmanın bittiğini her zaman anlayamaz. Bundan sonra gelen, görünümün arkasındaki programa ulaşır; bir kabuk onu satır satır çalıştırır. Metnin ardından TERM gönderen bir betik terminali kapatmalı, beklemeli ya da KILL kullanmalıdır. Büyük bir metni bu görünüme değil, programın kendi penceresine yapıştırın.
 
 Görünümün çevresindeki terminali artık kimse okumuyorsa, örneğin penceresi donmuşsa, TERM, HUP, INT ve QUIT onu yine de bitirir: Orada iki saniye hiçbir şey kımıldamazsa okunmadan kalan atılır. Yavaş okunan bir terminal ise hepsini alır.
 
@@ -1039,4 +1039,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: 3748c4697dd6 -->
+<!-- en: 175df1373b52 -->
