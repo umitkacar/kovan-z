@@ -632,14 +632,28 @@ def looks(one, two):
     need(15 < took < 27, f"the look took {took:.0f} s")
 
     # The name is not found, the page is not there, and the release has no signed list: three things for a person.
-    for words, end, why in (("no network", "exit 6", "not-reached"), ("no page", "exit 22", "no-number"),
-                            ("no signed list", f'case "$*" in *install.sh) echo version={NEXT};; *) exit 22;; esac', "not-signed")):
+    def answers(number, script=f"version={NEXT}"):
+        """The page is there, and for all else the other side answers with this number, as curl says it with -f and --write-out."""
+        return f"case \"$*\" in *install.sh) printf '{script}\\n\\n200';; *) printf '\\n{number}'; exit 22;; esac"
+    for words, end, why in (("no network", "printf '\\n000'; exit 6", "not-reached"), ("no page", "printf '\\n404'; exit 22", "no-number"),
+                            ("no signed list", answers(404), "not-signed"), ("a list that was taken away", answers(410), "not-signed"),
+                            *((f"the page, {n}", f"printf '\\n{n}'; exit 22", "not-now") for n in (403, 429, 500, 503)),
+                            *((f"the list, {n}", answers(n), "not-now") for n in (429, 503)),
+                            ("an answer without its number", "echo version=9.9.9", "not-reached"), ("a page too long", "exit 63", "no-number")):
         says(words, None, "unknown", None, why, PATH=front(end))
+    done, _ = check(None, PATH=front("printf '\\n503'; exit 22"))
+    need("GitHub answered, but it does not give the page now." in done.stdout, "what a person reads when GitHub is out of order")
+    # A pipe under the name of a file holds nobody up.
+    pipe = copy(one, "looked-pipe")
+    (pipe / "install.sh").rename(ROOT / "install-away")
+    os.mkfifo(pipe / "install.sh")
+    need(says("a pipe in the folder", pipe, "unknown", None, "wrong-folder") < 5, "a pipe holds the look up")
     # What goes out: two addresses, and no word of this KOVAN or of this person.
     asked = ROOT / "asked"
-    says("what is asked", None, "unknown", None, "not-signed", PATH=front(f'echo "$*" >> {asked}; case "$*" in *install.sh) echo version={NEXT};; *) exit 22;; esac'))
+    says("what is asked", None, "unknown", None, "not-signed", PATH=front(f"printf '%s\\n' \"$*\" >> {asked}; {answers(404)}"))
     lines = asked.read_text()
     asked.rename(ROOT / "asked-seen")
+    lines = lines.replace("\\n%{http_code}", "NUMBER")
     need(len(lines.splitlines()) == 2 and NOW not in lines and "-H" not in lines and "-A" not in lines.split() and "user-agent" not in lines.lower(), f"what goes out: {lines}")
     need(all("https://" in line and "github" in line for line in lines.splitlines()), f"another address: {lines}")
 

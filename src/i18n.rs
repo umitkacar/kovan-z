@@ -655,6 +655,7 @@ catalog! {
     LookCurrent => "No newer version was offered. You have {}.", "Daha yeni bir sürüm sunulmuyor. Sizdeki: {}.";
     LookUnknown => "Could not find out whether there is a newer KOVAN: {}. You have {}.", "Daha yeni bir KOVAN olup olmadığı öğrenilemedi: {}. Sizdeki: {}.";
     LookNotReached => "GitHub could not be reached", "GitHub'a ulaşılamadı";
+    LookNotNow => "GitHub answered, but it does not give the page now", "GitHub yanıt verdi, ama sayfayı şu an vermiyor";
     LookTooLate => "it took longer than 20 seconds", "20 saniyeden uzun sürdü";
     LookNoNumber => "the page names no version", "sayfada sürüm numarası yok";
     LookNotSigned => "the signature could not be confirmed", "imza doğrulanamadı";

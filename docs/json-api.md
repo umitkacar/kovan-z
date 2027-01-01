@@ -605,7 +605,7 @@ KOVAN starts the module as `CAPABILITY recent --json`, and it writes `{"decision
 | `here` | The version of the KOVAN that you called |
 | `offered` | The version that the page names, when the owner has signed it and the signed list has a package for this computer; else `null`. Nobody here knows whether it is the newest |
 | `state` | `newer`: `offered` is later than `here`. `current`: it is not; it can be older, so never advise it. `unknown`: see `why` |
-| `why` | `null`, or for `unknown`: `not-reached`, `too-late`, `no-number`, `not-signed`, `not-for-this-computer`, `no-tool` (`curl` or `ssh-keygen`) or `wrong-folder` (`KOVAN_ARCHIVE_DIR`) |
+| `why` | `null`, or for `unknown`: `not-reached`, `not-now` (GitHub answered and refused, as when it is out of order), `too-late`, `no-number`, `not-signed`, `not-for-this-computer`, `no-tool` (`curl` or `ssh-keygen`) or `wrong-folder` (`KOVAN_ARCHIVE_DIR`) |
 | `how` | How this copy gets a newer one: `kovan-update`, `package` (Ubuntu), `homebrew`, `npm` or `source` |
 | `observed_at_ms` | When it was looked at, in milliseconds since 1970 |
 

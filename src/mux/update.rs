@@ -789,6 +789,7 @@ const LOOK: Duration = Duration::from_secs(20);
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Why {
     NotReached,
+    NotNow,
     TooLate,
     NoNumber,
     NotSigned,
@@ -801,6 +802,7 @@ impl Why {
     fn words(self) -> (&'static str, Msg) {
         match self {
             Why::NotReached => ("not-reached", Msg::LookNotReached),
+            Why::NotNow => ("not-now", Msg::LookNotNow),
             Why::TooLate => ("too-late", Msg::LookTooLate),
             Why::NoNumber => ("no-number", Msg::LookNoNumber),
             Why::NotSigned => ("not-signed", Msg::LookNotSigned),
@@ -927,8 +929,12 @@ fn small(
     absent: Why,
 ) -> Result<Vec<u8>, Why> {
     if let Some(folder) = own {
-        let mut bytes = Vec::new();
-        return fs::File::open(folder.join(name))
+        let (file, mut bytes) = (folder.join(name), Vec::new());
+        // A pipe under that name would hold the look for good.
+        if !file.metadata().is_ok_and(|meta| meta.is_file()) {
+            return Err(Why::WrongFolder);
+        }
+        return fs::File::open(file)
             .and_then(|file| file.take(SMALL).read_to_end(&mut bytes))
             .map(|_| bytes)
             .map_err(|_| Why::WrongFolder);
@@ -937,11 +943,16 @@ fn small(
     let left = end.saturating_duration_since(Instant::now());
     curl.args(["--proto", "=https", "--proto-redir", "=https"])
         .args(["--max-time", &left.as_secs().max(1).to_string()])
-        .args(["--max-filesize", &SMALL.to_string(), "-fsSL", address]);
-    match within(curl, None, end)? {
-        (Some(0), bytes) => Ok(bytes),
-        // It has answered, and there is no such file, or one that is none of ours.
-        (Some(22 | 63), _) => Err(absent),
+        .args(["--max-filesize", &SMALL.to_string()])
+        // Behind the file it says with which number the other side has answered: its own exit status is one for every refusal.
+        .args(["--write-out", "\\n%{http_code}", "-fsSL", address]);
+    let (status, mut bytes) = within(curl, None, end)?;
+    let number = bytes.split_off(bytes.len().saturating_sub(4));
+    match (status, number.as_slice()) {
+        (Some(0), b"\n200") => Ok(bytes),
+        // There is no such file, or one that is none of ours.
+        (Some(22), b"\n404" | b"\n410") | (Some(63), _) => Err(absent),
+        (Some(22), _) => Err(Why::NotNow),
         (Some(28), _) => Err(Why::TooLate),
         _ => Err(Why::NotReached),
     }
@@ -975,7 +986,7 @@ fn through(bytes: &[u8]) -> io::Result<io::PipeReader> {
     Ok(from)
 }
 
-/// The exit status of a program and what it has written, at most `SMALL`. At the end of the time it is ended.
+/// The exit status of a program and what it has written, little more than `SMALL` at most. At the end of the time it is ended.
 fn within(
     mut command: Command,
     input: Option<Vec<u8>>,
@@ -996,7 +1007,8 @@ fn within(
     let output = child.stdout.take().map(|pipe| {
         super::aside(move || {
             let mut bytes = Vec::new();
-            pipe.take(SMALL).read_to_end(&mut bytes).map(|_| bytes)
+            // With room for the number behind a file of the greatest size.
+            pipe.take(SMALL + 4).read_to_end(&mut bytes).map(|_| bytes)
         })
     });
     let Ok(Some(status)) = child.wait_timeout(left()) else {
