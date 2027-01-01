@@ -97,7 +97,7 @@ It installs the ready, signed program for your account. Nothing is built, and no
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-The [installer](install.sh) fetches release **0.9.0-alpha.23** and checks the owner's
+The [installer](install.sh) fetches release **0.9.0-alpha.24** and checks the owner's
 [signature](docs/install.md#check-the-signature) and the SHA-256 before it installs KOVAN with its own tmux.
 When a check fails, it installs nothing and says why.
 Use the **Verified installation** path it prints. If an older installation
