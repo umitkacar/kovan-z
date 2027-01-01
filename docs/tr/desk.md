@@ -74,7 +74,7 @@ Ayrı bir operatör kurulumunda masadan yazabilmek, kurulumun sahibinin bir dosy
 
 `desk --interactive` içinde **F9**, sonra **w** ile açılan tam pencere de, `activity.toml` o sunucunun adını içermeye başladığında ya da geçerliliğini yitirdiğinde aynı biçimde kapanır. Tek panel görünümü ise her tuştan önce izne bakar ve bir sonraki tuşta kapanır.
 
-tmux durmuşken izin kalkar ve tmux tam o anda yeniden çalışmaya başlarsa KOVAN son satırda `Çıkmak için 4821 yazın` diye sorabilir. Rakamlar her seferinde yenidir. Kısa bir süre bekleyin, orada yazan dört rakamı yazın ve **Enter** tuşuna basın. Rakamları yazmazsanız komut satırı, hiçbir tuşa basılmadan geçen yaklaşık 30 saniyenin sonunda geri gelir; her tuş süreyi yeniden başlatır. 0.9.0-alpha.25'te yalnızca beklemek işe yarar.
+tmux durmuşken izin kalkar ve tmux tam o anda yeniden çalışmaya başlarsa KOVAN son satırda `Çıkmak için 4821 yazın` diye sorabilir. Rakamlar her seferinde yenidir. Kısa bir süre bekleyin, orada yazan dört rakamı yazın ve hemen **Enter** tuşuna basın. Komut satırı daha önce geri geldiyse **Enter**'a basmayın; tuş o anda orada duran programa gider. Rakamları yazmazsanız komut satırı, hiçbir tuşa basılmadan geçen yaklaşık 30 saniyenin sonunda geri gelir; her tuş süreyi yeniden başlatır. 0.9.0-alpha.25'te yalnızca beklemek işe yarar.
 
 `su` ile geçilen başka bir hesapta KOVAN terminalinizi ikinci kez açamaz. O hesaba kendi terminalinde doğrudan giriş yapın ve masayı orada açın.
 
