@@ -63,6 +63,25 @@ Kendi sunucu ve oturum adlarınızı yazın; sunucuyu `-L` belirler. Bu ayar aç
 - Tek panel görünümünde panel sona ererse masa kapanır. Sunucu yanıt vermeyi keserse bağlantı düzeldiğinde listede **Enter** ile paneli yeniden açın.
 - Kopyalama kipindeki bir panel açılmaz. Tek başına izlediğiniz panel kopyalama kipine girerse masa kapanır. Kaynakta bu kipten çıktıktan sonra masayı yeniden açın.
 
+## Yazma iznini geri alma
+
+Ayrı bir operatör kurulumunda masadan yazabilmek, kurulumun sahibinin bir dosyada verdiği izne bağlıdır. İznin nasıl verildiğini İngilizce sayfa anlatır: [Local operator keyboard](../desk.md#local-operator-keyboard). KOVAN 0.9.0-alpha.25'ten beri bu dosyaya yalnızca açılışta değil, terminal açık kaldığı sürece saniyede bir bakar.
+
+- **İzni geri almak için** dosyayı kaldırın ya da içine `keyboard = false` yazın. Açık terminal kendiliğinden kapanır ve nedenini yazar. Dosya izin vermediğinde bu bir iki saniye sürer; dosya yerinde değilse, geçersizse ya da artık yalnızca sahibine açık değilse birkaç saniye.
+- **Dosyayı değiştirip yazmayı sürdürmek için** yenisini `0600` kipiyle yanına kaydedin ve eskisinin üzerine taşıyın: `mv operator.toml.new operator.toml`. Eskisini önce kaldırmayın; dosya birkaç saniye yerinde olmazsa izin kalkmış sayılır.
+- **Neler sürer:** oturum ve içindeki programlar. KOVAN yalnızca bu terminali kapatır, oturumu ya da sunucuyu kapatmaz. Terminal siz yazarken kapandıysa yeniden göndermeden önce son satıra ve son çıktıya bakın.
+- **Sonra** listede `Terminal bitti. Kapat: F9, sonra q` yazar. **F9**, ardından **q** tuşuna basın.
+
+`desk --interactive` içinde **F9**, sonra **w** ile açılan tam pencere de, `activity.toml` o sunucunun adını içermeye başladığında ya da geçerliliğini yitirdiğinde aynı biçimde kapanır. Tek panel görünümü ise her tuştan önce izne bakar ve bir sonraki tuşta kapanır.
+
+tmux durmuşken izin kalkar ve tmux tam o anda yeniden çalışmaya başlarsa komut satırı, hiçbir tuşa basılmadan geçen yaklaşık 30 saniyenin sonunda geri gelir. Her tuş süreyi yeniden başlatır; komut satırı gelene kadar klavyeye dokunmayın.
+
+`su` ile geçilen başka bir hesapta KOVAN terminalinizi ikinci kez açamaz. O hesaba kendi terminalinde doğrudan giriş yapın ve masayı orada açın.
+
+Daha eski bir KOVAN'ın açtığı masa, siz sonradan güncellemiş olsanız da dosyaya yalnızca açılışta bakar. İzni geri almadan önce o masayı kapatın.
+
+Bu dosya, aynı hesabı paylaşanlar arasında bir kuraldır, duvar değildir: o hesaba girebilen kişi yalnızca tmux ile de yazabilir.
+
 ## Kaç terminal bağlı?
 
 ```sh

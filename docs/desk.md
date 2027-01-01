@@ -109,7 +109,7 @@ Only use this on a trusted local account. The grant applies to the whole socket.
 
 Since 0.9.0-alpha.25 KOVAN looks at the file once a second for as long as the terminal is open, and not only at launch.
 
-- **To end it,** remove the file or write `keyboard = false` into it. The open terminal closes by itself and says why. That takes about a second when the file says no, and a few seconds when the file is gone, is not valid or is not private any more.
+- **To end it,** remove the file or write `keyboard = false` into it. The open terminal closes by itself and says why. That takes one to two seconds when the file says no, and a few seconds when the file is gone, is not valid or is not private any more.
 - **To change the file and go on typing,** write the new one beside it, with mode `0600`, and lay it over the old one: `mv operator.toml.new operator.toml`. Do not take the old one away first: a few seconds without a file are a no.
 - **What goes on:** the session and the programs in it. KOVAN closes this one terminal, and no session and no server. If you were typing when it closed, look at the last line and at what came last before you send it again.
 - **Then** the list says `Terminal ended. Close: F9, then q`. Press **F9**, then **q**.
