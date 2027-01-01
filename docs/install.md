@@ -199,7 +199,7 @@ Look first which version you have: `kovan --version`.
 
 ### With kovan update
 
-This command is new in 0.9.0-alpha.24. It has been tried on Linux and on a Mac with Apple Silicon, with releases made for the trial. On Linux a test copy with a lower number has also fetched a published release from its public address and changed to it, while work went on. Nobody has gone from one published version to the next this way yet. If it does not work for you, leave your KOVAN as it is and put the new version [beside it](#beside-the-one-you-have).
+This command is new in 0.9.0-alpha.24. It has gone from the published 0.9.0-alpha.24 to the published 0.9.0-alpha.25 over the public address, and back with `--back`, on Linux and on a Mac with Apple Silicon, while work went on. If it does not work for you, leave your KOVAN as it is and put the new version [beside it](#beside-the-one-you-have).
 
 1. Type it in a terminal:
 
