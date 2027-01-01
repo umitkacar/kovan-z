@@ -439,14 +439,7 @@ pub fn classify_with_progress(
     if let Some(reason) = startup::blocked(id, screen) {
         return ("blocked".into(), reason.into());
     }
-    let (state, rule) = manifest::evaluate(
-        id,
-        manifest::DetectionInput {
-            screen,
-            osc_title: title,
-            osc_progress: progress,
-        },
-    );
+    let (state, rule) = evaluate(id, screen, title, progress);
     // A live turn, approval or transcript still wins over the retry hint.
     if rule == "live_prompt_box" && capture.as_ref().is_some_and(|c| c.retry) {
         return ("unknown".into(), "last_turn_failed".into());
@@ -466,6 +459,36 @@ pub fn classify_with_progress(
     read
 }
 
+// The bundled rules. The panel that a person opens in Codex with /status stands in the place of the
+// composer, and above it is the talk: the weak rule takes old words there for a question.
+fn evaluate(id: &str, screen: &str, title: &str, progress: &str) -> (&'static str, &'static str) {
+    let read = |screen| {
+        manifest::evaluate(
+            id,
+            manifest::DetectionInput {
+                screen,
+                osc_title: title,
+                osc_progress: progress,
+            },
+        )
+    };
+    match read(screen) {
+        (_, "weak_blocker") if id == "codex" && ends_with_status(screen) => read(""),
+        found => found,
+    }
+}
+
+// The whole last row of that panel, which a narrow pane can break once. "esc close" alone is not
+// enough: a page on which Codex waits for somebody to sign in ends with it too.
+fn ends_with_status(screen: &str) -> bool {
+    const FOOT: &str = "←/→ tabs · ↑/↓/j/k select · c copy all · esc close";
+    let blank = |c: char| c.is_whitespace() || c == '│';
+    let mut rows = screen.trim_end_matches(blank).lines().rev();
+    let (last, above) = (rows.next().unwrap_or(""), rows.next().unwrap_or(""));
+    let broken = format!("{} {}", above.trim_matches(blank), last.trim_matches(blank));
+    last.trim_matches(blank) == FOOT || broken == FOOT
+}
+
 // Everything `classify` decides after the bundled rules have read the screen.
 // Split out so a test can supply a reading the bundled rules do not produce.
 fn refine(
@@ -478,14 +501,7 @@ fn refine(
 ) -> (String, String) {
     // A title can lag a newly displayed approval dialog or transcript viewer.
     if rule == "osc_title_working" && matches!(id, "claude" | "codex" | "qwen" | "hermes" | "amp") {
-        let (screen_state, screen_rule) = manifest::evaluate(
-            id,
-            manifest::DetectionInput {
-                screen,
-                osc_title: "",
-                osc_progress: "",
-            },
-        );
+        let (screen_state, screen_rule) = evaluate(id, screen, "", "");
         if screen_rule == "transcript_viewer" || screen_state == "blocked" {
             return (screen_state.into(), screen_rule.into());
         }
@@ -945,6 +961,41 @@ fn the_word_bottom_is_no_label_of_codex() {
     }
     let rests = "• The button stands at the\n  Bottom\n\n› Ask Codex to do anything\n\n  GPT-6 high · ~/work\n  ? for shortcuts";
     assert_eq!(classify("codex", rests, "").0, "idle");
+}
+
+// Codex draws no composer and no label while /status is open. Scrolling the talk above it changes nothing.
+#[cfg(test)]
+#[test]
+fn an_old_question_above_the_status_of_codex_is_not_one_of_now() {
+    let old = "• Would you like to keep the old name? I would say yes.\n\n  • The first page is written.\n";
+    let now = "  • The last page is written.\n\n  Worked for 12s\n";
+    let panel = "  >_ Session status                 v0.180.0\n\n   Overview   Configuration   Session\n\n  Limits:   not available\n\n";
+    for foot in [
+        "  ←/→ tabs · ↑/↓/j/k select · c copy all · esc close",
+        "  ←/→ tabs · ↑/↓/j/k select · c copy all · esc close   \n\n",
+        "  ←/→ tabs · ↑/↓/j/k select · c copy all · esc close    │",
+        "  ←/→ tabs · ↑/↓/j/k select ·\n  c copy all · esc close",
+    ] {
+        for (title, state) in [
+            ("", "unknown"),
+            ("codex | ~ | Ready", "unknown"),
+            ("⠴ codex | ~ | Working", "working"),
+            ("[ ! ] Action Required | codex", "blocked"),
+        ] {
+            let up = classify("codex", &format!("{old}\n{panel}{foot}"), title);
+            let down = classify("codex", &format!("{now}\n{panel}{foot}"), title);
+            assert_eq!(up, down, "{title} {foot}");
+            assert_eq!(up.0, state, "{title} {foot}");
+        }
+    }
+    // In the talk the same row is no panel, and "esc close" alone names none.
+    for above in [
+        "  ←/→ tabs · ↑/↓/j/k select · c copy all · esc close\n\nOverwrite the file? [y/n]",
+        "Do you want to go on? Yes or no.\n\n  enter select · esc close",
+        "Do you want to go on? Yes or no.\n\n• It ends with ←/→ tabs · ↑/↓/j/k select · c copy all · esc close",
+    ] {
+        assert_eq!(classify("codex", above, "").0, "blocked", "{above}");
+    }
 }
 
 // Without a label nothing has changed: an old form of a question still counts.

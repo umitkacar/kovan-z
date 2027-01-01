@@ -582,6 +582,29 @@ fn an_older_part_of_the_screen_is_no_answer() {
     assert_eq!(read("claude", transcript, "", ""), Reading::Hidden);
 }
 
+// The last row of /status in the talk takes no question away that stands below it.
+#[test]
+fn a_question_below_the_words_of_a_panel_is_whole() {
+    let foot = "• Its last row:\n\n  ←/→ tabs · ↑/↓/j/k select · c copy all · esc close\n\n";
+    let mut asked = 0;
+    for (name, (screen, _)) in &screens() {
+        let Some(plain) = ask(name, screen).filter(|_| agent(name) == "codex") else {
+            continue;
+        };
+        let seen = ask(name, &format!("{foot}{screen}"));
+        assert_eq!(seen.map(|q| q.hash), Some(plain.hash), "{name}");
+        asked += 1;
+    }
+    assert!(asked >= 13, "{asked}");
+    let page = |choice: &str| {
+        format!("{foot}  Calendar\n\n  Sign in to this app in your browser, then return here.\n\n\n› {choice}\n  2. Back\n  tab / ↑ ↓ move · enter select · esc close\n\n")
+    };
+    for choice in CODEX_PAGE_FIRST {
+        let (state, _) = classify_with_progress("codex", &page(choice), "", "");
+        assert_eq!(state, "blocked", "{choice}");
+    }
+}
+
 // Somebody reads further up in Codex. What she asks now stands below the way back, and it is the same question with it.
 #[test]
 fn a_question_below_the_way_back_to_the_bottom_is_whole() {
