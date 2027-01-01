@@ -815,11 +815,16 @@ Without a word behind it the command asks before it changes anything. **With `--
 
 ```text
 kovan update [--back]
+kovan update --check [--json]
 ```
 
 `kovan update` brings the newest signed release into the installation whose program you call, and into no other one. Because it asks, it needs a terminal. The signature is checked with the key that is built into the running KOVAN, and an older or equal version is not taken. `kovan update --back` goes back to the version before. Repeating it changes nothing. `kovan update` prints the command for the way back; copy it exactly as printed. If `kovan` would start a different copy or is not found, it includes the full path. Use the same path to go forward again.
 
 It works for an installation in a folder that belongs to you. For the Ubuntu package, Homebrew and npm it changes nothing and says how to update there. The exit status is 0 also when you answer no or when no newer version is offered, and 1 when it stops. With `KOVAN_ARCHIVE_DIR`, an absolute path, it takes the files of a release from that folder: `install.sh`, `SHA256SUMS`, `SHA256SUMS.sig` and the archive for this system. It checks the signature all the same. [Step by step](install.md#with-kovan-update)
+
+`kovan update --check` only looks: is a newer release offered that is signed and has a package for this computer? It changes nothing, asks nothing and needs no terminal. It also says how this copy gets a newer one. "No newer version" means that the page offers none. It cannot tell you that there is none. When it cannot find out, it says why; that is no "up to date". A look takes 20 seconds at most. The exit status is 0 with each of these answers and 2 when the command was written wrongly. `--json` is for programs: [the fields](json-api.md#update---check)
+
+It asks GitHub for three small files, and only when you ask. GitHub sees this computer's address and the time, as with any download. KOVAN adds no name, no version of its own and no count.
 
 ## Language
 

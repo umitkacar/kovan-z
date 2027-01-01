@@ -588,6 +588,25 @@ The 24 hours end at the moment of the call, so a number can become smaller altho
 
 KOVAN starts the module as `CAPABILITY recent --json`, and it writes `{"decisions": 26, "posts_24h": 1, "replies_24h": 3}`. Look for `recent` in the `counts` of `modules --json` before you call it.
 
+## `update --check`
+
+`kovan update --check --json` prints one line and exits 0 with every answer, also with `unknown`. Call it when a person asks, not by a clock: each call asks GitHub.
+
+```json
+{"schema":"kovan.update.check/1","here":"0.9.0-alpha.26","offered":"0.9.0-alpha.27","state":"newer","why":null,"how":"kovan-update","observed_at_ms":1798796389844}
+```
+
+| Field | Meaning |
+|---|---|
+| `here` | The version of the KOVAN that you called |
+| `offered` | The version that the page names, when the owner has signed it and the signed list has a package for this computer; else `null`. Nobody here knows whether it is the newest |
+| `state` | `newer`: `offered` is later than `here`. `current`: it is not; it can be older, so never advise it. `unknown`: see `why` |
+| `why` | `null`, or for `unknown`: `not-reached`, `too-late`, `no-number`, `not-signed`, `not-for-this-computer`, `no-tool` (`curl` or `ssh-keygen`) or `wrong-folder` (`KOVAN_ARCHIVE_DIR`) |
+| `how` | How this copy gets a newer one: `kovan-update`, `package` (Ubuntu), `homebrew`, `npm` or `source` |
+| `observed_at_ms` | When it was looked at, in milliseconds since 1970 |
+
+Show `unknown` as not known, never as up to date. A later KOVAN may add a field or a word; pass over a field that you do not know, and take a word that you do not know for `unknown`.
+
 ## Files written by KOVAN
 
 Both files are private (directory 0700, files 0600) under `$XDG_STATE_HOME/kovan/` or `~/.local/state/kovan/`. Their layout matches the records above. Each write replaces the file atomically, but prefer `history` and `flow ... show`, which also validate the contents. Details are in [architecture.md](architecture.md#data-and-journals).

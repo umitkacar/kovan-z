@@ -547,7 +547,124 @@ def half(one, two):
     place.whole(NEXT, "behind half a pair")
 
 
-PARTS = {"release_build": release_build} if RELEASE else {part.__name__: part for part in (asks, wrong, grants, goes_on, another_first, broken, gives_way, copies, half)}
+def looks(one, two):
+    """--check looks and changes nothing: what is offered, signed and for this computer, or why that is not known. An older one is never advised"""
+    place = Place("looked at")
+    before, held = place.tree(), lambda: sorted(str(p) for top in ("tmp", "home", "run") for p in (ROOT / top).rglob("*"))
+    left = held()
+    FIELDS = ["schema", "here", "offered", "state", "why", "how", "observed_at_ms"]
+
+    def check(folder, *words, program=place.bin, code=0, **env):
+        """Called as a program calls it: no terminal, and nothing on its standard input."""
+        more = {**ENV, **({"KOVAN_ARCHIVE_DIR": str(folder)} if folder else {}), **env}
+        begun = time.monotonic()
+        done = subprocess.run([str(program), "update", "--check", *words], env=more, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        SAID.append(f"{done.returncode}\n{done.stdout}{done.stderr}")
+        need(done.returncode == code, f"{words}: the exit status is not {code}")
+        untouched(place, before, f"a look {words}")
+        need(held() == left, f"something was left behind: {sorted(set(held()) - set(left))}")
+        return done, time.monotonic() - begun
+
+    def says(words, folder, state, offered, why, how="kovan-update", **more):
+        done, took = check(folder, "--json", **more)
+        now = int(time.time() * 1000)
+        said = json.loads(done.stdout)
+        need(list(said) == FIELDS and len(done.stdout.splitlines()) == 1, f"{words}: other fields, {list(said)}")
+        need((said["schema"], said["here"], said["state"], said["offered"], said["why"], said["how"]) == ("kovan.update.check/1", NOW, state, offered, why, how), f"{words}: {said}")
+        need(now - 60_000 < said["observed_at_ms"] <= now, f"{words}: the time of the look")
+        return took
+
+    def changed_copy(name, change, source=one):
+        folder = copy(source, f"looked-{name}")
+        change(folder)
+        return folder
+
+    def text(name, edit, signed=True):
+        def change(folder):
+            file = folder / name
+            file.write_text(edit(file.read_text()))
+            if signed and name == "SHA256SUMS":
+                sign(folder)
+        return change
+
+    # 1 to 3. The archive is not wanted for a look, so it is not there.
+    def bare(folder):
+        (folder / f"kovan-{NEXT}-{TARGET}.tar.gz").rename(ROOT / f"away-{folder.name}")
+    newer = changed_copy("bare", bare)
+    says("a newer one", newer, "newer", NEXT, None)
+    for name, version in (("same", NOW), ("older", NOW[:-2] + "01")):
+        def older(folder):
+            (folder / "install.sh").write_text(f"version='{version}'\n")
+            (folder / "SHA256SUMS").write_text(f"{'0' * 64}  kovan-{version}-{TARGET}.tar.gz\n")
+            sign(folder)
+        says(f"the {name} number", changed_copy(name, older), "current", version, None)
+        done, _ = check(ROOT / f"looked-{name}")
+        need("No newer version was offered." in done.stdout and "up to date" not in done.stdout.lower(), f"{name}: the sentence")
+        need(name == "same" or version not in done.stdout, "an older one is named to a person")
+
+    # 4 to 8, 18: not known, each with its reason, and never a word of a newer one.
+    unknown = [
+        ("a wrong signature", changed_copy("signature", text("SHA256SUMS", lambda t: t + "\n", signed=False)), "not-signed"),
+        ("another key", changed_copy("key", lambda folder: sign(folder, "other")), "not-signed"),
+        ("no archive for this system", changed_copy("system", text("SHA256SUMS", lambda t: t.replace(TARGET, "Plan9-mips"))), "not-for-this-computer"),
+        ("the list of one version under the number of a later one", changed_copy("number", text("install.sh", lambda t: t.replace(NEXT, LATER))), "not-for-this-computer"),
+        ("no number", changed_copy("none", text("install.sh", lambda t: "#!/bin/sh\n")), "no-number"),
+        ("a file that is missing", changed_copy("missing", lambda folder: (folder / "SHA256SUMS.sig").rename(ROOT / "sig-away")), "wrong-folder"),
+        ("a folder that is no whole path", Path("here"), "wrong-folder"),
+    ]
+    for words, folder, why in unknown:
+        says(words, folder, "unknown", None, why)
+        done, _ = check(folder)
+        need("Could not find out whether there is a newer KOVAN" in done.stdout and NOW in done.stdout, f"{words}: what a person reads")
+        need(NEXT not in done.stdout and LATER not in done.stdout, f"{words}: a number that nobody has checked is named")
+
+    # 9, 10: without curl, and a page that never ends. A curl of our own stands in front.
+    tools = ROOT / "tools"
+    tools.mkdir()
+    def front(words):
+        """A curl of our own that ends as the true one does."""
+        own = tools / "curl"
+        own.write_text(f"#!/bin/sh\n{words}\n")
+        own.chmod(0o755)
+        return f"{tools}:{ENV['PATH']}"
+    says("no curl", None, "unknown", None, "no-tool", PATH=str(tools))
+    took = says("a page that never ends", None, "unknown", None, "too-late", PATH=front("exec sleep 50"))
+    need(15 < took < 27, f"the look took {took:.0f} s")
+
+    # The name is not found, the page is not there, and the release has no signed list: three things for a person.
+    for words, end, why in (("no network", "exit 6", "not-reached"), ("no page", "exit 22", "no-number"),
+                            ("no signed list", f'case "$*" in *install.sh) echo version={NEXT};; *) exit 22;; esac', "not-signed")):
+        says(words, None, "unknown", None, why, PATH=front(end))
+    # What goes out: two addresses, and no word of this KOVAN or of this person.
+    asked = ROOT / "asked"
+    says("what is asked", None, "unknown", None, "not-signed", PATH=front(f'echo "$*" >> {asked}; case "$*" in *install.sh) echo version={NEXT};; *) exit 22;; esac'))
+    lines = asked.read_text()
+    asked.rename(ROOT / "asked-seen")
+    need(len(lines.splitlines()) == 2 and NOW not in lines and "-H" not in lines and "-A" not in lines.split() and "user-agent" not in lines.lower(), f"what goes out: {lines}")
+    need(all("https://" in line and "github" in line for line in lines.splitlines()), f"another address: {lines}")
+
+    # 12: beside an update that holds the lock.
+    folder = os.open(place.lib, os.O_RDONLY)
+    fcntl.flock(folder, fcntl.LOCK_EX)
+    says("beside an update", newer, "newer", NEXT, None)
+    os.close(folder)
+
+    # 14: how this copy gets a newer one.
+    for how, where in (("homebrew", "Cellar/kovan/1/bin"), ("npm", "node_modules/kovan/bin"), ("source", "checkout/target/debug")):
+        other = ROOT / "other" / where / "kovan"
+        other.parent.mkdir(parents=True)
+        other.write_bytes(place.bin.read_bytes())
+        other.chmod(0o755)
+        says(f"the way of {how}", newer, "newer", NEXT, None, how=how, program=other)
+
+    # 15, 16: Turkish for a person, the same words for a program; and a wrong word.
+    done, _ = check(ROOT / "looked-same", KOVAN_LANGUAGE="tr")
+    need("Daha yeni bir sürüm sunulmuyor." in done.stdout, "in Turkish")
+    says("in Turkish for a program", newer, "newer", NEXT, None, KOVAN_LANGUAGE="tr")
+    check(newer, "--now", code=2)
+
+
+PARTS = {"release_build": release_build} if RELEASE else {part.__name__: part for part in (asks, looks, wrong, grants, goes_on, another_first, broken, gives_way, copies, half)}
 if PART:
     releases = SHARED / "one", SHARED / "two"
     if PART in PARTS:
