@@ -289,7 +289,7 @@ fn only_the_program_that_the_list_means_is_started() {
     is_missing(
         "another sum",
         "changed",
-        "this is not the program that you added",
+        "home/trial/active/mesh-trial.pyz is not the program that you added",
     );
     place.add(&says, true);
     fs::set_permissions(&program, fs::Permissions::from_mode(0o640)).unwrap();

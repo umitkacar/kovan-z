@@ -873,7 +873,10 @@ fn ask(ground: &Path, home: &Path, name: &str, entry: &Entry, around: Option<Pat
         asked.words = None;
         asked
     };
-    let changed = "this is not the program that you added";
+    let changed = format!(
+        "{} is not the program that you added",
+        Path::new(&entry.path).display()
+    );
     let path = Path::new(&entry.path);
     let here = |lack| (lack, path.to_owned());
     let Some(folder) = folder_of(home, name, entry).and(path.parent()) else {
@@ -890,14 +893,14 @@ fn ask(ground: &Path, home: &Path, name: &str, entry: &Entry, around: Option<Pat
         Err(e) => return lacks(asked, lack_of(&e, path), e.to_string()),
     };
     if format!("{:x}", Sha256::digest(&program.bytes)) != entry.sha256 {
-        return lacks(asked, here(Lack::Changed), changed.into());
+        return lacks(asked, here(Lack::Changed), changed);
     }
     asked.words = words(&program.bytes);
     if !entry.enabled {
         return asked;
     }
     if !program.stands(ground, path) {
-        return lacks(asked, here(Lack::Changed), changed.into());
+        return lacks(asked, here(Lack::Changed), changed);
     }
     asked.state = State::Unavailable;
     let data = folder.with_file_name("data");
