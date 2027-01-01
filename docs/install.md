@@ -28,7 +28,7 @@ For Ubuntu 24.04 on an Intel or AMD processor, and for Macs with Apple Silicon (
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-It installs the ready program of [0.9.0-alpha.22](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.22) for your account alone, under `~/.local`, and asks for no password. It runs a script fetched from the repository, so [read the script](../install.sh) first if you prefer.
+It installs the ready program of [0.9.0-alpha.23](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.23) for your account alone, under `~/.local`, and asks for no password. It runs a script fetched from the repository, so [read the script](../install.sh) first if you prefer.
 
 1. It looks at the computer. When there is no ready program for it, or a tool is missing, it says so.
 2. It fetches the installer of that release and compares it with the digest that the script carries.
@@ -44,13 +44,13 @@ Below it the script prints how to go on:
 - **Open KOVAN now.** The last line is a whole command, for example `"/home/you/.local/bin/kovan" home`. Copy it as it stands into a terminal outside tmux; it works at once. On the screen that opens, press <kbd>N</kbd>, a capital letter, to choose Claude Code or Codex, if you have them. KOVAN starts no agent by itself.
 - **The word `kovan`.** If this terminal does not know it yet, the script prints an `export PATH=…` line. It changes no shell file. Add that line to `~/.zshrc` (macOS) or `~/.bashrc` (Ubuntu) yourself, for each new terminal.
 
-**Another KOVAN in `~/.local` stays as it is,** with its operator permissions and its open sessions. The new one goes to `~/.local/kovan-0.9.0-alpha.22` beside it, and [Update from an older version](#update-from-an-older-version) says how to change over. To choose the folder yourself, end the command with `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` in place of `| sh`.
+**Another KOVAN in `~/.local` stays as it is,** with its operator permissions and its open sessions. The new one goes to `~/.local/kovan-0.9.0-alpha.23` beside it, and [Update from an older version](#update-from-an-older-version) says how to change over. To choose the folder yourself, end the command with `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` in place of `| sh`.
 
 **You know this command from before?** It used to build KOVAN from its source. That way is still there, as [`--from-source`](#install-from-source). The script never goes from the one to the other by itself.
 
 ## Install from source
 
-For a computer without a ready program, or if you would rather build it yourself. After installing the prerequisites below, run `bash Install.command` in your checkout, or give the same script the word `--from-source`. It downloads [0.9.0-alpha.22 at c2a2ce28](https://github.com/umitkacar/kovan-z/commit/c2a2ce28aad48502d5c09bfc3adaca6a62191867), checks the archive SHA-256, builds KOVAN and tmux, and installs under `~/.local`. The installer never edits your shell profile or overwrites an unrelated installation.
+For a computer without a ready program, or if you would rather build it yourself. After installing the prerequisites below, run `bash Install.command` in your checkout, or give the same script the word `--from-source`. It downloads [0.9.0-alpha.23 at 13b553b2](https://github.com/umitkacar/kovan-z/commit/13b553b2e8a3909741c84580bbda5cfb530294a8), checks the archive SHA-256, builds KOVAN and tmux, and installs under `~/.local`. The installer never edits your shell profile or overwrites an unrelated installation.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh -s -- --from-source
@@ -99,7 +99,7 @@ bash Install.command
 
 The [installer](../Install.command) checks the bundled tmux sources, fetches locked Rust dependencies, builds the pair and installs it under `~/.local`. When the Rust dependencies are there from an earlier build, `CARGO_NET_OFFLINE=true bash Install.command` builds without a network. If you want the short command in the current shell, run `export PATH="$HOME/.local/bin:$PATH"`; for each new terminal, add the same line to `~/.zshrc` (macOS) or `~/.bashrc` (Ubuntu). The installer edits no shell files.
 
-To keep another version intact, specify a fresh absolute prefix, for example `bash Install.command "$HOME/.local/kovan-09"`. The 0.9.0-alpha.23 checkout installer can continue an interrupted copy. Run the same installer again: it completes a file at its own target path when all bytes of that file equal the start of the file that belongs there. Every other different file is refused, an empty one too. Use `"$HOME/.local/kovan-09/bin/kovan" --version` to check which copy you are running.
+To keep another version intact, specify a fresh absolute prefix, for example `bash Install.command "$HOME/.local/kovan-09"`. The 0.9.0-alpha.24 checkout installer can continue an interrupted copy. Run the same installer again: it completes a file at its own target path when all bytes of that file equal the start of the file that belongs there. Every other different file is refused, an empty one too. Use `"$HOME/.local/kovan-09/bin/kovan" --version` to check which copy you are running.
 
 ## Check the signature
 
@@ -124,7 +124,7 @@ The `install.sh` of a release makes the same check before it installs anything. 
 Match the OS, processor and runtime libraries. The Mac package is for Apple Silicon. It was tried on macOS 26 only; older versions are not proven. Keep the archive and its matching SHA-256 file together. Verify the checksum against a trusted source. The checksum detects corruption and does not authenticate the publisher.
 
 ```sh
-name="kovan-0.9.0-alpha.23-$(uname -s)-$(uname -m)"
+name="kovan-0.9.0-alpha.24-$(uname -s)-$(uname -m)"
 shasum -a 256 -c "$name.tar.gz.sha256" &&
   tar -xzf "$name.tar.gz" &&
   bash "$name/Install.command"
@@ -144,20 +144,20 @@ For Ubuntu 24.04 on a computer with an Intel or AMD processor. KOVAN runs in the
 
 ```sh
 mkdir -p ~/kovan-download && cd ~/kovan-download
-release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.23
-wget "$release/kovan_0.9.0-alpha.23-1_amd64.deb" \
-  "$release/kovan_0.9.0-alpha.23-1_amd64.deb.sha256" \
+release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.24
+wget "$release/kovan_0.9.0-alpha.24-1_amd64.deb" \
+  "$release/kovan_0.9.0-alpha.24-1_amd64.deb.sha256" \
   "$release/SHA256SUMS" "$release/SHA256SUMS.sig"
 ```
 
-With a browser instead: the four files stand under **Assets** of [alpha.23](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.23). Save them in one empty folder and open a terminal there.
+With a browser instead: the four files stand under **Assets** of [alpha.24](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.24). Save them in one empty folder and open a terminal there.
 
 **2. Check.** Run the lines of [Check the signature](#check-the-signature) in the same terminal. Go on only when you read `Good "kovan-release" signature`, and `OK` behind the package.
 
 **3. Install.** `sudo` asks for the password of your computer and shows nothing while you type it.
 
 ```sh
-file=kovan_0.9.0-alpha.23-1_amd64.deb
+file=kovan_0.9.0-alpha.24-1_amd64.deb
 sha256sum -c "$file.sha256" &&
   sudo apt install "./$file"
 ```
@@ -168,7 +168,7 @@ Wait for APT to finish. The notice `N: Download is performed unsandboxed` means 
 /usr/bin/kovan --version
 ```
 
-The version line should begin with `kovan 0.9.0-alpha.23`.
+The version line should begin with `kovan 0.9.0-alpha.24`.
 
 **4. Open it.** You need no account for this, and no agent.
 
@@ -247,10 +247,10 @@ This way fits every installation, and it changes nothing in it. Run the [one com
 
 The one command and `Install.command` never replace a program that is there. The one command puts the new version beside it, and the word `kovan` goes on starting the older one. To change over, put the older program aside and the new one in its place. Nothing has to be closed: agents, shells and the tmux server run on, and your records in `~/.local/state/kovan/` stay where they are.
 
-1. Run the [one command](#install-with-one-command). Behind `Verified installation:` it names the new program, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`. If it is another one, put its folder, without `/bin/kovan`, into the first line here. Both files are copied before anything is moved, so a wrong name or a full disk leaves the older version as it is, and a second run changes nothing:
+1. Run the [one command](#install-with-one-command). Behind `Verified installation:` it names the new program, here `~/.local/kovan-0.9.0-alpha.23/bin/kovan`. If it is another one, put its folder, without `/bin/kovan`, into the first line here. Both files are copied before anything is moved, so a wrong name or a full disk leaves the older version as it is, and a second run changes nothing:
 
    ```sh
-   new="$HOME/.local/kovan-0.9.0-alpha.22"
+   new="$HOME/.local/kovan-0.9.0-alpha.23"
    old="$HOME/.local/kovan-before"
    bin="$HOME/.local/bin" lib="$HOME/.local/lib/kovan"
    "$new/bin/kovan" --version && ! cmp -s "$new/bin/kovan" "$bin/kovan" && mkdir -p "$old/bin" "$old/lib/kovan" &&
@@ -266,7 +266,7 @@ The one command and `Install.command` never replace a program that is there. The
    "$bin/kovan" doctor --json | grep -o '"ready":true'
    ```
 
-   It has to print `"ready":true`. If the version is another one, or if this prints nothing, stop here and do not refresh the sidebars; a message above may say why. The new version is still complete in the folder of the first line. Start it there with `"$new/bin/kovan"`, here `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
+   It has to print `"ready":true`. If the version is another one, or if this prints nothing, stop here and do not refresh the sidebars; a message above may say why. The new version is still complete in the folder of the first line. Start it there with `"$new/bin/kovan"`, here `~/.local/kovan-0.9.0-alpha.23/bin/kovan`.
 
 2. Run `"$bin/kovan" open --all` to refresh the sidebars on the KOVAN server. For another server use `"$bin/kovan" -L NAME open --all`. This keeps the widths and focus. If a sidebar has the keys, finish typing, move to a working pane and run the command again. It also opens missing sidebars unless you [turned them off](settings.md). To restart an open interactive desk, press **F9** to reach the list, then **q**, and open the desk again.
 

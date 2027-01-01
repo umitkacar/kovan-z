@@ -28,7 +28,7 @@ Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 ve Apple Silicon işlemcili
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh
 ```
 
-[0.9.0-alpha.22](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.22) sürümünün hazır programını yalnızca sizin hesabınız için, `~/.local` altına kurar ve parola istemez. Betik depodan indirilip çalıştırıldığı için isterseniz önce [kendisini](../../install.sh) okuyun.
+[0.9.0-alpha.23](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.23) sürümünün hazır programını yalnızca sizin hesabınız için, `~/.local` altına kurar ve parola istemez. Betik depodan indirilip çalıştırıldığı için isterseniz önce [kendisini](../../install.sh) okuyun.
 
 1. Bilgisayara bakar. Hazır program yoksa ya da bir araç eksikse bunu söyler.
 2. O sürümün kurulum betiğini indirir ve kendi içinde yazan özetle karşılaştırır.
@@ -51,7 +51,7 @@ kovan doctor
 kovan demo
 ```
 
-**`~/.local` içindeki başka bir KOVAN olduğu gibi kalır;** operatör izinleri ve açık oturumları da. Yenisi onun yanına, `~/.local/kovan-0.9.0-alpha.22` klasörüne kurulur. Nasıl geçeceğinizi [Eski bir sürümden güncelleyin](#eski-bir-sürümden-güncelleyin) anlatır. Klasörü kendiniz seçmek için komutu `| sh` yerine `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` ile bitirin.
+**`~/.local` içindeki başka bir KOVAN olduğu gibi kalır;** operatör izinleri ve açık oturumları da. Yenisi onun yanına, `~/.local/kovan-0.9.0-alpha.23` klasörüne kurulur. Nasıl geçeceğinizi [Eski bir sürümden güncelleyin](#eski-bir-sürümden-güncelleyin) anlatır. Klasörü kendiniz seçmek için komutu `| sh` yerine `| KOVAN_PREFIX="$HOME/.local/kovan-09" sh` ile bitirin.
 
 **Bu komutu eskiden de kullandınız mı?** Eskiden KOVAN'ı kaynağından derlerdi. O yol [`--from-source`](#kaynaktan-tek-satırla-derleyin) ile duruyor. Betik birinden ötekine kendiliğinden geçmez.
 
@@ -82,7 +82,7 @@ Sorduğunda Enter'a basın.
 
 ## Kaynaktan tek satırla derleyin
 
-Aynı betiğe `--from-source` derseniz 0.9.0-alpha.22 sürümünün kaynağını [c2a2ce28 kaydından](https://github.com/umitkacar/kovan-z/commit/c2a2ce28aad48502d5c09bfc3adaca6a62191867) indirir, arşivin SHA-256 değerini denetler, KOVAN ile tmux'u derler ve `~/.local` altına kurar. Yukarıdaki derleme araçları gerekir. Kabuk ayarlarınızı değiştirmez ve ilgisiz bir kurulumun üstüne yazmaz.
+Aynı betiğe `--from-source` derseniz 0.9.0-alpha.23 sürümünün kaynağını [13b553b2 kaydından](https://github.com/umitkacar/kovan-z/commit/13b553b2e8a3909741c84580bbda5cfb530294a8) indirir, arşivin SHA-256 değerini denetler, KOVAN ile tmux'u derler ve `~/.local` altına kurar. Yukarıdaki derleme araçları gerekir. Kabuk ayarlarınızı değiştirmez ve ilgisiz bir kurulumun üstüne yazmaz.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh -s -- --from-source
@@ -115,7 +115,7 @@ bash Install.command
 
 [Kurulum betiği](../../Install.command) paketteki tmux kaynağını denetler, kilitli Rust bağımlılıklarını indirir, ikisini birlikte derler ve `~/.local` altına kurar. Cargo ya da rustc bulunamazsa betik `$CARGO_HOME/bin` klasörüne (varsayılanı `~/.cargo/bin`) de bakar; bu yalnız kurulum süresince geçerlidir. macOS'ta kaynaktan derleme Homebrew'un durağan libevent arşivini kullanır; hazır paket çalışırken sistemin kitaplıklarını kullanır. Rust bağımlılıkları daha önce indirildiyse internetsiz kurmak için: `CARGO_NET_OFFLINE=true bash Install.command`. Hiçbir kabuk dosyası değiştirilmez.
 
-Başka bir sürümü bozmadan kurmak için yeni bir mutlak klasör verin, örneğin `bash Install.command "$HOME/.local/kovan-09"`. 0.9.0-alpha.23 kurulum betiği yarıda kalmış bir kopyalamayı sürdürebilir: aynı komutu yeniden çalıştırın. Hedefteki bir dosyanın bütün baytları oraya ait dosyanın başıyla aynıysa betik onu tamamlar; farklı her dosyayı, boş olanı da, geri çevirir. Hangi kopyayı çalıştırdığınızı `"$HOME/.local/kovan-09/bin/kovan" --version` gösterir.
+Başka bir sürümü bozmadan kurmak için yeni bir mutlak klasör verin, örneğin `bash Install.command "$HOME/.local/kovan-09"`. 0.9.0-alpha.24 kurulum betiği yarıda kalmış bir kopyalamayı sürdürebilir: aynı komutu yeniden çalıştırın. Hedefteki bir dosyanın bütün baytları oraya ait dosyanın başıyla aynıysa betik onu tamamlar; farklı her dosyayı, boş olanı da, geri çevirir. Hangi kopyayı çalıştırdığınızı `"$HOME/.local/kovan-09/bin/kovan" --version` gösterir.
 
 ## İmzayı denetleyin
 
@@ -140,7 +140,7 @@ Bir sürümün `install.sh` dosyası kurmadan önce aynı denetimi yapar. Kendin
 İşletim sistemi, işlemci ve çalışma kitaplıkları uymalı. Mac paketi Apple Silicon içindir. Yalnız macOS 26'da denendi; daha eski sürümlerde çalıştığı kanıtlanmadı. Arşivi ve ona ait SHA-256 dosyasını birlikte tutun; sağlama değerini güvendiğiniz bir kaynakla karşılaştırın. Sağlama değeri bozulmayı yakalar, yayımlayanı doğrulamaz.
 
 ```sh
-name="kovan-0.9.0-alpha.23-$(uname -s)-$(uname -m)"
+name="kovan-0.9.0-alpha.24-$(uname -s)-$(uname -m)"
 shasum -a 256 -c "$name.tar.gz.sha256" &&
   tar -xzf "$name.tar.gz" &&
   bash "$name/Install.command"
@@ -160,20 +160,20 @@ Intel ya da AMD işlemcili bilgisayarda Ubuntu 24.04 içindir. KOVAN terminalde 
 
 ```sh
 mkdir -p ~/kovan-download && cd ~/kovan-download
-release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.23
-wget "$release/kovan_0.9.0-alpha.23-1_amd64.deb" \
-  "$release/kovan_0.9.0-alpha.23-1_amd64.deb.sha256" \
+release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.24
+wget "$release/kovan_0.9.0-alpha.24-1_amd64.deb" \
+  "$release/kovan_0.9.0-alpha.24-1_amd64.deb.sha256" \
   "$release/SHA256SUMS" "$release/SHA256SUMS.sig"
 ```
 
-Tarayıcıyla indirmek isterseniz dört dosya [alpha.23](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.23) sayfasında, **Assets** başlığının altındadır. Hepsini boş bir klasöre kaydedin ve o klasörde bir terminal açın.
+Tarayıcıyla indirmek isterseniz dört dosya [alpha.24](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.24) sayfasında, **Assets** başlığının altındadır. Hepsini boş bir klasöre kaydedin ve o klasörde bir terminal açın.
 
 **2. Denetleyin.** Aynı terminalde [İmzayı denetleyin](#i̇mzayı-denetleyin) bölümündeki satırları çalıştırın. Yalnızca `Good "kovan-release" signature` yazısını ve paketin yanında `OK` gördüyseniz devam edin.
 
 **3. Kurun.** `sudo` bilgisayarınızın parolasını sorar; siz yazarken ekranda bir şey görünmez.
 
 ```sh
-file=kovan_0.9.0-alpha.23-1_amd64.deb
+file=kovan_0.9.0-alpha.24-1_amd64.deb
 sha256sum -c "$file.sha256" &&
   sudo apt install "./$file"
 ```
@@ -184,7 +184,7 @@ APT’nin bitmesini bekleyin. `N: Download is performed unsandboxed` notu, APT�
 /usr/bin/kovan --version
 ```
 
-Sürüm satırı `kovan 0.9.0-alpha.23` ile başlamalıdır.
+Sürüm satırı `kovan 0.9.0-alpha.24` ile başlamalıdır.
 
 **4. Açın.** Bunun için hesap da ajan da gerekmez.
 
@@ -263,10 +263,10 @@ Bu yol her kuruluma uyar ve onda hiçbir şey değiştirmez. [Tek komutu](#tek-k
 
 Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komut yeni sürümü eskisinin yanına kurar ve `kovan` sözü eskisini başlatmayı sürdürür. Yenisine geçmek için eski programı kenara, yenisini onun yerine koyun. Hiçbir şeyi kapatmanız gerekmez: ajanlar, kabuklar ve tmux sunucusu çalışmaya devam eder, `~/.local/state/kovan/` içindeki kayıtlarınız yerinde kalır.
 
-1. [Tek komutu](#tek-komutla-kurun) çalıştırın. `Verified installation:` arkasında yeni programın yolu yazar, burada `~/.local/kovan-0.9.0-alpha.22/bin/kovan`. Başka bir yol yazıyorsa onun `/bin/kovan` olmadan kalan klasörünü buradaki ilk satıra yazın. Hiçbir şey taşınmadan önce iki dosya da kopyalanır; ad yanlışsa ya da disk doluysa eski sürüm olduğu gibi kalır; ikinci kez çalıştırmak bir şey değiştirmez:
+1. [Tek komutu](#tek-komutla-kurun) çalıştırın. `Verified installation:` arkasında yeni programın yolu yazar, burada `~/.local/kovan-0.9.0-alpha.23/bin/kovan`. Başka bir yol yazıyorsa onun `/bin/kovan` olmadan kalan klasörünü buradaki ilk satıra yazın. Hiçbir şey taşınmadan önce iki dosya da kopyalanır; ad yanlışsa ya da disk doluysa eski sürüm olduğu gibi kalır; ikinci kez çalıştırmak bir şey değiştirmez:
 
    ```sh
-   new="$HOME/.local/kovan-0.9.0-alpha.22"
+   new="$HOME/.local/kovan-0.9.0-alpha.23"
    old="$HOME/.local/kovan-before"
    bin="$HOME/.local/bin" lib="$HOME/.local/lib/kovan"
    "$new/bin/kovan" --version && ! cmp -s "$new/bin/kovan" "$bin/kovan" && mkdir -p "$old/bin" "$old/lib/kovan" &&
@@ -282,7 +282,7 @@ Tek komut da `Install.command` da kurulu bir programın yerine geçmez. Tek komu
    "$bin/kovan" doctor --json | grep -o '"ready":true'
    ```
 
-   Yanıt `"ready":true` olmalıdır. Sürüm başkaysa ya da bu komut hiçbir şey yazmıyorsa burada durun ve kenar çubuklarını yenilemeyin; nedeni yukarıdaki bir iletide yazıyor olabilir. Yeni sürüm, ilk satırdaki klasörde eksiksiz durur. Onu oradan `"$new/bin/kovan"` ile başlatın, burada `~/.local/kovan-0.9.0-alpha.22/bin/kovan`.
+   Yanıt `"ready":true` olmalıdır. Sürüm başkaysa ya da bu komut hiçbir şey yazmıyorsa burada durun ve kenar çubuklarını yenilemeyin; nedeni yukarıdaki bir iletide yazıyor olabilir. Yeni sürüm, ilk satırdaki klasörde eksiksiz durur. Onu oradan `"$new/bin/kovan"` ile başlatın, burada `~/.local/kovan-0.9.0-alpha.23/bin/kovan`.
 
 2. KOVAN sunucusundaki kenar çubuklarını yenilemek için `"$bin/kovan" open --all` komutunu çalıştırın. Başka bir sunucu için `"$bin/kovan" -L AD open --all` kullanın. Genişlikler ve odak korunur. Klavye odağı bir kenar çubuğundaysa yazmayı bitirin, çalışma paneline geçin ve komutu yeniden çalıştırın. [Otomatik açmayı kapatmadıysanız](settings.md) eksik kenar çubukları da açılır. İçine yazabildiğiniz açık bir masayı yeniden başlatmak için **F9** ile listeye geçin, **q** tuşuna basın ve masayı yeniden açın.
 

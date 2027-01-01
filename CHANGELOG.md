@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **An open terminal of a desk closes when its right to type is taken away.** Until now the owner's file was looked at only when the terminal was opened. Now KOVAN looks once a second. What runs there goes on. See [Take the right away again](docs/desk.md#take-the-right-away-again).
+- **`kovan -S PATH desk --clients` says how many terminals are attached to a server now.** When it cannot know, it says so and gives no number. See [the command](docs/cli.md#desk---clients).
+- **A view that closes because tmux does not answer says when your last input may not have arrived.**
+
+## 0.9.0-alpha.24 · distribution candidate
+
 - **[`kovan update`](docs/install.md#with-kovan-update) brings the next signed release into your installation** and asks before it changes anything. Servers, agents and open windows run on. `kovan update --back` goes back to the version before, without a network. It is new: it has been tried on Linux and on a Mac with Apple Silicon, with releases made for the trial, and no published release has come this way yet.
 - **An empty Home names the agents that you can choose with N,** before you press the key: `claude`, `codex` or both, or that neither is on the `PATH`.
 - **In Codex terminal views, KOVAN can pause before an Enter even when it arrives with a short stretch of typed text.** The pause adds up to 0.2 seconds; under load the whole way can take longer. A long line can still stay in Codex's box, and with the experimental `--fresh-input` also a line that had to wait for long. Check whether it was sent before you press Enter again. Tried with a stand-in for its model, on Linux with Codex 0.180.0 and on a Mac with Codex 0.179.0.
