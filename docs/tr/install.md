@@ -215,7 +215,7 @@ APT `/usr/bin/kovan`, `/usr/lib/kovan/tmux` ve `/usr/share/doc/kovan` altındaki
 
 ### kovan update ile
 
-Bu komut 0.9.0-alpha.24 ile geldi. Linux'ta, deneme için hazırlanmış sürümlerle denendi. Yayımlanmış bir sürüm henüz bu yolla kurulmadı, Mac'te de denenmedi. Sizde çalışmazsa KOVAN'ınızı olduğu gibi bırakın ve yeni sürümü [onun yanına](#elinizdekinin-yanına) kurun.
+Bu komut 0.9.0-alpha.24 ile geldi. Linux'ta ve Apple Silicon işlemcili bir Mac'te, deneme için hazırlanmış sürümlerle denendi. Yayımlanmış bir sürüm henüz bu yolla kurulmadı. Sizde çalışmazsa KOVAN'ınızı olduğu gibi bırakın ve yeni sürümü [onun yanına](#elinizdekinin-yanına) kurun.
 
 1. Bir terminalde yazın:
 
