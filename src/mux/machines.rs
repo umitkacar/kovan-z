@@ -268,13 +268,17 @@ impl Operator {
     }
     /// Whether this file still lets somebody type at this server, in the session where they stand now.
     fn right(file: &Path, socket: &str, session: impl FnOnce() -> Option<String>) -> Right {
-        let grant = match Self::read_at(file) {
+        let grant = match Self::private_contents(file).and_then(|text| Self::parse_file(&text)) {
             Ok(grant) => grant,
             Err(why) => return attached::unread(&why, file),
         };
+        // Another server is a no, whatever its path is: the name comes before the look at the place.
         let Some(grant) = grant.checked(true).ok().filter(|g| g.is_for(socket)) else {
             return Right::Gone;
         };
+        if let Err(why) = super::validate_socket(&grant.socket) {
+            return attached::unread(&why, file);
+        }
         // The file is good. A tmux that does not say where the client stands has said nothing against it, and looks without a file from before
         // are over.
         match session() {
@@ -3874,8 +3878,12 @@ mod tests {
         assert_eq!(asks(Some("three")), Right::Gone);
         // It has said nothing against it, and it takes the looks back that found no file.
         assert_eq!(asks(None), Right::Good);
+        let (long, open) = (format!("{there}{}", "x".repeat(300)), "/tmp/another");
         for (socket, keyboard, sessions) in [
             (there, true, "\"one\""),
+            // The system has an error for the first one, and the folder of the second one is everybody's.
+            (&long, true, "\"one\""),
+            (open, true, "\"one\""),
             (here, false, "\"one\""),
             (here, true, ""),
         ] {

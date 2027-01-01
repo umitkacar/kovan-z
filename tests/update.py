@@ -435,7 +435,10 @@ def stops(one, two, name):
 
 def gives_way(one, two):
     """a version that is not good at its place gives way to the one of before, and where even that fails, a person reads what to do"""
-    def spoil(place, close, version=NEXT, core=f"tmux-{NEXT}"):
+    # The program stands still behind its change until the spoiler has done its work, however busy the computer is.
+    signs = [ROOT / f"spoiled-{n}" for n in range(3)]
+
+    def spoil(place, sign, close, version=NEXT, core=f"tmux-{NEXT}"):
         until(lambda: place.version() == version, "the change", 60)
         fresh = place.lib / "fresh"
         fresh.write_bytes(b"#!/bin/sh\nexit 1\n")
@@ -443,10 +446,11 @@ def gives_way(one, two):
         os.replace(fresh, place.lib / core)
         if close:
             place.bin.parent.chmod(0o555)
+        sign.touch()
 
     place = Place("stuck")
-    spoiler = threading.Thread(target=spoil, args=(place, True))
-    rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP="aside+")
+    spoiler = threading.Thread(target=spoil, args=(place, signs[0], True))
+    rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP=f"aside+{signs[0]}")
     spoiler.join()
     need(rc == 1 and "still stands there, because the change back failed" in SAID[-1] and "Permission denied" in SAID[-1], "the change back that fails")
     need(f"The program of before lies here: {place.lib / NOW / 'kovan'}" in SAID[-1] and "has not changed" not in SAID[-1], "where the good one lies")
@@ -459,9 +463,9 @@ def gives_way(one, two):
     # The same on the way back: that command would answer "is back already", so it is not named.
     place = Place("stuck on the way back")
     need(place.update(one) == 0, "a change")
-    spoiler = threading.Thread(target=spoil, args=(place, True, NOW, "tmux"))
+    spoiler = threading.Thread(target=spoil, args=(place, signs[1], True, NOW, "tmux"))
     spoiler.start()
-    rc = place.update(None, args=["--back"], KOVAN_TEST_STEP="aside+")
+    rc = place.update(None, args=["--back"], KOVAN_TEST_STEP=f"aside+{signs[1]}")
     spoiler.join()
     place.bin.parent.chmod(0o755)
     need(rc == 1 and "still stands there, because the change back failed" in SAID[-1], "the way back that fails twice")
@@ -469,9 +473,9 @@ def gives_way(one, two):
     need("update --back" not in SAID[-1], "a command that leads nowhere")
 
     place = Place("bad")
-    spoiler = threading.Thread(target=spoil, args=(place, False))
+    spoiler = threading.Thread(target=spoil, args=(place, signs[2], False))
     with Eyes(place.bin):
-        rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP="aside+")
+        rc = place.update(one, meanwhile=spoiler.start, KOVAN_TEST_STEP=f"aside+{signs[2]}")
         spoiler.join()
     need(rc == 1 and "stands there again" in SAID[-1] and "has not changed" not in SAID[-1], "a bad one stays")
     place.whole(NOW, "behind a bad one")

@@ -86,19 +86,31 @@ fn stands(path: &Path) -> bool {
     !matches!(path.symlink_metadata(), Err(e) if e.kind() == io::ErrorKind::NotFound)
 }
 
-/// A mark between two steps. Only a debug build knows a word for the tests: they stop there, or look at what lies there meanwhile.
+/// A mark between two steps. Only a debug build knows a word for the tests: they stop there, or `NAME+FILE` waits until that file is there.
 fn step(name: &str) {
-    if for_tests(name) {
+    let Some(word) = word_for_tests() else {
+        return;
+    };
+    if word == name {
         std::process::exit(9);
     }
-    if for_tests(&format!("{name}+")) {
-        std::thread::sleep(Duration::from_millis(1500));
+    if let Some(sign) = word.strip_prefix(name).and_then(|w| w.strip_prefix('+')) {
+        let begun = std::time::Instant::now();
+        while !Path::new(sign).exists() && begun.elapsed() < Duration::from_secs(60) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 }
 
+fn word_for_tests() -> Option<String> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    env::var(concat!("KOVAN_TEST", "_STEP")).ok()
+}
+
 fn for_tests(name: &str) -> bool {
-    cfg!(debug_assertions)
-        && env::var_os(concat!("KOVAN_TEST", "_STEP")).is_some_and(|word| word == name)
+    word_for_tests().is_some_and(|word| word == name)
 }
 
 // ---- the installation

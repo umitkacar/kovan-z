@@ -431,7 +431,7 @@ pub(super) fn launch(
         display.args([bin, "-S", &source, "internal-terminal", &dest]);
     }
     // A timed-out view must not take the rail with it, and a terminal whose right was taken away says why. Enter opens a
-    // fresh view after recovery. There is no shell to take stray keys.
+    // fresh view after recovery, but not at an operator's desk. There is no shell to take stray keys.
     display.args([";", "set-option", "-p", "remain-on-exit", "failed"]);
     display.args([
         ";",
