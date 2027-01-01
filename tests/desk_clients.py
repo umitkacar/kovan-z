@@ -79,6 +79,14 @@ def count():
     return len(tmux("-N", "list-clients", "-F", "x").splitlines())
 
 
+def gone():
+    try:
+        os.kill(server, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
 def state():
     return tmux("list-panes", "-a", "-F", "#{pid} #{session_id} #{session_attached} #{pane_id} #{pane_pid} #{pane_dead}"), tmux("list-clients", "-F", "#{client_pid}")
 
@@ -181,6 +189,7 @@ try:
     if os.geteuid():
         why(seen, "Permission denied", "a socket that may not be opened")
     tmux("kill-server")
+    until(gone, "the end of the server")  # it answers before it ends, and in between nobody can know
     says(NOBODY, 1, "the server has ended")
     print("PASS  desk --clients: a number only where tmux has answered to its end, KOVAN's own readers are none, and nobody is named, started or ended")
 finally:
