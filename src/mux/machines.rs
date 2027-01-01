@@ -1690,6 +1690,8 @@ pub(super) struct OwnWindow<'a> {
     links: bool,
     /// What `pane_output_generation` was behind the last keys that went from here to the program, or `question::UNKNOWN`.
     typed: Cell<Option<u64>>,
+    /// Where the last keys are.
+    hand: Cell<Hand>,
     /// Who started this view says that nothing reads the terminal after it.
     last: bool,
     stopping: Arc<AtomicBool>,
@@ -1699,6 +1701,18 @@ pub(super) struct OwnWindow<'a> {
     marks: OnceCell<bool>,
     socket: &'a str,
     operator_session: Option<String>,
+}
+
+/// Where the last keys of somebody are, for the last words of a view that ends because tmux does not answer.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Hand {
+    /// There are none, or something was seen behind them, or it was said what has become of them.
+    #[default]
+    Empty,
+    /// Taken from our terminal, and tmux has not said yet that it has them.
+    Held,
+    /// tmux has said so. It writes them to the program behind that word, so only a picture shows that it went on.
+    Sent,
 }
 
 impl OwnWindow<'_> {
@@ -1746,6 +1760,7 @@ impl OwnWindow<'_> {
             sent: RefCell::default(),
             links: false,
             typed: Cell::new(None),
+            hand: Cell::default(),
             last: false,
             socket: &socket,
             operator_session,
@@ -2148,6 +2163,9 @@ impl OwnWindow<'_> {
                 (_, Ask::Picture(_)) => {
                     // The second line is the one of `Frame::format`. What a pane shows is copied, and not worked out.
                     if picture_complete(&reply) {
+                        if self.hand.get() == Hand::Sent {
+                            self.hand.set(Hand::Empty);
+                        }
                         self.counted.set(counts.flatten());
                         return Ok(Some(reply.replacen(whole::SHOWN, "", 1)));
                     }
@@ -2157,6 +2175,7 @@ impl OwnWindow<'_> {
                         self.sent.borrow_mut().push(keys, hook::since_boot());
                     }
                     if !typed::of_the_mouse(utf8, keys) {
+                        self.hand.set(Hand::Sent);
                         self.typed.set(Some(question::behind_keys(&reply[3..])));
                     }
                     return Ok(Some(reply.into_owned()));
@@ -2328,6 +2347,9 @@ impl OwnWindow<'_> {
         let ended = self
             .watch(frame, &mut out, &mut typed, &mut pasting)
             .map_err(|why| self.ended(why));
+        // tmux has not answered, and somebody has typed: nobody knows what has become of that.
+        let silent = matches!(&ended, Err(why) if why.kind() == io::ErrorKind::TimedOut);
+        let lost = silent && (self.hand.get() != Hand::Empty || typed.lies_here());
         if pasting {
             // The program waits for the end mark, and would take the next keys of somebody else as text. The same
             // conditions hold as for a key, but for the wish to stop.
@@ -2352,7 +2374,14 @@ impl OwnWindow<'_> {
                 "kovan: nothing came for 30 seconds; what is left of a paste reaches the next program"
             );
         }
-        ended
+        ended.map_err(|why| {
+            if lost {
+                let keys = crate::i18n::Msg::LastKeys.text(lang);
+                io::Error::new(why.kind(), format!("{why}\n{keys}"))
+            } else {
+                why
+            }
+        })
     }
 
     /// The present, or the lines of the past that somebody looks at. The pane may write on meanwhile, and the same
@@ -2703,6 +2732,9 @@ impl OwnWindow<'_> {
                     if batch.bytes.contains(&0x1d) {
                         return Ok(());
                     }
+                    if batch.by_hand(typed.mouse_utf8) {
+                        self.hand.set(Hand::Held);
+                    }
                     // Who types is there, also when our terminal forgets to say so. What came meanwhile is not on the screen.
                     let old = std::mem::take(&mut unseen) && {
                         let next = self.look_at(&mut past, rows)?;
@@ -2730,6 +2762,7 @@ impl OwnWindow<'_> {
                         }
                         if view {
                             // For the view alone. The picture of it is the next one.
+                            self.hand.set(Hand::Empty);
                             frame = self.look_at(&mut past, rows)?;
                             looked = Instant::now();
                             wait = FLOWING;
@@ -2774,6 +2807,7 @@ impl OwnWindow<'_> {
                         // that it shows the question before an Enter comes that was typed with its letters: that receipt does not count.
                         if before.is_followed_by(&self.asks(&frame)) {
                             if !self.fresh_input {
+                                self.hand.set(Hand::Empty);
                                 wait = AT_ONCE;
                                 continue;
                             }
@@ -2946,6 +2980,7 @@ impl OwnWindow<'_> {
                             // not expose the bytes or count them as characters.
                             write!(out, "\x1b]5682;refused;stale;{}\x1b\\", batch.bytes.len())?;
                             out.flush()?;
+                            self.hand.set(Hand::Empty);
                             if *pasting {
                                 // Close the bracket only, never send the tail.
                                 if self
@@ -3309,6 +3344,7 @@ pub(super) fn run(mux: &Mux, op: &str, args: &[&str]) -> io::Result<()> {
                     sent: RefCell::default(),
                     links,
                     typed: Cell::new(None),
+                    hand: Cell::default(),
                     last,
                     socket: &socket,
                     operator_session,

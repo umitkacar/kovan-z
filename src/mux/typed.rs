@@ -94,6 +94,12 @@ pub(super) struct Batch {
 }
 
 impl Batch {
+    /// Keys or a paste, from a person. What the mouse reports is none.
+    pub(super) fn by_hand(&self, utf8: bool) -> bool {
+        matches!(self.kind, Kind::Keys | Kind::Marked | Kind::Lines)
+            && !of_the_mouse(utf8, &self.bytes)
+    }
+
     /// Nothing but Ctrl+C, Ctrl+\ or Ctrl+Z. Such a key says yes to nothing.
     pub(super) fn stops(&self) -> bool {
         self.kind == Kind::Keys
@@ -604,6 +610,16 @@ impl Typed {
         self.wishes.push_back(marks);
         self.asked = Instant::now();
         self.proven = false;
+    }
+
+    /// Whether somebody has typed something that nobody has taken yet. It is taken here, for a view that ends: nothing of it goes anywhere.
+    pub(super) fn lies_here(&mut self) -> bool {
+        while let Ok(batch) = self.next(Duration::ZERO) {
+            if batch.by_hand(self.mouse_utf8) {
+                return true;
+            }
+        }
+        false
     }
 
     pub(super) fn has_ready_keys(&self) -> bool {
