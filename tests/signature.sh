@@ -122,6 +122,16 @@ chmod 755 "$root/interrupts/ssh-keygen"
 copy interrupted
 refused interrupted 'Stopped.' "$root/interrupts:$PATH"
 ! grep -Fq 'signature of the release is wrong' "$root/interrupted.log" || fail 'an interrupted check is called a wrong signature'
+# The check has heard it, and the shell around it has not, or not yet: 130 alone says it too. So for the download of a file.
+mkdir "$root/unheard" "$root/unheard-get"
+printf '#!/bin/sh\nexit 130\n' > "$root/unheard/ssh-keygen"
+cp "$root/unheard/ssh-keygen" "$root/unheard-get/cat"
+chmod 755 "$root/unheard/ssh-keygen" "$root/unheard-get/cat"
+for name in unheard unheard-get; do
+    copy "stop-$name"
+    refused "stop-$name" 'Stopped.' "$root/$name:$PATH"
+    ! grep -Fq 'Nothing was installed' "$root/stop-$name.log" || fail 'a stop is called a failure'
+done
 
 # stays NAME KEY TEXT: sign-release.sh stops with TEXT and writes no signature.
 stays() {

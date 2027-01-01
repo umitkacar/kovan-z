@@ -4,8 +4,9 @@
 kovan_install() (
     set -eu
     umask 077
-    # Whoever presses Ctrl-C reads that, and not that a check has failed.
-    trap 'echo "Stopped. The same line begins anew, and completes what is there." >&2; exit 130' INT
+    # Whoever presses Ctrl-C reads that, and not that a check has failed. A program may say it (130) before the shell has heard of it.
+    stopped() { echo "Stopped. The same line begins anew, and completes what is there." >&2; exit 130; }
+    trap stopped INT
     version='@VERSION@'
     machine=$(uname -m)
     # A shell under Rosetta calls an Apple Silicon Mac x86_64.
@@ -37,12 +38,13 @@ kovan_install() (
         else
             curl --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 --max-time 180 -fsSL \
                 "https://github.com/umitkacar/kovan-z/releases/download/v$version/$file" -o "$file"
-        fi || { echo "Cannot get $file. Nothing was installed." >&2; exit 1; }
+        fi || { [ $? != 130 ] || stopped; echo "Cannot get $file. Nothing was installed." >&2; exit 1; }
     done
     if [ -n "$signer" ]; then
         # The owner signs the list of files, and the list has to name this archive with the hash above.
         printf '%s\n' "$signer" > signers
         ssh-keygen -Y verify -f signers -I kovan-release -n kovan-release -s SHA256SUMS.sig < SHA256SUMS || {
+            [ $? != 130 ] || stopped
             echo "The signature of the release is wrong. Nothing was installed." >&2; exit 1; }
         grep -Fqx "$sha  $name.tar.gz" SHA256SUMS || {
             echo "The signed list belongs to another release. Nothing was installed." >&2; exit 1; }
