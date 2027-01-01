@@ -35,24 +35,49 @@ FORM = "#{pid}.#{start_time}.#{session_id}.#{window_id}.#{pane_id}.#{pane_pid}"
 class View:
     """a server with one pane that shows what is typed, and a view of it in a terminal of its own"""
 
-    def __init__(self, name, language="en"):
+    def __init__(self, name, language="en", halts_behind=None):
         self.socket, self.seen, self.env = ROOT / name, b"", {**ENV, "KOVAN_LANGUAGE": language}
+        # There is a past to look back to.
+        first = "i=0; while [ $i -lt 60 ]; do echo line $i; i=$((i+1)); done; " if halts_behind else ""
         self.tmux("-f", "/dev/null", "new-session", "-d", "-s", "studio", "-x", "90", "-y", "24", "/bin/sh", "-c",
-                  "printf '\\033[?2004h'; exec cat")
+                  f"{first}printf '\\033[?2004h'; exec cat")
         pin, pane = self.tmux("display-message", "-p", "-t", "studio:", f"{FORM} #{{pane_pid}}").split()
         self.server, self.pane = int(pin.split(".")[0]), int(pane)
-        words = [str(BIN), "-S", str(self.socket), "machine-join", pin.translate(str.maketrans("", "", "@$%")), "--interactive", "--own-window", "--follow-pane"]
+        program = BIN
+        if halts_behind:
+            program = self.between(halts_behind)
+            self.env["KOVAN_ASK_BY_PROGRAM"] = "1"
+        words = [str(program), "-S", str(self.socket), "machine-join", pin.translate(str.maketrans("", "", "@$%")), "--interactive", "--own-window", "--follow-pane"]
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             # A new one has no size, and nothing can be drawn in it.
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("4H", 24, 90, 0, 0))
-            os.execve(BIN, words, self.env)
+            os.execve(program, words, self.env)
         self.code, self.answered, self.marks = None, 0, False
         # Before the view stands the terminal itself shows what somebody types, and that is no picture of ours.
         self.until(lambda: b"\x1b[?1049h" in self.seen, "the view does not begin")
         self.rest(1)
         assert self.shows(b"ready"), f"the view shows nothing: {self.seen[-600:]!r}"
         self.rest(1)
+
+    def between(self, letter):
+        """An installation whose tmux halts the server when that has said "ok" to this letter."""
+        place = ROOT / f"{self.socket.name}-between"
+        program, core = place / "bin/kovan", place / "lib/kovan/tmux"
+        for file in (program, core):
+            file.parent.mkdir(parents=True)
+        program.write_bytes(BIN.read_bytes())
+        core.write_text(f'''#!/bin/sh
+case "$*" in *source-file*) ;; *) exec "{TMUX}" "$@";; esac
+asked=$(cat)
+printf '%s\\n' "$asked" | "{TMUX}" "$@"
+ended=$?
+case "$asked" in *" -H {letter.hex()} ;"*) kill -STOP {self.server};; esac
+exit $ended
+''')
+        for file in (program, core):
+            file.chmod(0o755)
+        return program
 
     def tmux(self, *words):
         return subprocess.run([TMUX, "-S", self.socket, *map(str, words)], env=self.env, capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL).stdout.strip()
@@ -138,11 +163,11 @@ class View:
         self.tmux("-N", "kill-server")
 
 
-def warned(view, language="en"):
+def warned(view, language="en", late=LATE):
     said, took = view.ends()
-    assert view.code == 1 and LATE in said, f"it has not ended by the time: {view.code} {said[-400:]!r}"
+    assert view.code == 1 and late in said, f"it has not ended by the time: {view.code} {said[-400:]!r}"
     assert SAYS[language] in said, f"the last keys are not named: {said[-400:]!r}"
-    assert said.index(LATE) < said.index(SAYS[language]), f"the reason comes first: {said[-400:]!r}"
+    assert said.index(late) < said.index(SAYS[language]), f"the reason comes first: {said[-400:]!r}"
     assert "all the same" not in said, f"two sentences on one thing: {said[-400:]!r}"
     return took
 
@@ -214,7 +239,18 @@ def program(view):
     quiet(view, "has ended")
 
 
-CASES = [letter, enter, turkish, while_it_waits, paste, nobody, mouse, program]
+def wheel(view):
+    """a letter that tmux has taken and nobody has seen, and then a turn of the wheel: that is for the view alone, and the letter is still open"""
+    mark = len(view.seen)
+    view.types(b"z")
+    view.rest(5)
+    # The view lives, for looks may fail for a while. So tmux has said "ok" to the letter, and no picture came behind it.
+    assert os.waitpid(view.pid, os.WNOHANG)[0] == 0 and b"z" not in view.seen[mark:], "that moment was not met, so this row shows nothing"
+    view.types(b"\x1b[<64;5;5M")
+    warned(view, late="timed out")  # asked by its program KOVAN says it so
+
+
+CASES = [letter, enter, turkish, while_it_waits, paste, nobody, mouse, program, wheel]
 only = [word.removeprefix("only=") for word in sys.argv[1:] if word.startswith("only=")]
 results = {}
 
@@ -222,7 +258,7 @@ results = {}
 def play(case):
     view = None
     try:
-        view = View(case.__name__, "tr" if case is turkish else "en")
+        view = View(case.__name__, "tr" if case is turkish else "en", b"z" if case is wheel else None)
         case(view)
         results[case] = None
     except Exception as why:  # noqa: BLE001  a case that breaks is red, whatever it breaks by

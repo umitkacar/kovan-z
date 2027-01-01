@@ -2732,6 +2732,8 @@ impl OwnWindow<'_> {
                     if batch.bytes.contains(&0x1d) {
                         return Ok(());
                     }
+                    // What is for the view alone, or is refused and said, says nothing of the keys before it.
+                    let before = self.hand.get();
                     if batch.by_hand(typed.mouse_utf8) {
                         self.hand.set(Hand::Held);
                     }
@@ -2762,7 +2764,7 @@ impl OwnWindow<'_> {
                         }
                         if view {
                             // For the view alone. The picture of it is the next one.
-                            self.hand.set(Hand::Empty);
+                            self.hand.set(before);
                             frame = self.look_at(&mut past, rows)?;
                             looked = Instant::now();
                             wait = FLOWING;
@@ -2980,7 +2982,7 @@ impl OwnWindow<'_> {
                             // not expose the bytes or count them as characters.
                             write!(out, "\x1b]5682;refused;stale;{}\x1b\\", batch.bytes.len())?;
                             out.flush()?;
-                            self.hand.set(Hand::Empty);
+                            self.hand.set(before);
                             if *pasting {
                                 // Close the bracket only, never send the tail.
                                 if self
