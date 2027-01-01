@@ -10,6 +10,7 @@ KOVAN_BIN is the program. KOVAN_OTHER_BIN, one of before, is wanted by the part 
 """
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -509,6 +510,61 @@ def still(place):
     place.need(not place.clients(), "tmux still counts the terminal", "hand")
 
 
+def reader(place):
+    """while tmux stands still and its client has gone, a program that only reads goes on reading behind KOVAN, also where it ends behind tmux alone.
+    And tmux answers when it goes on"""
+    interactive(place)
+    place.terminal("plain", TMUX, "-S", place.source, "attach-session", "-t", "=studio")
+    place.until(lambda: len(place.clients()) == 2, "two terminals, one of them without KOVAN", "plain")
+    server, clients = int(place.ask("display-message", "-p", "#{pid}")), [int(pid) for pid, _ in place.clients()]
+    os.kill(server, signal.SIGSTOP)
+    try:
+        for client in clients:
+            os.kill(client, signal.SIGKILL)
+        for name in ("hand", "plain"):
+            place.until(lambda: "LEFT 137" in place.screen(name), "what stands behind a client that has gone", name, 4)
+        time.sleep(.5)
+        ended = {name: "unavailable" in place.screen(name) for name in ("hand", "plain")}
+        print(f"      a plain reader has ended: behind KOVAN {ended['hand']}, behind tmux alone {ended['plain']}")
+        place.need(not ended["hand"], "a plain reader has ended behind KOVAN", "hand")
+        place.keys("hand", "-l", "for-the-reader")
+        place.keys("hand", "C-j")
+        place.until(lambda: "for-the-reader" in place.behind("hand"), "a line for the reader", "hand", 4)
+    finally:
+        os.kill(server, signal.SIGCONT)
+    place.need(place.ask("display-message", "-p", "#{pid}") == str(server), "tmux does not answer any more", "hand")
+
+
+def letter(place):
+    """somebody has typed a letter into a terminal that stands still, its client is ended, and the shell behind it takes a command: tmux answers when it
+    goes on, and its other session is there. A shell takes from the terminal what a server needs that shares it"""
+    shell = "zsh -f -i" if shutil.which("zsh", path=place.env["PATH"]) else "/bin/bash --norc --noprofile -i"
+    place.join("hand", "--interactive", then=f"/usr/bin/env PS1='shell> ' {shell}")
+    place.open("hand")
+    server, client = int(place.ask("display-message", "-p", "#{pid}")), int(place.clients()[0][0])
+    os.kill(server, signal.SIGSTOP)
+    try:
+        time.sleep(.3)
+        place.keys("hand", "-l", "x")
+        time.sleep(.3)
+        os.kill(client, signal.SIGKILL)
+        place.until(lambda: "LEFT 137" in place.screen("hand"), "the shell behind a client that has gone", "hand", 4)
+        time.sleep(1)
+        place.keys("hand", "C-u")
+        place.keys("hand", "-l", "echo for-the-$((40 + 2))")
+        place.keys("hand", "C-m")
+        place.until(lambda: "for-the-42" in place.screen("hand"), "a command in the shell", "hand", 4)
+    finally:
+        os.kill(server, signal.SIGCONT)
+    try:
+        names = subprocess.run([TMUX, "-S", place.source, "-N", "list-sessions", "-F", "#{session_name}"], env=place.env, capture_output=True, text=True,
+                               timeout=8, stdin=subprocess.DEVNULL).stdout.split()
+    except subprocess.TimeoutExpired:
+        os.kill(server, signal.SIGKILL)   # it hears no softer word
+        names = None
+    place.need(names is not None and sorted(names) == ["garden", "studio"], f"tmux after it goes on ({shell}): {names or 'silent for 8 s'}", "hand")
+
+
 def life(place):
     """the ordinary ends and the ordinary life are the ones of before"""
     operator(place)
@@ -595,7 +651,7 @@ def older(place):
 
 
 PARTS = {part.__name__: part for part in (taken, limited, desk_taken, desk_limited, desk_typing, machines_typing, words, desk_words, private, goes, scrolls, saves, unknown, hangs, unlimited, person,
-                                          orphan, shell, stopped, still, life, suspended, older)}
+                                          orphan, shell, stopped, still, reader, letter, life, suspended, older)}
 
 
 def play(name):

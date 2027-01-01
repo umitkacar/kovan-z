@@ -9,15 +9,16 @@
 use super::typed::Typed;
 use crate::i18n::{Lang, Msg};
 use rustix::{
-    fs::{fcntl_getfl, fcntl_setfl, OFlags},
+    fs::{fstat, OFlags},
     process::{kill_process, waitpid, Pid, Signal, WaitOptions, WaitStatus},
     termios::{self, OptionalActions, Termios},
 };
 use signal_hook::consts::{SIGCHLD, SIGHUP, SIGINT, SIGQUIT, SIGTERM};
 use std::{
     env,
+    fs::File,
     io::{self, Read, Write},
-    os::unix::net::UnixStream,
+    os::{fd::AsFd, unix::net::UnixStream},
     path::Path,
     process::Command,
     sync::{
@@ -112,7 +113,6 @@ pub(super) fn watch(right: impl FnMut(u32) -> Right + Send + 'static) -> io::Res
         return say_and_wait(Msg::DeskOlder);
     }
     let saved = termios::tcgetattr(io::stdin()).ok();
-    let waits = fcntl_getfl(io::stdin()).ok();
     let (mut wake, bell) = UnixStream::pair()?;
     let told = Arc::new(AtomicUsize::new(0));
     for signal in [SIGTERM, SIGHUP] {
@@ -125,11 +125,16 @@ pub(super) fn watch(right: impl FnMut(u32) -> Right + Send + 'static) -> io::Res
     for signal in [SIGCHLD, SIGTERM, SIGHUP] {
         signal_hook::low_level::pipe::register(signal, bell.try_clone()?)?;
     }
-    let child = Command::new(crate::companion::program()?)
+    let mut client = Command::new(crate::companion::program()?);
+    client
         .args(env::args_os().skip(1))
-        .env(CHILD, std::process::id().to_string())
-        .spawn()?;
-    let child = Client(Pid::from_child(&child));
+        .env(CHILD, std::process::id().to_string());
+    if let Some((keys, screen)) = opened_once_more() {
+        client.stdin(keys).stdout(screen);
+    }
+    let child = Client(Pid::from_child(&client.spawn()?));
+    // The second opening is the client's alone.
+    drop(client);
     let gone = Arc::new(AtomicBool::new(false));
     let look = looks(child.0, right, Arc::clone(&gone), bell)?;
 
@@ -150,7 +155,7 @@ pub(super) fn watch(right: impl FnMut(u32) -> Right + Send + 'static) -> io::Res
         }
         if gone.load(Ordering::Acquire) {
             child.end(&mut wake)?;
-            give_back(saved.as_ref(), waits);
+            give_back(saved.as_ref());
             std::process::exit(1);
         }
         if told.swap(0, Ordering::AcqRel) != 0 {
@@ -162,7 +167,6 @@ pub(super) fn watch(right: impl FnMut(u32) -> Right + Send + 'static) -> io::Res
             _ => (),
         }
     };
-    wait_for_keys(waits);
     if let Some(signal) = status.terminating_signal() {
         let _ = signal_hook::low_level::emulate_default_handler(signal);
         std::process::exit(128 + signal);
@@ -171,6 +175,35 @@ pub(super) fn watch(right: impl FnMut(u32) -> Right + Send + 'static) -> io::Res
         Some(0) => Ok(()),
         code => std::process::exit(code.unwrap_or(1)),
     }
+}
+
+/// This very terminal, opened once more for the client alone: what it reads from, and what it writes to.
+///
+/// The server of tmux gets the opening that its client has, and reads there without waiting (`O_NONBLOCK`). That flag belongs to the opening and not
+/// to the terminal. In one that is shared with us and with the shell behind us a program that only reads ends at once, as long as the flag is there;
+/// and a shell takes it away, as it always does. When tmux stood still meanwhile, its server waits at its next read for ever, with every session that
+/// it has (seen on a Mac, with tmux alone as well). So each has its own. Where the terminal cannot be opened by its name, it is as with tmux alone.
+fn opened_once_more() -> Option<(File, File)> {
+    let keys = this_terminal()?;
+    let device = |of: rustix::io::Result<rustix::fs::Stat>| of.ok().map(|stat| stat.st_rdev);
+    let whole =
+        termios::isatty(io::stdout()) && device(fstat(io::stdout())) == device(fstat(&keys));
+    let screen = keys.try_clone().ok()?;
+    whole.then_some((keys, screen))
+}
+
+/// A new opening of the terminal that we read from, by its name. It does not become ours by that, and it is looked at whether it is the same one.
+fn this_terminal() -> Option<File> {
+    use std::os::unix::{ffi::OsStrExt, fs::OpenOptionsExt};
+    let name = termios::ttyname(io::stdin(), Vec::new()).ok()?;
+    let new = File::options()
+        .read(true)
+        .write(true)
+        .custom_flags(OFlags::NOCTTY.bits().cast_signed())
+        .open(std::ffi::OsStr::from_bytes(name.to_bytes()))
+        .ok()?;
+    let (here, there) = (fstat(io::stdin()).ok()?, fstat(&new).ok()?);
+    (termios::isatty(&new) && here.st_rdev == there.st_rdev).then_some(new)
 }
 
 /// The child that we have started and not yet waited for, so its number belongs to nobody else.
@@ -242,17 +275,9 @@ fn looks(
     Ok(look)
 }
 
-/// tmux lets nobody wait at the terminal, and one that was ended hard leaves it so. The next program that wants to read there gets an error.
-fn wait_for_keys(before: Option<OFlags>) {
-    if let Some(before) = before {
-        let _ = fcntl_setfl(io::stdin(), before);
-    }
-}
-
-/// Says why it has ended and leaves the terminal as it was. Where a shell may stand behind us, what somebody goes on typing does not reach it.
-fn give_back(saved: Option<&Termios>, waits: Option<OFlags>) {
-    let lang = Lang::from_env();
-    // Behind a client that had to be ended it is the server that leaves the second screen, a moment later. What is said before goes with it.
+/// Waits a moment for the server of tmux: behind a client that was ended hard it is the server that puts the settings back. One that stands still does
+/// it when it goes on.
+fn until_let_go(saved: Option<&Termios>) {
     let modes = |t: &Termios| {
         (
             t.input_modes,
@@ -261,16 +286,23 @@ fn give_back(saved: Option<&Termios>, waits: Option<OFlags>) {
             t.local_modes,
         )
     };
-    let begun = Instant::now();
-    while begun.elapsed() < GOES
-        && saved.is_some_and(|saved| {
+    let held = || {
+        saved.is_some_and(|saved| {
             termios::tcgetattr(io::stdin()).is_ok_and(|now| modes(&now) != modes(saved))
         })
-    {
+    };
+    let begun = Instant::now();
+    while begun.elapsed() < GOES && held() {
         thread::sleep(Duration::from_millis(10));
     }
+}
+
+/// Says why it has ended and leaves the terminal as it was. Where a shell may stand behind us, what somebody goes on typing does not reach it.
+fn give_back(saved: Option<&Termios>) {
+    let lang = Lang::from_env();
+    // Behind a client that had to be ended it is the server that leaves the second screen, a moment later. What is said before goes with it.
+    until_let_go(saved);
     thread::sleep(Duration::from_millis(50));
-    wait_for_keys(waits);
     let why = format!("kovan: {}\r\n", Msg::TypingTaken.text(lang));
     let mut out = io::stdout();
     let mut say = |words: &str| {
@@ -302,16 +334,24 @@ pub(super) fn nobody_behind(last: bool) -> bool {
         && rustix::process::getsid(None).is_ok_and(|first| first == rustix::process::getpid()))
 }
 
-/// What is typed from now on comes to us.
+/// What is typed from now on comes to us. Through an opening of our own, since the one that we were given can be shared with the server of tmux: see
+/// `opened_once_more`. Without one we read from what we were given: a key for nobody is better taken than left to the shell.
 fn read_on(saved: &Termios) -> Option<Receiver<Vec<u8>>> {
+    let given = || {
+        io::stdin()
+            .as_fd()
+            .try_clone_to_owned()
+            .ok()
+            .map(File::from)
+    };
+    let mut terminal = this_terminal().or_else(given)?;
     let mut raw = saved.clone();
     raw.make_raw();
     termios::tcsetattr(io::stdin(), OptionalActions::Now, &raw).ok()?;
     let (keys, typed) = sync_channel::<Vec<u8>>(64);
     thread::spawn(move || {
         let mut some = [0; 256];
-        let mut stdin = io::stdin().lock();
-        while let Ok(n @ 1..) = stdin.read(&mut some) {
+        while let Ok(n @ 1..) = terminal.read(&mut some) {
             if keys.send(some[..n].to_vec()).is_err() {
                 break;
             }
