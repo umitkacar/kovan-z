@@ -171,4 +171,4 @@ Liste en çok 65.536 bayt ve 32 modül olabilir. Her modüle ayrı bir klasör v
 
 Sonuç, ada göre sıralı bir dizidir. Boş dizi, listede modül olmadığını gösterir. Biçimi bozuk tek bir kayıt, örneğin değiştirilmemiş bir SHA-256 değeri, listenin tamamını okunamaz yapar (çıkış kodu 1). `usable` yalnızca `ready` durumunda `true` olur. Modülün kayıtlarının sağlam olup olmadığı ve içeriği bilinmez. Bkz. [JSON alanları ve nedenler](json-api.md#modules---json).
 
-<!-- en: ca1b04d93b74 -->
+<!-- en: e92dd0211713 -->
