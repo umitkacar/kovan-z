@@ -93,7 +93,7 @@ Close the terminal and open a new one. Now:
 kovan --version
 ```
 
-The answer begins with `kovan 0.9.0-alpha.25`. Would you like to look around first? `kovan demo` opens an example with three terminals, without an account and without the net. Leave it with <kbd>Ctrl</kbd> + <kbd>b</kbd>, then <kbd>d</kbd>.
+The answer begins with `kovan 0.9.0-alpha.26`. Would you like to look around first? `kovan demo` opens an example with three terminals, without an account and without the net. Leave it with <kbd>Ctrl</kbd> + <kbd>b</kbd>, then <kbd>d</kbd>.
 
 ## 5. Your first agent
 

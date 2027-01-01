@@ -4,9 +4,9 @@
 install_signed_release() (
     set -eu
     umask 077
-    version=0.9.0-alpha.25
+    version=0.9.0-alpha.26
     # The digest of that release's own installer, which checks the owner's signature and the program before it installs anything.
-    digest_installer=6d51209aaab9e7ef660a9349acc959a0cad369fa0281abe9d8ec0a05444ffa4e
+    digest_installer=f0ed7e1e21fff93ce9439a16889fa209de4a995a70d47890500acad00ff3c153
     other_way() {
         echo 'To build KOVAN from its source, which wants build tools and takes some minutes:' >&2
         echo '  curl -fsSL https://raw.githubusercontent.com/umitkacar/kovan-z/main/install.sh | sh -s -- --from-source' >&2
@@ -87,11 +87,11 @@ install_signed_release() (
 install_immutable_source() (
     set -eu
     umask 077
-    revision=500799acb8e4a24cd98a390c88dded6187857fa6
+    revision=e227d95eb9e8064d5e317b071d0f1494408235c6
     # GitHub puts the source into a folder named after the repository, so a new name of the repository is another
     # archive of the same files. The digests are of the unpacked tar: as KOVAN, and as kovan-z.
-    digest_kovan=8ac12afea6ee59911a0beae98c8d18e4e7821ceffa1aae9c945cc2ad928ebdf7
-    digest_kovan_z=8d25ebe51d45d29557e82692d8b497f598450e626498efe31399f9b7f38cad09
+    digest_kovan=e81e390a8cec439ef8d8a502e42eacb0ea974799b642519a2489ffe6e75769a0
+    digest_kovan_z=80a9f822bdea88ea780cf67a90ede4f32a975281f0f8ae78200d20460ec3f467
     case "$(uname -s)" in Linux|Darwin) ;; *) echo "Use Ubuntu or macOS" >&2; exit 2 ;; esac
     prefix=${KOVAN_PREFIX:-"$HOME/.local"}
     case "$prefix" in /|'') echo 'Choose a non-root install prefix' >&2; exit 2 ;; /*) ;; *) echo 'KOVAN_PREFIX must be absolute' >&2; exit 2 ;; esac
