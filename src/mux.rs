@@ -59,6 +59,7 @@ const HELP: &str = "Kovan • a local agent sidebar for tmux
   kovan desk --interactive [--groups FILE]  One pane on a personal server. F9 then w toggles the window
   kovan -S PATH desk --operator --groups FILE  Use an authorized keyboard on a managed server
   kovan -S PATH desk --groups FILE --monitor   Read-only worker visibility
+  kovan -S PATH desk --clients          How many terminals are attached to it now
   kovan machines FILE [--json]         Live inventory from explicitly configured hosts
   kovan machines FILE --config --json  The checked configuration, nobody is contacted
   kovan roster [--local] [--json]                Optional read-only mesh-list roster
@@ -137,6 +138,7 @@ const HELP_TR: &str = "Kovan • tmux için yerel ajan kenar çubuğu
   kovan desk --interactive [--groups FILE]  Kişisel sunucuda tek panel. F9 ardından w ile pencereye geç
   kovan -S PATH desk --operator --groups FILE  Yönetilen sunucuda yetkili klavye
   kovan -S PATH desk --groups FILE --monitor   Salt okunur işçi görünümü
+  kovan -S PATH desk --clients          Şu an kaç terminalin bağlı olduğu
   kovan machines FILE [--json]         Açıkça yapılandırılmış makinelerin canlı envanteri
   kovan machines FILE --config --json  Denetlenmiş yapılandırma, hiçbir makineye bağlanılmaz
   kovan roster [--local] [--json]                İsteğe bağlı, salt okunur mesh-list listesi
@@ -896,7 +898,9 @@ fn answered(args: &[&str], good: bool, data: &[u8], message: &str) -> io::Result
     if good {
         return Ok(String::from_utf8_lossy(data).into_owned());
     }
-    let discover = args.starts_with(&["-N", "list-sessions"]) || launch::asks_sharing(args);
+    let discover = args.starts_with(&["-N", "list-sessions"])
+        || launch::asks_sharing(args)
+        || args == home::desk::ATTACHED;
     if discover
         && (message.starts_with("no server running on ")
             || (message.starts_with("error connecting to ")
@@ -2643,6 +2647,7 @@ pub fn run() -> io::Result<()> {
         | "machine-inventory" | "operator-inventory" | "machine-receive" | "machine-join"
         | "internal-machines"), rest @ ..] => machines::run(&mux, op, rest)?,
         ["desk"] => home::desk::open(mux, None, home::desk::Mode::Monitor)?,
+        ["desk", "--clients"] => home::desk::clients(&mux)?,
         ["desk", "--interactive"] => home::desk::open(mux, None, home::desk::Mode::Personal)?,
         ["desk", "--interactive", "--groups", path] => {
             home::desk::open(mux, Some(path), home::desk::Mode::Personal)?
@@ -3343,7 +3348,7 @@ mod tests {
     #[test]
     fn command_help_selects_the_lines_of_one_command() {
         let desk = command_help("desk").unwrap();
-        assert_eq!(desk.lines().count(), 5, "{desk}");
+        assert_eq!(desk.lines().count(), 6, "{desk}");
         assert!(desk.lines().all(|l| l.contains(" desk")), "{desk}");
         assert!(command_help("start")
             .unwrap()

@@ -370,6 +370,13 @@ fn begin(mux: &Mux, pin: &Pin, how: (bool, bool), stopping: &Arc<AtomicBool>) ->
 
 /// Hours and minutes on the clock of this computer.
 fn clock() -> String {
+    let mut time = clock_exact();
+    time.truncate(5);
+    time
+}
+
+/// With the seconds, for the time of a look.
+pub(super) fn clock_exact() -> String {
     let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
     let now = now.as_secs() as libc::time_t;
     // SAFETY: the record holds only numbers and a pointer; all zeros is a value of it.
@@ -378,7 +385,10 @@ fn clock() -> String {
     if unsafe { libc::localtime_r(&now, &mut parts) }.is_null() {
         return String::new();
     }
-    format!("{:02}:{:02}", parts.tm_hour, parts.tm_min)
+    format!(
+        "{:02}:{:02}:{:02}",
+        parts.tm_hour, parts.tm_min, parts.tm_sec
+    )
 }
 
 /// 31204 as 31,204 or 31.204.

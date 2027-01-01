@@ -429,6 +429,15 @@ catalog! {
         "Buraya yazma izni artık geçerli değil, bu yüzden bu terminal kapatıldı. İçinde çalışanlar sürüyor.";
     DeskOlder => "This desk was opened by an older KOVAN. Press F9, then q to close it, and open it again.",
         "Bu masa daha eski bir KOVAN ile açıldı. F9, sonra q ile kapatıp yeniden açın.";
+    // The answers of `desk --clients`. A number stands in one of them only where tmux has answered to its end.
+    ClientsNone => "No terminal clients attached.", "Bağlı terminal yok.";
+    ClientsOne => "1 terminal client attached.", "1 terminal bağlı.";
+    ClientsMany => "{} terminal clients attached.", "{} terminal bağlı.";
+    ClientsUnsure => "Could not confirm the number of attached terminal clients.", "Bağlı terminal sayısı doğrulanamadı.";
+    ClientsNobody => "No server found at this address. Check the server name or socket path.",
+        "Bu adreste sunucu bulunamadı. Sunucu adını ya da soket yolunu denetleyin.";
+    ClientsWhich => "Name the server: kovan -S PATH desk --clients, or kovan -L NAME desk --clients",
+        "Sunucuyu belirtin: kovan -S YOL desk --clients ya da kovan -L AD desk --clients";
     // What the desk says when it can not open; Home shows it in its last row.
     DeskMoved => "Pane moved or closed", "Panel taşınmış ya da kapanmış";
     DeskExited => "Process exited", "Program kapanmış";

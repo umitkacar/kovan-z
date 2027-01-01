@@ -4,6 +4,7 @@ use super::{pretty, read, valid_id, Groups, Mux};
 use crate::i18n::{Lang, Msg};
 use crate::mux::{
     attached::{self, Right},
+    find::clock_exact,
     hook,
     machines::{check_attachment, check_target, OwnWindow, Pin},
     tmux_quote, DirLock,
@@ -202,6 +203,55 @@ pub(in crate::mux) fn terminal(mux: &Mux, dest: &str) -> io::Result<()> {
     }
     let source = source.clone();
     attached::watch(move |_| right(&file, &source))
+}
+
+/// The one question of `desk --clients`: a row for each terminal, which says nothing of anybody, and an end behind them. Without that end nobody
+/// could tell "none" from an answer that was cut.
+pub(in crate::mux) const ATTACHED: [&str; 8] = [
+    "-N",
+    "list-clients",
+    "-F",
+    "x",
+    ";",
+    "display-message",
+    "-p",
+    "end",
+];
+
+/// How many terminals `ATTACHED` has told of. None: the answer is not whole.
+fn attached_in(answer: &str) -> Option<usize> {
+    let rows: Vec<_> = answer.lines().collect();
+    let (end, rows) = rows.split_last()?;
+    (*end == "end" && rows.iter().all(|row| *row == "x")).then_some(rows.len())
+}
+
+/// How many terminals are attached to this server now, for whoever has taken a right away or wants to. It asks once, and changes nothing.
+pub(in crate::mux) fn clients(mux: &Mux) -> io::Result<()> {
+    // Of a server that nobody has named a "none" would be the worst answer of all.
+    let ([_, server], None) = (mux.socket.as_slice(), &mux.anchor) else {
+        return Err(closed(Msg::ClientsWhich));
+    };
+    let lang = Lang::from_env();
+    let answer = mux.query(&ATTACHED);
+    println!("{} · {}", crate::mux::clean(server), clock_exact());
+    let unsure = Msg::ClientsUnsure.text(lang);
+    let (said, sure) = match answer.map(|answer| attached_in(&answer)) {
+        Ok(Some(0)) => (Msg::ClientsNone.text(lang).to_owned(), true),
+        Ok(Some(1)) => (Msg::ClientsOne.text(lang).to_owned(), true),
+        Ok(Some(n)) => {
+            let many = Msg::ClientsMany.text(lang);
+            (many.replace("{}", &n.to_string()), true)
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotConnected => {
+            (Msg::ClientsNobody.text(lang).to_owned(), false)
+        }
+        Ok(None) | Err(_) => (unsure.to_owned(), false),
+    };
+    println!("{said}");
+    if !sure {
+        std::process::exit(1);
+    }
+    Ok(())
 }
 
 fn desk_lock(mux: &Mux, target: &str) -> io::Result<DirLock> {
@@ -901,6 +951,21 @@ pub(crate) fn rail(mux: Mux, source: &str, file: &str, initial: &str) -> io::Res
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn nobody_is_attached_only_where_the_answer_has_its_end() {
+        for (answer, count) in [
+            ("end", Some(0)),
+            ("x\nend", Some(1)),
+            ("x\nx\nx\nend\n", Some(3)),
+            ("", None),
+            ("x\nx", None),
+            ("x\n\nend", None),
+            ("x\nsomething else\nend", None),
+            ("end\nx", None),
+        ] {
+            assert_eq!(super::attached_in(answer), count, "{answer:?}");
+        }
+    }
     #[test]
     fn a_refused_title_waits_before_it_is_tried_again() {
         use std::time::{Duration, Instant};
