@@ -99,7 +99,7 @@ bash Install.command
 
 The [installer](../Install.command) checks the bundled tmux sources, fetches locked Rust dependencies, builds the pair and installs it under `~/.local`. When the Rust dependencies are there from an earlier build, `CARGO_NET_OFFLINE=true bash Install.command` builds without a network. If you want the short command in the current shell, run `export PATH="$HOME/.local/bin:$PATH"`; for each new terminal, add the same line to `~/.zshrc` (macOS) or `~/.bashrc` (Ubuntu). The installer edits no shell files.
 
-To keep another version intact, specify a fresh absolute prefix, for example `bash Install.command "$HOME/.local/kovan-09"`. The 0.9.0-alpha.23 checkout installer can continue an interrupted copy. Run the same installer again: it completes a file at its own target path when all bytes of that file equal the start of the file that belongs there. Every other different file is refused, an empty one too. Use `"$HOME/.local/kovan-09/bin/kovan" --version` to check which copy you are running.
+To keep another version intact, specify a fresh absolute prefix, for example `bash Install.command "$HOME/.local/kovan-09"`. The 0.9.0-alpha.24 checkout installer can continue an interrupted copy. Run the same installer again: it completes a file at its own target path when all bytes of that file equal the start of the file that belongs there. Every other different file is refused, an empty one too. Use `"$HOME/.local/kovan-09/bin/kovan" --version` to check which copy you are running.
 
 ## Check the signature
 
@@ -124,7 +124,7 @@ The `install.sh` of a release makes the same check before it installs anything. 
 Match the OS, processor and runtime libraries. The Mac package is for Apple Silicon. It was tried on macOS 26 only; older versions are not proven. Keep the archive and its matching SHA-256 file together. Verify the checksum against a trusted source. The checksum detects corruption and does not authenticate the publisher.
 
 ```sh
-name="kovan-0.9.0-alpha.23-$(uname -s)-$(uname -m)"
+name="kovan-0.9.0-alpha.24-$(uname -s)-$(uname -m)"
 shasum -a 256 -c "$name.tar.gz.sha256" &&
   tar -xzf "$name.tar.gz" &&
   bash "$name/Install.command"
@@ -144,20 +144,20 @@ For Ubuntu 24.04 on a computer with an Intel or AMD processor. KOVAN runs in the
 
 ```sh
 mkdir -p ~/kovan-download && cd ~/kovan-download
-release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.23
-wget "$release/kovan_0.9.0-alpha.23-1_amd64.deb" \
-  "$release/kovan_0.9.0-alpha.23-1_amd64.deb.sha256" \
+release=https://github.com/umitkacar/kovan-z/releases/download/v0.9.0-alpha.24
+wget "$release/kovan_0.9.0-alpha.24-1_amd64.deb" \
+  "$release/kovan_0.9.0-alpha.24-1_amd64.deb.sha256" \
   "$release/SHA256SUMS" "$release/SHA256SUMS.sig"
 ```
 
-With a browser instead: the four files stand under **Assets** of [alpha.23](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.23). Save them in one empty folder and open a terminal there.
+With a browser instead: the four files stand under **Assets** of [alpha.24](https://github.com/umitkacar/kovan-z/releases/tag/v0.9.0-alpha.24). Save them in one empty folder and open a terminal there.
 
 **2. Check.** Run the lines of [Check the signature](#check-the-signature) in the same terminal. Go on only when you read `Good "kovan-release" signature`, and `OK` behind the package.
 
 **3. Install.** `sudo` asks for the password of your computer and shows nothing while you type it.
 
 ```sh
-file=kovan_0.9.0-alpha.23-1_amd64.deb
+file=kovan_0.9.0-alpha.24-1_amd64.deb
 sha256sum -c "$file.sha256" &&
   sudo apt install "./$file"
 ```
@@ -168,7 +168,7 @@ Wait for APT to finish. The notice `N: Download is performed unsandboxed` means 
 /usr/bin/kovan --version
 ```
 
-The version line should begin with `kovan 0.9.0-alpha.23`.
+The version line should begin with `kovan 0.9.0-alpha.24`.
 
 **4. Open it.** You need no account for this, and no agent.
 
