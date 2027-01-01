@@ -796,11 +796,16 @@ Komut tek başına, bir şey değiştirmeden önce sorar. **`--back` ile hemen, 
 
 ```text
 kovan update [--back]
+kovan update --check [--json]
 ```
 
 `kovan update`, en yeni imzalı sürümü çalıştırdığınız programın kurulumuna getirir, başka bir kuruluma dokunmaz. Soru sorduğu için terminal ister. İmza, çalışan KOVAN'ın içindeki anahtarla denetlenir; daha eski ya da aynı sürüm alınmaz. `kovan update --back` önceki sürüme döner. Yinelemek bir şey değiştirmez. `kovan update` geri dönüş komutunu ekrana yazar; onu yazdığı gibi kopyalayın. `kovan` sözü başka bir kopyayı açacaksa ya da bulunamıyorsa komutta programın tam yolu yer alır. Yeniden ileri gitmek için de aynı yolu kullanın.
 
 Size ait bir klasördeki kurulumda çalışır. Ubuntu paketi, Homebrew ve npm için bir şey değiştirmez, orada nasıl güncelleneceğini söyler. Hayır dediğinizde ya da daha yeni bir sürüm yoksa da çıkış kodu 0, durduğunda 1 olur. `KOVAN_ARCHIVE_DIR` tam bir yol olarak verilirse sürümün dosyalarını o klasörden alır: `install.sh`, `SHA256SUMS`, `SHA256SUMS.sig` ve bu sisteme uygun arşiv. İmzayı yine denetler. [Adım adım](install.md#kovan-update-ile)
+
+`kovan update --check` yalnızca bakar: imzalı ve bu bilgisayar için paketi olan daha yeni bir sürüm sunuluyor mu? Bir şey değiştirmez, soru sormaz, terminal istemez. Bu kopyanın nasıl güncelleneceğini de söyler. "Daha yeni bir sürüm sunulmuyor", sayfanın daha yenisini göstermediği anlamına gelir; olmadığını kanıtlamaz. Öğrenemezse nedenini söyler; bu, "güncelsiniz" demek değildir. Bir bakış en çok 20 saniye sürer. Bu yanıtların her birinde çıkış kodu 0, komut yanlış yazıldığında 2 olur. `--json` programlar içindir: [alanlar](json-api.md#update---check)
+
+GitHub'dan üç küçük dosya ister, o da yalnızca siz istediğinizde. GitHub, her indirmede olduğu gibi bu bilgisayarın adresini ve zamanı görür. KOVAN buna ad, kendi sürümünü ya da bir sayım eklemez.
 
 ## Dil
 
@@ -1034,4 +1039,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: d11e609c7d2a -->
+<!-- en: 3748c4697dd6 -->

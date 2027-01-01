@@ -651,6 +651,22 @@ catalog! {
     // The machine desk's right pane before a terminal is chosen (\r\n: raw terminal).
     Welcome => "  KOVAN   /   Machines\r\n\r\n  Choose a terminal on the left.\r\n\r\n  1–9    Jump to a machine\r\n  ▾ / ▸  Fold or expand a machine\r\n  c      Fold selected machine\r\n  C / a  Fold all / expand all\r\n  /      Find a terminal\r\n  Enter  Open selection\r\n  F9     Machine list\r\n  F10    Terminal\r\n  q      Close from the list\r\n\r\n  Host       Local\r\n  External   SSH\r\n  RO         Monitor only\r\n\r\n  Zoom from the list\r\n  f   Fit remote view (GNOME)\r\n  −   Smaller    +   Larger\r\n  =   Reset",
         "  KOVAN   /   Makineler\r\n\r\n  Soldan bir terminal seç.\r\n\r\n  1–9    Makineye atla\r\n  ▾ / ▸  Makineyi daralt veya aç\r\n  c      Seçili makineyi daralt\r\n  C / a  Hepsini daralt / hepsini aç\r\n  /      Terminal ara\r\n  Enter  Seçileni aç\r\n  F9     Makine listesi\r\n  F10    Terminal\r\n  q      Listeden kapat\r\n\r\n  Host       Yerel\r\n  External   SSH\r\n  RO         Yalnız izleme\r\n\r\n  Listeden yakınlaştır\r\n  f   Uzak görünümü sığdır (GNOME)\r\n  −   Küçült    +   Büyüt\r\n  =   Sıfırla";
+    LookNewer => "A newer KOVAN is offered: {}. You have {}.", "Daha yeni bir KOVAN sunuluyor: {}. Sizdeki: {}.";
+    LookCurrent => "No newer version was offered. You have {}.", "Daha yeni bir sürüm sunulmuyor. Sizdeki: {}.";
+    LookUnknown => "Could not find out whether there is a newer KOVAN: {}. You have {}.", "Daha yeni bir KOVAN olup olmadığı öğrenilemedi: {}. Sizdeki: {}.";
+    LookNotReached => "GitHub could not be reached", "GitHub'a ulaşılamadı";
+    LookNotNow => "GitHub answered, but it does not give the page now", "GitHub yanıt verdi, ama sayfayı şu an vermiyor";
+    LookTooLate => "it took longer than 20 seconds", "20 saniyeden uzun sürdü";
+    LookNoNumber => "the page names no version", "sayfada sürüm numarası yok";
+    LookNotSigned => "the signature could not be confirmed", "imza doğrulanamadı";
+    LookNotForThis => "that version has no package for this computer", "o sürümde bu bilgisayar için paket yok";
+    LookNoTool => "curl or ssh-keygen is missing", "curl ya da ssh-keygen bulunamadı";
+    LookWrongFolder => "KOVAN_ARCHIVE_DIR does not name a folder that can be used", "KOVAN_ARCHIVE_DIR kullanılabilir bir klasör göstermiyor";
+    LookHere => "To change to it: {} update", "Geçmek için: {} update";
+    LookPackage => "Install the newer .deb over this one.", "Yeni .deb dosyasını bunun üzerine kurun.";
+    LookElsewhere => "This copy came with {}. Update it there.", "Bu kopya {} ile kuruldu. Onu oradan güncelleyin.";
+    LookSource => "This copy was built from its source. Fetch the new source and build it again.",
+        "Bu kopya kaynağından derlendi. Yeni kaynağı alıp yeniden derleyin.";
     TurnNothing => "This command has not changed the program.", "Bu komut programı değiştirmedi.";
     TurnNotWhole => "This installation is not whole. This command says more: {} doctor\n", "Bu kurulum eksiksiz değil. Şu komut ayrıntısını söyler: {} doctor\n";
     TurnPackage => "This KOVAN came with a package of the system: {}. Install the newer package over it.", "Bu KOVAN sistemin bir paketiyle geldi: {}. Yeni paketi onun üstüne kurun.";

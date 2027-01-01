@@ -499,6 +499,7 @@ An array, one object for each module in your list, by name. Linux only.
 | `place` | string or null | What `why` is about, for `missing`: the folder that is open to others, the link, or the program |
 | `capabilities` | array of strings | What it offers, only when it is ready |
 | `counts` | array of strings | The numbers that it offers: `unread` for [`kovan modules count`](#modules-count), `questions` for [`kovan modules questions`](#modules-questions), `turns` for [`kovan modules turns`](#modules-turns), `recent` for [`kovan modules recent`](#modules-recent). Look for the one that you need: a list that is not empty may hold others alone. Empty when it offers none or is not ready. Nothing is counted for this list |
+| `access` | object | For each of the four operations, `unread`, `questions`, `turns` and `recent`, what the module itself says: `allowed`, `plan_required` or `unknown`. It is apart from `state`: a module can be `ready` and want a plan for one operation. `unknown` when it has not said so plainly, does not offer the operation or is not ready. KOVAN passes the word on and judges no plan. Show a lock for `plan_required` alone, at that operation and not at the whole module. Pass over a name that you do not know |
 | `pane_input`, `view` | bool | Always false: no module of this contract writes into a pane or brings a page of its own |
 | `reaches` | string or null | `this-computer` when it is ready |
 | `age_ms` | integer or null | How long ago the answer was whole. Null when there was none |
@@ -530,13 +531,15 @@ One object, for one module in your list. Linux only.
 | `module` | string | Its name in your list |
 | `as` | string or null | The label that you gave with `--as`. Null: all names together |
 | `state` | string | As in [`modules --json`](#modules---json). Only a module that is `ready` is asked for the number |
-| `why` | string or null | Null when there is a number. Else the reason: as in `modules --json`, or one of the three below |
+| `why` | string or null | Null when there is a number. Else the reason: as in `modules --json`, or one of the four below |
+| `access` | string | `allowed`, `plan_required` or `unknown`, for this operation, as in [`modules --json`](#modules---json) |
 | `unread` | integer or null | How many messages wait, 0 to 999999. Null: not known. Do not show that as 0 |
 
 | `why` of a module that is `ready` | When |
 | --- | --- |
+| `plan-required` | By its own word this wants a plan: `access` is `plan_required`. In `why` it is written with a hyphen, in `access` with a low line. When its `hello` said so, it was not asked |
 | `no-count` | It does not offer to count, so it was not asked |
-| `no-answer` | It did not end within two seconds, or ended with another exit code than 0 |
+| `no-answer` | It did not end within two seconds, or ended with another exit code than 0. Code 6 with its one line means `plan-required`; 6 without it means nothing |
 | `not-understood` | Its answer was something else than one line with that one number |
 
 KOVAN first asks the module who it is, as `modules --json` does, and then starts it a second time as `CAPABILITY count [--as LABEL] --json`, in the same surroundings. Each start has two seconds. When the module needs others, every module that is switched on is asked in between, so an answer can take up to six seconds. The module writes `{"unread": 2}` with one LF, and no other field. It offers this with `"counts": ["unread"]` in its `hello`; a word there that this KOVAN does not know is passed over.
@@ -550,6 +553,7 @@ One object, for one module in your list and for all names in it together. Linux 
 | `schema` | string | `kovan.modules.questions/1` |
 | `module` | string | Its name in your list |
 | `state`, `why` | string, string or null | As in [`modules count`](#modules-count), with `no-questions` in the place of `no-count` |
+| `access` | string | As in [`modules count`](#modules-count) |
 | `elapsed_ms` | integer or null | How long this whole call took, from its beginning until the numbers were here. The `age_ms` of `modules --json` is something else |
 | `waiting` | integer or null | Questions whose wait is still open, 0 to 999999 |
 | `unhandled` | integer or null | Questions whose wait has ended and whose result the asker has not marked |
@@ -587,6 +591,25 @@ How many decisions one module keeps, and what the last 24 hours have brought. It
 The 24 hours end at the moment of the call, so a number can become smaller although nobody has written. None of them says what somebody has read. `posts_24h` is a part of `decisions`: do not add the two up. What counts as a decision is the module's own matter; its own guide says it.
 
 KOVAN starts the module as `CAPABILITY recent --json`, and it writes `{"decisions": 26, "posts_24h": 1, "replies_24h": 3}`. Look for `recent` in the `counts` of `modules --json` before you call it.
+
+## `update --check`
+
+`kovan update --check --json` prints one line and exits 0 with every answer, also with `unknown`. Call it when a person asks, not by a clock: each call asks GitHub.
+
+```json
+{"schema":"kovan.update.check/1","here":"0.9.0-alpha.26","offered":"0.9.0-alpha.27","state":"newer","why":null,"how":"kovan-update","observed_at_ms":1798796389844}
+```
+
+| Field | Meaning |
+|---|---|
+| `here` | The version of the KOVAN that you called |
+| `offered` | The version that the page names, when the owner has signed it and the signed list has a package for this computer; else `null`. Nobody here knows whether it is the newest |
+| `state` | `newer`: `offered` is later than `here`. `current`: it is not; it can be older, so never advise it. `unknown`: see `why` |
+| `why` | `null`, or for `unknown`: `not-reached`, `not-now` (GitHub answered and refused, as when it is out of order), `too-late`, `no-number`, `not-signed`, `not-for-this-computer`, `no-tool` (`curl` or `ssh-keygen`) or `wrong-folder` (`KOVAN_ARCHIVE_DIR`) |
+| `how` | How this copy gets a newer one: `kovan-update`, `package` (Ubuntu), `homebrew`, `npm` or `source` |
+| `observed_at_ms` | When it was looked at, in milliseconds since 1970 |
+
+Show `unknown` as not known, never as up to date. A later KOVAN may add a field or a word; pass over a field that you do not know, and take a word that you do not know for `unknown`.
 
 ## Files written by KOVAN
 

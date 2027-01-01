@@ -596,16 +596,15 @@ def locked(place):
                 place.need("fallen" not in screen, f"a line that somebody typed on has run in the shell behind, {name}", name)
                 told = told or (time.monotonic() if TOLD in screen else None)
                 time.sleep(.03)
-            if goes_on:
-                place.need(place.ask("display-message", "-p", "#{pid}") == str(server), "tmux does not answer any more", name)
-                place.take("activity")
-                continue
             figures = lambda: re.search(r"Type (\d{4})|(\d{4}) to leave", place.screen(name))
             place.until(lambda: figures() or "LEFT" in place.screen(name), "the four figures, or the end", name)
             if "LEFT" not in place.screen(name):
                 time.sleep(1)
                 place.keys(name, "-l", next(filter(None, figures().groups())))
-            place.until(lambda: "LEFT 1" in place.screen(name), "the shell behind it", name)
+                if goes_on:
+                    # tmux has put the terminal back to whole lines, so the figures go with an Enter.
+                    place.keys(name, "C-m")
+            place.until(lambda: "LEFT 1" in place.screen(name), "the shell behind it", name, 8)
             time.sleep(.5)
             place.need("fallen" not in place.screen(name), f"a line that somebody typed on has run in the shell behind, {name}", name)
             place.keys(name, "-l", "echo for-the-$((40 + 2))")
@@ -613,6 +612,7 @@ def locked(place):
             place.until(lambda: "for-the-42" in place.screen(name), "a command in the shell", name, 4)
         finally:
             os.kill(server, signal.SIGCONT)
+        place.take("activity")
     # Here the shell shares the opening of the server, as with tmux alone. On a Mac such a server can fall silent for ever (see `letter`).
     try:
         subprocess.run([TMUX, "-S", place.source, "-N", "list-sessions"], env=place.env, capture_output=True, timeout=6, stdin=subprocess.DEVNULL)

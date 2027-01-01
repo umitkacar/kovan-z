@@ -250,9 +250,13 @@ fn new_code() -> String {
     (1000 + chance() % 9000).to_string()
 }
 
-/// Whether a person has typed the code: the first digit after a rest, and then nothing else but the others and Enter.
+/// Whether a person has typed the code: the first digit after a rest, and then nothing else but the others and Enter. A tmux that goes on meanwhile
+/// puts the terminal back to whole lines, and there Enter is a line end.
 fn says(code: &str, said: &mut Vec<u8>, keys: &[u8], rested: bool) -> bool {
-    let keys = keys.strip_suffix(b"\r").unwrap_or(keys);
+    let keys = match keys {
+        [before @ .., b'\r' | b'\n'] => before,
+        keys => keys,
+    };
     if !keys.is_empty() {
         let begun = !said.is_empty();
         said.extend(keys);
@@ -2306,6 +2310,7 @@ mod tests {
             (b"3", false)
         ]));
         assert!(typed(&[(b"1123\r", true)]) && typed(&[(b"1123", true), (b"\r", false)]));
+        assert!(typed(&[(b"1123\n", true)]) && !typed(&[(b"1123\n\n", true)]));
         // In the middle of something, behind a wrong key, or with something behind it.
         assert!(!typed(&[(b"1123", false)]) && !typed(&[(b"line-1123", true)]));
         assert!(!typed(&[(b"11", true), (b"9", false), (b"23", false)]));

@@ -90,6 +90,27 @@ static SUMMARIES: [Kind; 3] = [
     },
 ];
 
+/// What a module itself says about an operation for this person. That it is ready says nothing of it. KOVAN knows no plan and judges none: it
+/// passes the word on, and where a module has not said one plainly the word is `unknown`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Access {
+    Allowed,
+    PlanRequired,
+    Unknown,
+}
+
+/// The reason for a number that is not there. `access` has the same with a low line, as the states have.
+const PLAN: &str = "plan-required";
+/// A module that was asked ends with this, and with one line, when the operation wants a plan. The number alone says nothing: another program that
+/// a module has started may end with it, too.
+const WANTS_A_PLAN: i32 = 6;
+
+/// Every operation that KOVAN can ask for, always in this order.
+fn operations() -> impl Iterator<Item = &'static str> {
+    std::iter::once(UNREAD).chain(SUMMARIES.iter().map(|kind| kind.word))
+}
+
 pub(crate) fn summary_of(word: &str) -> Option<&'static Kind> {
     SUMMARIES.iter().find(|kind| kind.word == word)
 }
@@ -156,6 +177,7 @@ struct Count {
     r#as: Option<String>,
     state: &'static str,
     why: Option<&'static str>,
+    access: Access,
     unread: Option<u64>,
 }
 
@@ -165,6 +187,7 @@ struct Summary {
     kind: &'static Kind,
     module: String,
     state: &'static str,
+    access: Access,
     known: Result<(u64, Vec<u64>), &'static str>,
 }
 
@@ -176,6 +199,7 @@ impl Serialize for Summary {
         all.serialize_entry("module", &self.module)?;
         all.serialize_entry("state", self.state)?;
         all.serialize_entry("why", &self.known.as_ref().err())?;
+        all.serialize_entry("access", &self.access)?;
         // The whole call, hello included. It is not `age_ms` of the list.
         all.serialize_entry("elapsed_ms", &known.map(|(elapsed, _)| elapsed))?;
         for (n, field) in self.kind.fields.iter().enumerate() {
@@ -186,7 +210,7 @@ impl Serialize for Summary {
 }
 
 fn counted(ground: &Path, home: &Path, name: &str, label: Option<&str>) -> io::Result<Count> {
-    let (state, number) = behind_hello(ground, home, name, UNREAD, "no-count", |entry| {
+    let (state, access, number) = behind_hello(ground, home, name, UNREAD, "no-count", |entry| {
         let mut words = vec!["count"];
         if let Some(label) = label {
             words.extend(["--as", label]);
@@ -198,19 +222,22 @@ fn counted(ground: &Path, home: &Path, name: &str, label: Option<&str>) -> io::R
         r#as: label.map(str::to_owned),
         state: state.words()[0],
         why: number.as_ref().err().copied(),
+        access,
         unread: number.ok().and_then(|all| all.first().copied()),
     })
 }
 
 fn summed(ground: &Path, home: &Path, kind: &'static Kind, name: &str) -> io::Result<Summary> {
     let begun = Instant::now();
-    let (state, all) = behind_hello(ground, home, name, kind.word, kind.not_offered, |entry| {
-        numbers(home, name, entry, &[kind.word], kind.fields)
-    })?;
+    let (state, access, all) =
+        behind_hello(ground, home, name, kind.word, kind.not_offered, |entry| {
+            numbers(home, name, entry, &[kind.word], kind.fields)
+        })?;
     Ok(Summary {
         kind,
         module: name.to_owned(),
         state: state.words()[0],
+        access,
         known: all.map(|numbers| (millis(begun), numbers)),
     })
 }
@@ -219,8 +246,8 @@ fn millis(since: Instant) -> u64 {
     u64::try_from(since.elapsed().as_millis()).unwrap_or(u64::MAX >> 11)
 }
 
-/// Asks one module of the list who it is, and then `ask`s it for what it offers as `word`. With its state goes the answer, or why
-/// there is none: `not_offered`, when it does not offer that.
+/// Asks one module of the list who it is, and then `ask`s it for what it offers as `word`. With its state goes whether it allows that, and the
+/// answer, or why there is none: `not_offered`, when it does not offer that. What wants a plan by its own word is not asked.
 fn behind_hello<T>(
     ground: &Path,
     home: &Path,
@@ -228,7 +255,7 @@ fn behind_hello<T>(
     word: &str,
     not_offered: &'static str,
     ask: impl FnOnce(&Entry) -> Result<T, &'static str>,
-) -> io::Result<(State, Result<T, &'static str>)> {
+) -> io::Result<(State, Access, Result<T, &'static str>)> {
     let not_there = || {
         let text = format!("{name} does not stand in it");
         io::Error::new(io::ErrorKind::NotFound, text)
@@ -247,23 +274,34 @@ fn behind_hello<T>(
         .into_iter()
         .find(|one| one.name == name)
         .ok_or_else(not_there)?;
+    let access = one.access(word);
     Ok(if one.state != State::Ready {
-        (one.state, Err(one.state.words()[1]))
+        (one.state, access, Err(one.state.words()[1]))
     } else if !one.counts.contains(&word) {
-        (one.state, Err(not_offered))
+        (one.state, access, Err(not_offered))
+    } else if access == Access::PlanRequired {
+        (one.state, access, Err(PLAN))
     } else {
         // The list and the program are looked at anew: only the one that has said hello is asked, and only while the person has it on.
         let now = book(ground, home)?;
         let now = now.get(name).ok_or_else(not_there)?;
         if now == entry && is_the_one(ground, entry) {
-            (one.state, ask(entry))
+            let answer = ask(entry);
+            // The word has changed since its hello. It counts for this answer alone.
+            let changed = matches!(&answer, Err(why) if *why == PLAN);
+            let access = if changed {
+                Access::PlanRequired
+            } else {
+                access
+            };
+            (one.state, access, answer)
         } else {
             let other = if now.enabled {
                 State::Missing(Lack::Changed)
             } else {
                 State::Disabled
             };
-            (other, Err(other.words()[1]))
+            (other, Access::Unknown, Err(other.words()[1]))
         }
     })
 }
@@ -287,8 +325,10 @@ fn numbers(
     let path = Path::new(&entry.path);
     let folder = path.parent().ok_or("no-answer")?;
     let words = [&[offers(name).ok_or("no-answer")?], words, &["--json"]].concat();
-    let Ok((Some(0), line)) = told(Path::new(RUNTIME), home, folder, path, &words) else {
-        return Err("no-answer");
+    let line = match told(Path::new(RUNTIME), home, folder, path, &words) {
+        Ok((Some(0), line)) => line,
+        Ok((Some(WANTS_A_PLAN), line)) if wants_a_plan(&line) => return Err(PLAN),
+        _ => return Err("no-answer"),
     };
     let Some(Value::Object(said)) = one_line(&line) else {
         return Err("not-understood");
@@ -300,6 +340,10 @@ fn numbers(
             .ok_or("not-understood")
     };
     fields.iter().map(number).collect()
+}
+
+fn wants_a_plan(line: &[u8]) -> bool {
+    one_line(line) == Some(serde_json::json!({"access": "plan_required"}))
 }
 
 /// A name that anybody can write, and it goes to the module as a word of its own. It cannot be taken for an option.
@@ -708,6 +752,8 @@ struct Asked {
     leaves: Option<Vec<String>>,
     /// Which of the numbers known here it offers.
     counts: Vec<&'static str>,
+    /// What it has said of them: allowed, or that it wants a plan.
+    said: Vec<(&'static str, Access)>,
     words: Option<Value>,
     note: Option<String>,
     place: Option<PathBuf>,
@@ -744,6 +790,8 @@ struct Row {
     capabilities: Vec<String>,
     /// `unread`: `kovan modules count` can ask it. The others: `kovan modules` with that very word can. Nothing is counted for this list.
     counts: Vec<&'static str>,
+    /// Each operation that KOVAN can ask for, and what the module says of it.
+    access: BTreeMap<&'static str, Access>,
     pane_input: bool,
     view: bool,
     reaches: Option<&'static str>,
@@ -752,7 +800,17 @@ struct Row {
 }
 
 impl Asked {
+    /// Only a module that is ready now and offers the operation can say something of it.
+    fn access(&self, word: &str) -> Access {
+        let ready = self.state == State::Ready && self.counts.contains(&word);
+        self.said
+            .iter()
+            .find(|(one, _)| ready && *one == word)
+            .map_or(Access::Unknown, |(_, access)| *access)
+    }
+
     fn row(self) -> Row {
+        let access = operations().map(|word| (word, self.access(word))).collect();
         let [state, why, action] = self.state.words();
         let usable = self.state == State::Ready;
         let offered = offers(&self.name).filter(|_| usable).map(str::to_owned);
@@ -774,6 +832,7 @@ impl Asked {
             leaves: self.leaves,
             capabilities: offered.into_iter().collect(),
             counts: if usable { self.counts } else { vec![] },
+            access,
             pane_input: false,
             view: false,
             reaches: usable.then_some("this-computer"),
@@ -799,6 +858,7 @@ fn ask(ground: &Path, home: &Path, name: &str, entry: &Entry, around: Option<Pat
         needs: vec![],
         leaves: None,
         counts: vec![],
+        said: vec![],
         words: None,
         note: None,
         place: None,
@@ -813,7 +873,10 @@ fn ask(ground: &Path, home: &Path, name: &str, entry: &Entry, around: Option<Pat
         asked.words = None;
         asked
     };
-    let changed = "this is not the program that you added";
+    let changed = format!(
+        "{} is not the program that you added",
+        Path::new(&entry.path).display()
+    );
     let path = Path::new(&entry.path);
     let here = |lack| (lack, path.to_owned());
     let Some(folder) = folder_of(home, name, entry).and(path.parent()) else {
@@ -830,14 +893,14 @@ fn ask(ground: &Path, home: &Path, name: &str, entry: &Entry, around: Option<Pat
         Err(e) => return lacks(asked, lack_of(&e, path), e.to_string()),
     };
     if format!("{:x}", Sha256::digest(&program.bytes)) != entry.sha256 {
-        return lacks(asked, here(Lack::Changed), changed.into());
+        return lacks(asked, here(Lack::Changed), changed);
     }
     asked.words = words(&program.bytes);
     if !entry.enabled {
         return asked;
     }
     if !program.stands(ground, path) {
-        return lacks(asked, here(Lack::Changed), changed.into());
+        return lacks(asked, here(Lack::Changed), changed);
     }
     asked.state = State::Unavailable;
     let data = folder.with_file_name("data");
@@ -1044,9 +1107,18 @@ fn read(asked: &mut Asked, line: &[u8], data: &Path) {
     };
     asked.needs = needs;
     asked.leaves = Some(leaves);
-    asked.counts = std::iter::once(UNREAD)
-        .chain(SUMMARIES.iter().map(|kind| kind.word))
+    asked.counts = operations()
         .filter(|known| counts.iter().any(|one| one == known))
+        .collect();
+    // Unlike the fields above, a slip here does not take the module away: what it has not said plainly is not known, and that opens nothing.
+    asked.said = operations()
+        .filter_map(
+            |word| match said.get("access")?.as_object()?.get(word)?.as_str()? {
+                "allowed" => Some((word, Access::Allowed)),
+                "plan_required" => Some((word, Access::PlanRequired)),
+                _ => None,
+            },
+        )
         .collect();
 }
 

@@ -56,6 +56,18 @@ Modülünüz birkaç ada birden sorulan soruları da saklıyorsa bunlar için ü
 
 Kurallar sorulardakiyle aynıdır: yalnızca bu alanların bulunduğu tek bir satır; bütün adlar için birlikte ve aynı ana ait, 0 ile 999999 arasında tam sayılar; iki saniye içinde 0 çıkış kodu. İçine metin koymayın, hiçbir kaydı değiştirmeyin. Her sayıyı noktasız yazın: `2.0` değil, `2`. Biri bile uygun değilse KOVAN hiçbirini almaz. Sayılardan birini bilemiyorsanız 0'dan başka bir kodla çıkın.
 
+### Bir işlem plan istiyorsa bunu söyleyin
+
+Bir modül, bir işlemi sunup ona yalnızca bir planla izin verebilir. `hello` isteğine yine yanıt verir ve `ready` olur. Aynı yanıtta `counts` içindeki her sözcük için ne geçerliyse onu yazın:
+
+```json
+"access": {"unread": "allowed", "questions": "plan_required"}
+```
+
+KOVAN, `plan_required` dediğiniz işlem için programınızı başlatmaz. Sayı göstermez, neden olarak `plan-required` verir. Bu alan yoksa ya da başka bir sözcük yazılıysa o işlem `unknown` sayılır ve KOVAN eskisi gibi sorar. Kararı programınızda her seferinde yeniden verin: bu alan insanlara ne bekleyeceklerini söyler, hiçbir şeyi korumaz.
+
+Yanıt `hello` isteğinden sonra değiştiyse `{"access": "plan_required"}` satırını tek bir LF ile bitirerek yazın ve 6 koduyla çıkın. KOVAN 6 kodunu yalnızca bu satırla birlikte böyle anlar. 6 kodunu başka bir şey için kullanmayın; `hello` içindeki 4 ve 5 kodlarının da kendi anlamları vardır.
+
 ## Derleyin, listeye ekleyin ve denetleyin
 
 Sürümü göstermek için derlemeden önce `source/` klasörüne isteğe bağlı,
@@ -159,4 +171,4 @@ Liste en çok 65.536 bayt ve 32 modül olabilir. Her modüle ayrı bir klasör v
 
 Sonuç, ada göre sıralı bir dizidir. Boş dizi, listede modül olmadığını gösterir. Biçimi bozuk tek bir kayıt, örneğin değiştirilmemiş bir SHA-256 değeri, listenin tamamını okunamaz yapar (çıkış kodu 1). `usable` yalnızca `ready` durumunda `true` olur. Modülün kayıtlarının sağlam olup olmadığı ve içeriği bilinmez. Bkz. [JSON alanları ve nedenler](json-api.md#modules---json).
 
-<!-- en: ca1b04d93b74 -->
+<!-- en: e92dd0211713 -->

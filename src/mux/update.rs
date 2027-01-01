@@ -1,3 +1,4 @@
+//! `kovan update --check` looks whether a newer signed release is offered, and changes nothing.
 //! `kovan update` and `kovan update --back`: this installation, and nothing beside it, gets the newest signed release, or goes back
 //! to the version of before. What runs goes on: no server, no agent and no open window is ended.
 //!
@@ -11,15 +12,19 @@
 use super::{home, machines, DirLock, Mux};
 use crate::i18n::{fill, Lang, Msg};
 use rustix::fs::{renameat_with, RenameFlags, CWD};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{
     cmp::Ordering,
     env, fs,
     io::{self, BufRead, IsTerminal, Read, Write},
-    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+    os::{
+        fd::AsRawFd,
+        unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+    },
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use wait_timeout::ChildExt;
 
@@ -32,7 +37,15 @@ pub(super) fn run(args: &[&str]) -> io::Result<()> {
     match args {
         [] => forward(),
         ["--back"] => back(),
-        _ => Err(io::Error::other("usage: kovan update [--back]")),
+        ["--check"] => look(false),
+        ["--check", "--json"] => look(true),
+        ["--check", ..] => {
+            eprintln!("kovan: usage: kovan update --check [--json]");
+            std::process::exit(2);
+        }
+        _ => Err(io::Error::other(
+            "usage: kovan update [--back | --check [--json]]",
+        )),
     }
 }
 
@@ -763,6 +776,251 @@ fn papers(package: &Path, to: &Path) -> io::Result<()> {
         lay(&fs::read(from)?, &to, 0o644)?;
     }
     Ok(())
+}
+
+// ---- a look
+
+/// The files of a look are small. A page that goes on and on is no answer.
+const SMALL: u64 = 1 << 20;
+/// So long a look may take as a whole.
+const LOOK: Duration = Duration::from_secs(20);
+
+/// Why nobody knows here what is offered.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Why {
+    NotReached,
+    NotNow,
+    TooLate,
+    NoNumber,
+    NotSigned,
+    NotForThis,
+    NoTool,
+    WrongFolder,
+}
+
+impl Why {
+    fn words(self) -> (&'static str, Msg) {
+        match self {
+            Why::NotReached => ("not-reached", Msg::LookNotReached),
+            Why::NotNow => ("not-now", Msg::LookNotNow),
+            Why::TooLate => ("too-late", Msg::LookTooLate),
+            Why::NoNumber => ("no-number", Msg::LookNoNumber),
+            Why::NotSigned => ("not-signed", Msg::LookNotSigned),
+            Why::NotForThis => ("not-for-this-computer", Msg::LookNotForThis),
+            Why::NoTool => ("no-tool", Msg::LookNoTool),
+            Why::WrongFolder => ("wrong-folder", Msg::LookWrongFolder),
+        }
+    }
+}
+
+/// What `--check --json` says. `offered` and not "newest": the number comes from a page that is not signed, so an old release could
+/// stand there and hide a newer one. A release that nobody has signed, or a false program, it can not bring.
+#[derive(Serialize)]
+struct Seen {
+    schema: &'static str,
+    here: &'static str,
+    offered: Option<String>,
+    state: &'static str,
+    why: Option<&'static str>,
+    how: &'static str,
+    observed_at_ms: u64,
+}
+
+/// Looks, for a person who asks, and changes nothing. Nothing of it lies on the disk, either.
+fn look(json: bool) -> io::Result<()> {
+    let found = offered(Instant::now() + LOOK);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let place = Place::here();
+    let how = if place.is_ok() {
+        "kovan-update"
+    } else {
+        other_way()
+    };
+    let newer = |version: &String| Version::read(version) > Version::read(NOW);
+    let state = match &found {
+        Ok(version) if newer(version) => "newer",
+        Ok(_) => "current",
+        Err(_) => "unknown",
+    };
+    if json {
+        let seen = Seen {
+            schema: "kovan.update.check/1",
+            here: NOW,
+            why: found.as_ref().err().map(|why| why.words().0),
+            offered: found.ok(),
+            state,
+            how,
+            observed_at_ms: u64::try_from(now.as_millis()).unwrap_or(u64::MAX),
+        };
+        println!("{}", serde_json::to_string(&seen)?);
+        return Ok(());
+    }
+    match found {
+        Ok(version) if newer(&version) => {
+            println!("{}", say(Msg::LookNewer, &[&version, NOW]));
+            let way = match (how, &place) {
+                (_, Ok(place)) => say(Msg::LookHere, &[&place.typed()]),
+                ("package", _) => say(Msg::LookPackage, &[]),
+                ("homebrew", _) => say(Msg::LookElsewhere, &["Homebrew"]),
+                ("npm", _) => say(Msg::LookElsewhere, &["npm"]),
+                _ => say(Msg::LookSource, &[]),
+            };
+            println!("{way}");
+        }
+        Ok(_) => println!("{}", say(Msg::LookCurrent, &[NOW])),
+        Err(why) => {
+            let why = say(why.words().1, &[]);
+            println!("{}", say(Msg::LookUnknown, &[&why, NOW]));
+        }
+    }
+    Ok(())
+}
+
+/// How a copy gets a newer one that `kovan update` does not change.
+fn other_way() -> &'static str {
+    let real = crate::companion::program().and_then(|bin| bin.canonicalize());
+    let real = real.unwrap_or_default();
+    let has = |name: &str| real.components().any(|part| part.as_os_str() == name);
+    if has("Cellar") {
+        "homebrew"
+    } else if has("node_modules") {
+        "npm"
+    } else if real.starts_with("/usr") && !real.starts_with("/usr/local") {
+        "package"
+    } else {
+        "source"
+    }
+}
+
+/// The version that the page names, when the owner has signed it and the signed list has an archive of it for this computer.
+fn offered(end: Instant) -> Result<String, Why> {
+    let system = machine().map_err(|_| Why::NotForThis)?;
+    let own = own_archive().map_err(|_| Why::WrongFolder)?;
+    let file =
+        |address: &str, name: &str, absent| small(own.as_deref(), address, name, end, absent);
+    let script = file(SOURCE, "install.sh", Why::NoNumber)?;
+    let version = number(&String::from_utf8_lossy(&script)).ok_or(Why::NoNumber)?;
+    let paper = |name: &str| {
+        let address = format!("{RELEASES}/v{version}/{name}");
+        file(&address, name, Why::NotSigned)
+    };
+    let (list, signature) = (paper("SHA256SUMS")?, paper("SHA256SUMS.sig")?);
+    signed(&list, &signature, end)?;
+    let archive = format!("  kovan-{version}-{system}.tar.gz");
+    let list = String::from_utf8_lossy(&list);
+    if list
+        .lines()
+        .any(|line| line.strip_suffix(&archive).is_some())
+    {
+        Ok(version)
+    } else {
+        Err(Why::NotForThis)
+    }
+}
+
+/// One small file, as `fetch` gets it, and held in memory. `absent`: what it means when the other side answers and has none.
+fn small(
+    own: Option<&Path>,
+    address: &str,
+    name: &str,
+    end: Instant,
+    absent: Why,
+) -> Result<Vec<u8>, Why> {
+    if let Some(folder) = own {
+        let (file, mut bytes) = (folder.join(name), Vec::new());
+        // A pipe under that name would hold the look for good.
+        if !file.metadata().is_ok_and(|meta| meta.is_file()) {
+            return Err(Why::WrongFolder);
+        }
+        return fs::File::open(file)
+            .and_then(|file| file.take(SMALL).read_to_end(&mut bytes))
+            .map(|_| bytes)
+            .map_err(|_| Why::WrongFolder);
+    }
+    let mut curl = crate::tools::command("curl").map_err(|_| Why::NoTool)?;
+    let left = end.saturating_duration_since(Instant::now());
+    curl.args(["--proto", "=https", "--proto-redir", "=https"])
+        .args(["--max-time", &left.as_secs().max(1).to_string()])
+        .args(["--max-filesize", &SMALL.to_string()])
+        // Behind the file it says with which number the other side has answered: its own exit status is one for every refusal.
+        .args(["--write-out", "\\n%{http_code}", "-fsSL", address]);
+    let (status, mut bytes) = within(curl, None, end)?;
+    let number = bytes.split_off(bytes.len().saturating_sub(4));
+    match (status, number.as_slice()) {
+        (Some(0), b"\n200") => Ok(bytes),
+        // There is no such file, or one that is none of ours.
+        (Some(22), b"\n404" | b"\n410") | (Some(63), _) => Err(absent),
+        (Some(22), _) => Err(Why::NotNow),
+        (Some(28), _) => Err(Why::TooLate),
+        _ => Err(Why::NotReached),
+    }
+}
+
+/// Whether the owner has signed this list: the same question as in `package`, with both small files in pipes.
+fn signed(list: &[u8], signature: &[u8], end: Instant) -> Result<(), Why> {
+    let mut keygen = crate::tools::command("ssh-keygen").map_err(|_| Why::NoTool)?;
+    let pipe = |bytes: &[u8]| through(bytes).map_err(|_| Why::NotSigned);
+    let (key, mark) = (pipe(signers().as_bytes())?, pipe(signature)?);
+    let name = |pipe: &io::PipeReader| format!("/dev/fd/{}", pipe.as_raw_fd());
+    keygen
+        .args(["-Y", "verify", "-f", &name(&key)])
+        .args(["-I", "kovan-release", "-n", "kovan-release"])
+        .args(["-s", &name(&mark)]);
+    match within(keygen, Some(list.to_vec()), end)? {
+        (Some(0), _) => Ok(()),
+        _ => Err(Why::NotSigned),
+    }
+}
+
+/// A pipe with these bytes in it, which the next program inherits. They fit in at once on every system.
+fn through(bytes: &[u8]) -> io::Result<io::PipeReader> {
+    const FITS: usize = 4096;
+    if bytes.len() > FITS {
+        return Err(io::ErrorKind::FileTooLarge.into());
+    }
+    let (from, mut to) = io::pipe()?;
+    to.write_all(bytes)?;
+    rustix::io::fcntl_setfd(&from, rustix::io::FdFlags::empty())?;
+    Ok(from)
+}
+
+/// The exit status of a program and what it has written, little more than `SMALL` at most. At the end of the time it is ended.
+fn within(
+    mut command: Command,
+    input: Option<Vec<u8>>,
+    end: Instant,
+) -> Result<(Option<i32>, Vec<u8>), Why> {
+    let left = || end.saturating_duration_since(Instant::now());
+    let stdin = input.as_ref().map_or_else(Stdio::null, |_| Stdio::piped());
+    let child = command
+        .stdin(stdin)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn();
+    let mut child = child.map_err(|_| Why::NoTool)?;
+    if let (Some(input), Some(mut pipe)) = (input, child.stdin.take()) {
+        // A program that does not read to the end has decided already.
+        std::thread::spawn(move || pipe.write_all(&input));
+    }
+    let output = child.stdout.take().map(|pipe| {
+        super::aside(move || {
+            let mut bytes = Vec::new();
+            // With room for the number behind a file of the greatest size.
+            pipe.take(SMALL + 4).read_to_end(&mut bytes).map(|_| bytes)
+        })
+    });
+    let Ok(Some(status)) = child.wait_timeout(left()) else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(Why::TooLate);
+    };
+    let bytes = output.and_then(|from| from.recv_timeout(left()).ok());
+    match bytes {
+        Some(Ok(bytes)) => Ok((status.code(), bytes)),
+        _ => Err(Why::TooLate),
+    }
 }
 
 // ---- the two ways
