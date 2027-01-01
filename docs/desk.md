@@ -114,11 +114,19 @@ Since 0.9.0-alpha.25 KOVAN looks at the file once a second for as long as the te
 - **What goes on:** the session and the programs in it. KOVAN closes this one terminal, and no session and no server. If you were typing when it closed, look at the last line and at what came last before you send it again.
 - **Then** the list says `Terminal ended. Close: F9, then q`. Press **F9**, then **q**.
 
-In `desk --interactive` the whole window closes in the same way when `activity.toml` begins to name that server, or is not valid any more.
+In `desk --interactive` the whole window, which **F9** then **w** opens, closes in the same way when `activity.toml` begins to name that server, or is not valid any more. The view of a single pane asks before each key instead, and ends at the next one.
 
 A desk that an older KOVAN has opened looks at the file at launch only, also when you have updated since. End that desk before you take its right away.
 
 The file is a rule among people who share this account and no wall: whoever can log in there can type with tmux alone.
+
+#### Count the attached terminals
+
+```sh
+kovan -S /absolute/path/to/your/socket desk --clients
+```
+
+It says how many terminals are attached to this server now, in every session and also those that only look. For the server of `kovan start`, write `kovan -L kovan desk --clients`. It counts terminals and not people: one person can have several open. What each answer means stands in the [CLI reference](cli.md#desk---clients).
 
 ### Keys on every desk
 

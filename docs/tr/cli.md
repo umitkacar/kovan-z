@@ -49,6 +49,7 @@ Her tmux sorgusunun 3 saniyelik bir sınırı vardır. Bir şey oluşturan ya da
 | *(yok)* | tmux dışında Home, içinde kenar çubuğu | — |
 | `home` | Çalışma alanı seçici | `home --groups FILE --json` |
 | `desk` | Bağlanmadan izleme. Kişisel sunucuda canlı terminal için `--interactive` | — |
+| `desk --clients` | Şu an bir sunucuya kaç terminalin bağlı olduğu | — |
 | `desk --machines` | Ayarlanmış bilgisayarlar için tek liste | — |
 | `start`, `demo` | Yönetilen bir oturum oluşturma ya da sürdürme | — |
 | `open`, `next` | Kenar çubuğu ekleme, ilgi bekleyen bir sonraki panele geçme | — |
@@ -150,6 +151,26 @@ wmctrl -a 'KOVAN • Teams' ||
 Hatalar: `Run desk from a regular terminal outside tmux`, `Widen terminal to 60 columns for desk`, `No live pane. Start a shell first.`, `Exit copy mode first`, `A KOVAN desk is already open for this server`, `Managed desks are read-only. Use the authorized input client.`
 
 Örnek: `kovan -L kovan -t studio desk --groups workspaces.toml`
+
+### `desk --clients`
+
+```text
+kovan -S SOCKET desk --clients
+kovan -L NAME desk --clients
+```
+
+O anda bir tmux sunucusuna bağlı terminalleri sayar: bütün oturumlarda, yalnızca izleyenler de içinde. KOVAN'ın kendi okuyucuları sayılmaz. Sunucuyu belirtin; `-S` ya da `-L` olmadan komut çalışmaz. İlk satır sunucuyu ve saati, ikincisi yanıtı yazar:
+
+| Yanıt | Anlamı | Çıkış kodu |
+| --- | --- | --- |
+| `Bağlı terminal yok.` (`No terminal clients attached.`) | Sunucu yanıt verdi ve o anda bağlı kimse yok. Orada programlar yine de çalışıyor olabilir | 0 |
+| `1 terminal bağlı.` · `3 terminal bağlı.` (`3 terminal clients attached.`) | Bu kadar terminal var; kişi sayısı değildir | 0 |
+| `Bu adreste sunucu bulunamadı. Sunucu adını ya da soket yolunu denetleyin.` (`No server found at this address …`) | Bu adda ya da yolda yanıt veren yok | 1 |
+| `Bağlı terminal sayısı doğrulanamadı.` (`Could not confirm the number of attached terminal clients.`) | Sunucu yanıtını tamamlamadı. Sayı bilinmiyor; sıfır saymayın. Yeniden deneyin | 1 |
+
+Başka bir hata da, örneğin yoldaki dosya soket değilse, 1 ile biter ve sayı vermez. Bir terminal hemen sonra bağlanabilir ya da ayrılabilir.
+
+Örnek: `kovan -L kovan desk --clients`
 
 ### `desk --machines`
 
@@ -1011,4 +1032,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: 2037681be81e -->
+<!-- en: 8d765365aa4d -->

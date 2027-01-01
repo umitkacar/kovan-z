@@ -58,6 +58,7 @@ Every tmux query has a deadline of 3 seconds. It is 10 in a command that makes s
 | *(none)* | Home outside tmux, sidebar inside tmux | — |
 | `home` | Workspace picker | `home --groups FILE --json` |
 | `desk` | Monitor without attaching. Use `--interactive` on personal servers for a live terminal | — |
+| `desk --clients` | How many terminals are attached to one server now | — |
 | `desk --machines` | Rail across configured machines | — |
 | `start`, `demo` | Create or resume a managed session | — |
 | `open`, `next` | Add a sidebar, focus the next pane needing attention | — |
@@ -161,6 +162,26 @@ wmctrl -a 'KOVAN • Teams' ||
 Errors: `Run desk from a regular terminal outside tmux`, `Widen terminal to 60 columns for desk`, `No live pane. Start a shell first.`, `Exit copy mode first`, `A KOVAN desk is already open for this server`, `Managed desks are read-only. Use the authorized input client.`
 
 Example: `kovan -L kovan -t studio desk --groups workspaces.toml`
+
+### `desk --clients`
+
+```text
+kovan -S SOCKET desk --clients
+kovan -L NAME desk --clients
+```
+
+Counts the terminals that are attached to one tmux server at this moment, in all its sessions and also those that only look. KOVAN's own readers are not counted. Name the server; without `-S` or `-L` the command refuses. The first line names the server and the time, the second is the answer:
+
+| Answer | What it means | Exit |
+| --- | --- | --- |
+| `No terminal clients attached.` | The server answered, and nobody is attached at this moment. Programs can still be running there | 0 |
+| `1 terminal client attached.` · `3 terminal clients attached.` | So many terminals, and not so many people | 0 |
+| `No server found at this address. Check the server name or socket path.` | Nothing answers at this name or path | 1 |
+| `Could not confirm the number of attached terminal clients.` | The server did not answer to the end. The number is not known. Do not take it for zero. Try again | 1 |
+
+Another error, for example for a file that is no socket, also ends with 1 and gives no number. A terminal can come or go a moment later.
+
+Example: `kovan -L kovan desk --clients`
 
 ### `desk --machines`
 

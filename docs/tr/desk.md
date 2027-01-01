@@ -63,6 +63,14 @@ Kendi sunucu ve oturum adlarınızı yazın; sunucuyu `-L` belirler. Bu ayar aç
 - Tek panel görünümünde panel sona ererse masa kapanır. Sunucu yanıt vermeyi keserse bağlantı düzeldiğinde listede **Enter** ile paneli yeniden açın.
 - Kopyalama kipindeki bir panel açılmaz. Tek başına izlediğiniz panel kopyalama kipine girerse masa kapanır. Kaynakta bu kipten çıktıktan sonra masayı yeniden açın.
 
+## Kaç terminal bağlı?
+
+```sh
+kovan -L kovan desk --clients
+```
+
+Bu sunucuya o anda kaç terminalin bağlı olduğunu yazar; yalnızca izleyenler de sayılır. Başka bir sunucu için `-L` ardına onun adını ya da `-S` ile soketinin yolunu yazın. Terminalleri sayar, kişileri değil: bir kişinin birkaç terminali açık olabilir. Yanıtların anlamı [CLI başvurusunda](cli.md#desk---clients).
+
 ## Paneli etiketleme
 
 Bir sarmalayıcı ajanın adını gizliyorsa ajanı başlatmadan önce panelde şu komutları çalıştırın.

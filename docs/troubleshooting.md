@@ -123,6 +123,7 @@ without that emoji. We know no way round it yet.
 | Home shows *No local sessions yet.* | No server is running on the scanned sockets | Press **w** for a shell, **d** for the demo or **s** for SSH |
 | `Inside tmux: use a regular terminal.` | Opened a pane from Home inside tmux | Run Home from a regular terminal |
 | `Pane in copy mode. Exit copy mode in its terminal first.` | The pane chosen in Home is in copy mode | Leave copy mode in that pane |
+| `Your last input may not have arrived. Reopen the view and check the prompt and recent output before sending it again.` | The view ended because tmux did not answer, and KOVAN had not yet seen a picture behind what you typed or pasted last | Do what it says. Your input can have arrived all the same, so look before you send it again |
 | `the tmux server did not answer in time` | The tmux server did not answer in time: 10 seconds for a person, 3 for a script that reads | The computer is very busy, or the server stands still. Look at its load, then try again. A command that makes something adds that it may have happened all the same: tmux does what it has heard as soon as it goes on. Look at `kovan list` first |
 | `demo is incomplete; press q in a remaining example before reopening` | A previous demo is half closed | Press **q** in the remaining example, then run `kovan demo` again |
 

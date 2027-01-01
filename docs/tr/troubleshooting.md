@@ -123,6 +123,7 @@ düzelir. Henüz bir çaresini bilmiyoruz.
 | Ana ekranda *Henüz yerel oturum yok.* (*No local sessions yet.*) | Taranan soketlerde çalışan sunucu yok | Kabuk için **w**, tanıtım için **d**, SSH için **s** |
 | `tmux içindesiniz: normal bir terminal açın.` (`Inside tmux: use a regular terminal.`) | Ana ekrandan tmux içinde bir panel açıldı | Ana ekranı sıradan bir terminalden çalıştırın |
 | `Panel kopyalama kipinde. Önce kendi terminalinde bu kipten çıkın.` (`Pane in copy mode. Exit copy mode in its terminal first.`) | Ana ekranda seçilen panel kopyalama kipinde | O panelde kopyalama kipinden çıkın |
+| `Son gönderdikleriniz ulaşmamış olabilir. Yeniden göndermeden önce görünümü yeniden açın, yazı satırına ve son çıktıya bakın.` (`Your last input may not have arrived …`) | tmux yanıt vermediği için görünüm kapandı; KOVAN, son yazdığınızın ya da yapıştırdığınızın ardından yeni bir görüntü almamıştı | Yazdığını yapın. Gönderdikleriniz yine de ulaşmış olabilir; yeniden göndermeden önce bakın |
 | `the tmux server did not answer in time` | tmux sunucusu zamanında yanıt vermedi: bir kişi için 10, okuyan bir betik için 3 saniye | Bilgisayar çok yoğun ya da sunucu duruyor. Yüküne bakın. Komut bir şey oluşturuyorsa yeniden denemeden önce `kovan list` çıktısına bakın: tmux duyduğunu, devam eder etmez yapar; iş yine de yapılmış olabilir |
 | `demo is incomplete; press q in a remaining example before reopening` | Önceki tanıtım yarı kapanmış | Kalan örnekte **q**'ya basın, sonra yeniden `kovan demo` çalıştırın |
 
