@@ -111,7 +111,7 @@ Since 0.9.0-alpha.25 KOVAN looks at the file once a second for as long as the te
 
 - **To end it,** remove the file or write `keyboard = false` into it. The open terminal closes by itself and says why. That takes about a second when the file says no, and a few seconds when the file is gone, is not valid or is not private any more.
 - **To change the file and go on typing,** write the new one beside it, with mode `0600`, and lay it over the old one: `mv operator.toml.new operator.toml`. Do not take the old one away first: a few seconds without a file are a no.
-- **What stays:** everything that was typed until then, and every program that runs there. KOVAN closes this one terminal, and no session and no server.
+- **What goes on:** the session and the programs in it. KOVAN closes this one terminal, and no session and no server. If you were typing when it closed, look at the last line and at what came last before you send it again.
 - **Then** the list says `Terminal ended. Close: F9, then q`. Press **F9**, then **q**.
 
 In `desk --interactive` the whole window closes in the same way when `activity.toml` begins to name that server, or is not valid any more.

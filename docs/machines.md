@@ -138,7 +138,7 @@ The rail shows a machine name and team for each group. Use **/** to search for a
 
 **To take the right away,** change `machine-operator.toml` on that endpoint or remove it. Since 0.9.0-alpha.25 the endpoint looks at the file once a second, and the open terminal closes by itself. How long that takes, and how to change the file without losing the terminal, stands in [Take the right away again](desk.md#take-the-right-away-again). The KOVAN on the endpoint decides, not the one in front of you: with an older one there, disconnect the open terminals first.
 
-**`sessions` also counts while you type.** The terminal can switch to another session of the same server with tmux's own keys. When the file does not name that session, the terminal closes about a second later; what was typed there until then has arrived. tmux's own command line stays open to whoever may type, so name only servers on which you trust the operator.
+**`sessions` also counts while you type.** The terminal can switch to another session of the same server with tmux's own keys. When the file does not name that session, the terminal closes about a second later. Keys typed before that may already have reached the other session. tmux's own command line stays open to whoever may type, so name only servers on which you trust the operator.
 
 ## Connect an SSH host
 
