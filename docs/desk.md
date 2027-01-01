@@ -116,6 +116,8 @@ Since 0.9.0-alpha.25 KOVAN looks at the file once a second for as long as the te
 
 In `desk --interactive` the whole window, which **F9** then **w** opens, closes in the same way when `activity.toml` begins to name that server, or is not valid any more. The view of a single pane asks before each key instead, and ends at the next one.
 
+Behind `su` to another account KOVAN cannot open your terminal a second time, so there it is as with tmux alone: a server that stands still at the moment when the right goes can stay silent afterwards. Log in to that account itself, in a terminal of its own, and open the desk there.
+
 A desk that an older KOVAN has opened looks at the file at launch only, also when you have updated since. End that desk before you take its right away.
 
 The file is a rule among people who share this account and no wall: whoever can log in there can type with tmux alone.
