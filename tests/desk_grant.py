@@ -565,6 +565,63 @@ def letter(place):
     place.need(names is not None and sorted(names) == ["garden", "studio"], f"tmux after it goes on ({shell}): {names or 'silent for 8 s'}", "hand")
 
 
+def locked(place):
+    """a terminal that cannot be opened by its name, as behind su to another account: tmux stands still, the right goes, and somebody types on, whole
+    lines with their Enter. No line runs in the shell behind it"""
+    if os.geteuid() == 0:
+        return "root opens every terminal"
+    server = int(place.ask("display-message", "-p", "#{pid}"))
+    # Once tmux goes on while somebody is still typing, and once it stands still to the end.
+    for name, goes_on in (("midway", True), ("hand", False)):
+        # The name of this one terminal is closed, and behind KOVAN it is open again.
+        place.terminal(name, "/bin/sh", "-c", 'mine=$(tty); chmod 000 "$mine"; "$@"; how=$?; chmod 600 "$mine"; exit $how', "sh", place.program, "-S",
+                       place.source, "machine-join", place.pin(), "--interactive", then="/usr/bin/env PS1='shell> ' /bin/bash --norc --noprofile -i")
+        place.until(lambda: "READY-studio" in place.screen(name), f"the terminal {name}", name)
+        place.open(name, f"typed-with-a-right-{name}")
+        os.kill(server, signal.SIGSTOP)
+        try:
+            place.grant("activity", place.limit())
+            # Somebody types lines all the time, until two seconds behind the end. Between two of them the terminal is empty for a moment. Who rests
+            # for half a second has the shell back, and a line is for the shell then.
+            told, last, rest, begun = None, time.monotonic(), 0, time.monotonic()
+            while not told or time.monotonic() - told < 2:
+                place.need(told or time.monotonic() - begun < 8, "never: the end of the right", name)
+                if told and goes_on and time.monotonic() - told > 1:
+                    os.kill(server, signal.SIGCONT)
+                place.keys(name, "-l", "printf 'fal%s' len")
+                place.keys(name, "C-m")
+                last, rest = time.monotonic(), max(rest, time.monotonic() - last)
+                place.need(rest < .4, f"the computer is too busy for this part, which shows nothing: {rest:.1f} s between two lines")
+                screen = place.screen(name)
+                place.need("fallen" not in screen, f"a line that somebody typed on has run in the shell behind, {name}", name)
+                told = told or (time.monotonic() if TOLD in screen else None)
+                time.sleep(.03)
+            if goes_on:
+                place.need(place.ask("display-message", "-p", "#{pid}") == str(server), "tmux does not answer any more", name)
+                place.take("activity")
+                continue
+            figures = lambda: re.search(r"Type (\d{4})|(\d{4}) to leave", place.screen(name))
+            place.until(lambda: figures() or "LEFT" in place.screen(name), "the four figures, or the end", name)
+            if "LEFT" not in place.screen(name):
+                time.sleep(1)
+                place.keys(name, "-l", next(filter(None, figures().groups())))
+            place.until(lambda: "LEFT 1" in place.screen(name), "the shell behind it", name)
+            time.sleep(.5)
+            place.need("fallen" not in place.screen(name), f"a line that somebody typed on has run in the shell behind, {name}", name)
+            place.keys(name, "-l", "echo for-the-$((40 + 2))")
+            place.keys(name, "C-m")
+            place.until(lambda: "for-the-42" in place.screen(name), "a command in the shell", name, 4)
+        finally:
+            os.kill(server, signal.SIGCONT)
+    # Here the shell shares the opening of the server, as with tmux alone. On a Mac such a server can fall silent for ever (see `letter`).
+    try:
+        subprocess.run([TMUX, "-S", place.source, "-N", "list-sessions"], env=place.env, capture_output=True, timeout=6, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        os.kill(server, signal.SIGKILL)
+        place.need(sys.platform == "darwin", "tmux does not answer any more", "hand")
+        print("      tmux answers nobody any more, as it does on a Mac without KOVAN")
+
+
 def life(place):
     """the ordinary ends and the ordinary life are the ones of before"""
     operator(place)
@@ -651,7 +708,7 @@ def older(place):
 
 
 PARTS = {part.__name__: part for part in (taken, limited, desk_taken, desk_limited, desk_typing, machines_typing, words, desk_words, private, goes, scrolls, saves, unknown, hangs, unlimited, person,
-                                          orphan, shell, stopped, still, reader, letter, life, suspended, older)}
+                                          orphan, shell, stopped, still, reader, letter, locked, life, suspended, older)}
 
 
 def play(name):

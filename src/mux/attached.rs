@@ -351,9 +351,15 @@ fn read_on(saved: &Termios) -> Option<Receiver<Vec<u8>>> {
     let (keys, typed) = sync_channel::<Vec<u8>>(64);
     thread::spawn(move || {
         let mut some = [0; 256];
-        while let Ok(n @ 1..) = terminal.read(&mut some) {
-            if keys.send(some[..n].to_vec()).is_err() {
-                break;
+        loop {
+            match terminal.read(&mut some) {
+                Ok(n @ 1..) if keys.send(some[..n].to_vec()).is_ok() => (),
+                // Shared with a server that stands still, and it lets nobody wait there. To end here would leave the next line to the shell.
+                Err(why) if why.kind() == io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(why) if why.kind() == io::ErrorKind::Interrupted => (),
+                _ => break,
             }
         }
     });
