@@ -4,8 +4,8 @@
 
 - **`kovan update --check` only looks whether a newer signed release is offered.** It changes nothing, asks nothing and needs no terminal. When it cannot find out, it says why; that is no "up to date". With `--json` a program can ask. See [the command](docs/cli.md#update).
 - **A module can say which of its operations want a plan.** `kovan modules --json` and the commands for its numbers show it in `access`: `allowed`, `plan_required` or `unknown`. KOVAN passes the word on and judges no plan. Linux only for now. See [the fields](docs/json-api.md#modules---json).
-- **When a right to type is taken away while tmux stands still, and tmux then goes on, the four figures that KOVAN asks for are taken with Enter** and give you the prompt back. Until now they could be passed over, and the prompt came only after about 30 seconds without a key.
-- When the program of a module has changed, the line in the terminal names its path.
+- **After your right to type was taken away, the four digits that KOVAN asks for and Enter give you the prompt back, also when tmux had stood still and went on meanwhile.** Until now KOVAN could pass over them there, and the prompt came only after about 30 seconds without a key. See [Take the right away again](docs/desk.md#take-the-right-away-again).
+- When the program of a module has changed, KOVAN's message names its path.
 
 ## 0.9.0-alpha.25 · distribution candidate
 
