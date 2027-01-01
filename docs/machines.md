@@ -134,7 +134,11 @@ session = "studio"
 windows = ["layout", "palette"]
 ```
 
-The rail shows a machine name and team for each group. Use **/** to search for a machine or operator, **Enter** to join and **F9** to return. The right terminal attaches only after selection. A join checks the endpoint policy and the live target identity again. Switching can affect other viewers of the same session. Disconnect existing clients before revoking access.
+The rail shows a machine name and team for each group. Use **/** to search for a machine or operator, **Enter** to join and **F9** to return. The right terminal attaches only after selection. A join checks the endpoint policy and the live target identity again. Switching can affect other viewers of the same session.
+
+**To take the right away,** change `machine-operator.toml` on that endpoint or remove it. Since 0.9.0-alpha.25 the endpoint looks at the file once a second, and the open terminal closes by itself. How long that takes, and how to change the file without losing the terminal, stands in [Take the right away again](desk.md#take-the-right-away-again). The KOVAN on the endpoint decides, not the one in front of you: with an older one there, disconnect the open terminals first.
+
+**`sessions` also counts while you type.** The terminal can switch to another session of the same server with tmux's own keys. When the file does not name that session, the terminal closes about a second later; what was typed there until then has arrived. tmux's own command line stays open to whoever may type, so name only servers on which you trust the operator.
 
 ## Connect an SSH host
 
