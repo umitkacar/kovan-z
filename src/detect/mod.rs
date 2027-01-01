@@ -345,7 +345,11 @@ pub fn classify_with_progress(
     let capture = (id == "claude").then(|| claude_capture::screen(screen));
     let screen = capture.as_ref().map_or(screen, |c| c.text.as_str());
     // Scroll banners can wrap at word boundaries in narrow panes.
-    if id == "codex" && (screen.contains("bottom") || screen.contains("Earlier")) {
+    if id == "codex"
+        && ["bottom", "Bottom", "Earlier"]
+            .iter()
+            .any(|s| screen.contains(s))
+    {
         let rows = screen
             .lines()
             .rev()
@@ -377,18 +381,44 @@ pub fn classify_with_progress(
             matches!(
                 line,
                 "New activity · ↓ Back to bottom · esc"
+                    | "New activity · ↓ Bottom"
+                    | "New · ↓ Bottom"
                     | "↓ Back to bottom · esc"
                     | "↓ Back to bottom"
+                    | "↓ Bottom · esc"
+                    | "↓ Bottom"
                     | "Back to bottom"
                     | "Earlier messages available"
                     | "Earlier messages available · ↓ Back to bottom · esc"
             )
         };
-        if lines.iter().any(|s| banner(s))
-            || lines
-                .windows(2)
-                .any(|s| banner(&format!("{} {}", s[1], s[0])))
-        {
+        // Where each of `lines` stands on the screen. They begin at its end, so the first label is the lowest.
+        let all: Vec<_> = screen.lines().collect();
+        let filled = |n: &usize| {
+            let row = all[*n].trim_end().trim_end_matches('│');
+            !row.trim_end().is_empty()
+        };
+        let places: Vec<_> = (0..all.len()).rev().filter(filled).take(12).collect();
+        let found = (0..lines.len()).find_map(|n| {
+            if banner(lines[n]) {
+                return Some((places[n], lines[n].to_owned()));
+            }
+            // A pane breaks a label between two rows that touch. An arrow alone above "Bottom" is
+            // a drawing of somebody's own: no pane is so narrow.
+            let label = format!("{} {}", lines.get(n + 1)?, lines[n]);
+            (places[n + 1] + 1 == places[n] && label != "↓ Bottom" && banner(&label))
+                .then_some((places[n], label))
+        });
+        if let Some((row, label)) = found {
+            // Below the way back to the bottom stands no scrollback but the live end of the
+            // screen: a question there is one of now. "Earlier messages available" alone is no
+            // such way, and the talk can stand below it.
+            if label.to_lowercase().contains("bottom") {
+                let live = classify(id, &all[row + 1..].join("\n"), "");
+                if live.0 == "blocked" {
+                    return live;
+                }
+            }
             // Scrollback can show an old question or an empty prompt. Only live
             // signals can prove work or a request for attention here.
             let (told, _) = manifest::evaluate(
@@ -781,6 +811,156 @@ fn codex_scroll_window_can_begin_inside_a_long_draft() {
             classify("codex", &frame.replace("Back to bottom", "Home"), "")
         );
         assert_eq!(classify("codex", &frame, "").0, "unknown");
+    }
+}
+
+#[cfg(test)]
+const CODEX_SCROLL_LABELS: [&str; 7] = [
+    "↓ Back to bottom · esc",
+    "↓ Back to bottom",
+    "↓ Bottom · esc",
+    "↓ Bottom",
+    "New activity · ↓ Back to bottom · esc",
+    "New activity · ↓ Bottom",
+    "New · ↓ Bottom",
+];
+
+// An agent that rests, and its talk holds an old question: scrolling up and down must not turn its state.
+#[cfg(test)]
+#[test]
+fn an_old_question_in_a_scrolled_codex_is_not_one_of_now() {
+    let old =
+        "• Would you like to keep the old name? I would say yes.\n\n• The report is written.\n";
+    let composer = "› Ask Codex to do anything\n\n  GPT-6 high · ~/work\n  ? for shortcuts";
+    let down = classify("codex", &format!("{old}\n{composer}"), "");
+    assert_eq!(down.0, "idle");
+    let scrolled = ("unknown".to_owned(), "codex_scrolled".to_owned());
+    for label in CODEX_SCROLL_LABELS {
+        for below in ["", composer] {
+            let screen = format!("{old}\n  {label}\n{below}");
+            assert_eq!(classify("codex", &screen, ""), scrolled, "{label} {below}");
+            assert_eq!(
+                classify("codex", &screen, "codex | ~ | Ready"),
+                scrolled,
+                "{label} {below}"
+            );
+        }
+        // A narrow pane breaks the label at any of its blanks.
+        for (at, _) in label.match_indices(' ') {
+            let broken = format!("{}\n  {}", &label[..at], &label[at + 1..]);
+            if broken == "↓\n  Bottom" {
+                continue;
+            }
+            assert_eq!(
+                classify("codex", &format!("{old}\n  {broken}\n"), ""),
+                scrolled,
+                "{broken}"
+            );
+        }
+        // The same words in a sentence, and in a draft, are no label.
+        let told = format!("• It says {label} there.\n\n{composer}");
+        assert_eq!(classify("codex", &told, "").0, "idle", "{label}");
+        let draft =
+            format!("──────────\n› Translate:\n  {label}\n  Save\n──────────\n  GPT-6 · studio");
+        assert_eq!(
+            classify("codex", &draft, ""),
+            ("unknown".into(), "composer_has_text".into()),
+            "{label}"
+        );
+    }
+}
+
+// Somebody reads further up, and she asks: that is a question of now, below the label.
+#[cfg(test)]
+#[test]
+fn a_question_that_comes_while_codex_is_scrolled_is_seen() {
+    let old = "• Would you like to keep the old name? I would say yes.\n";
+    let asked = "  Would you like to run the following command?\n\n  $ ls build\n\n› 1. Yes, proceed (y)\n  2. No, and tell Codex what to do differently (esc)\n\n  Press enter to confirm or esc to cancel";
+    assert_eq!(classify("codex", asked, "").0, "blocked");
+    for label in CODEX_SCROLL_LABELS {
+        for title in ["", "⠴ codex | ~ | Working"] {
+            assert_eq!(
+                classify("codex", &format!("{old}\n  {label}\n\n{asked}"), title),
+                ("blocked".into(), "live_strong_blocker".into()),
+                "{label} {title}"
+            );
+        }
+        // The same question above the label is one of before.
+        assert_eq!(
+            classify("codex", &format!("{asked}\n\n  {label}\n"), "").0,
+            "unknown",
+            "{label}"
+        );
+    }
+    // An old form of a question counts there too, and the words of a draft do not.
+    let draft = "› Do you want to go on? Yes or no.\n\n  GPT-6 high · ~/work\n  ? for shortcuts";
+    for label in CODEX_SCROLL_LABELS {
+        for (below, state) in [("Overwrite the file? [y/n]", "blocked"), (draft, "unknown")] {
+            let screen = format!("{old}\n  {label}\n\n{below}");
+            assert_eq!(classify("codex", &screen, "").0, state, "{label} {below}");
+        }
+    }
+    // Below this one the talk can stand, and its old words are no question of now.
+    let head = format!("  Earlier messages available\n\n{old}");
+    assert_eq!(classify("codex", &head, "").0, "unknown");
+}
+
+// Nobody has scrolled: these rows stand in an answer, one below the other.
+#[cfg(test)]
+#[test]
+fn a_drawing_with_an_arrow_is_no_label_of_codex() {
+    let composer = "› Ask Codex to do anything\n\n  GPT-6 high · ~/work\n  ? for shortcuts";
+    for drawing in [
+        "  Top\n  ↓\n  Bottom",
+        "  Top\n\n  ↓\n\n  Bottom",
+        "  New · ↓\n\n  Bottom",
+        "  Back to\n\n  bottom",
+    ] {
+        let rests = format!("• It goes like this:\n\n{drawing}\n\n{composer}");
+        assert_eq!(classify("codex", &rests, "").0, "idle", "{drawing}");
+        let asks = format!("{drawing}\n\nDo you want to go on? Yes or no.\n");
+        assert_eq!(classify("codex", &asks, "").0, "blocked", "{drawing}");
+        let asked = format!("Do you want to go on? Yes or no.\n{drawing}\n");
+        assert_eq!(classify("codex", &asked, "").0, "blocked", "{drawing}");
+    }
+}
+
+// "Bottom" alone is a word like any other, also as a choice.
+#[cfg(test)]
+#[test]
+fn the_word_bottom_is_no_label_of_codex() {
+    let asked = |choice: &str| {
+        format!("  Would you like to run the following command?\n\n  $ ls\n\n› 1. Top\n{choice}\n\n  Press enter to confirm or esc to cancel")
+    };
+    for choice in [
+        "  2. Bottom",
+        "  2. New\n     Bottom",
+        "  2. Top or\n     Bottom",
+    ] {
+        for title in ["", "codex | ~ | Ready", "[ ! ] Action Required | codex"] {
+            let (state, rule) = classify("codex", &asked(choice), title);
+            assert_eq!(state, "blocked", "{choice} {title}");
+            assert_ne!(rule, "codex_scrolled", "{choice} {title}");
+        }
+    }
+    let rests = "• The button stands at the\n  Bottom\n\n› Ask Codex to do anything\n\n  GPT-6 high · ~/work\n  ? for shortcuts";
+    assert_eq!(classify("codex", rests, "").0, "idle");
+}
+
+// Without a label nothing has changed: an old form of a question still counts.
+#[cfg(test)]
+#[test]
+fn a_question_without_a_composer_still_counts() {
+    for screen in [
+        "• Would you like to keep the old name? Yes or no.\n",
+        "Do you want to go on?\n❯ Yes\n  No\n",
+        "Overwrite the file? [y/n]\n",
+    ] {
+        assert_eq!(
+            classify("codex", screen, ""),
+            ("blocked".into(), "weak_blocker".into()),
+            "{screen}"
+        );
     }
 }
 

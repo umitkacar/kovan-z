@@ -582,6 +582,42 @@ fn an_older_part_of_the_screen_is_no_answer() {
     assert_eq!(read("claude", transcript, "", ""), Reading::Hidden);
 }
 
+// Somebody reads further up in Codex. What she asks now stands below the way back, and it is the same question with it.
+#[test]
+fn a_question_below_the_way_back_to_the_bottom_is_whole() {
+    let mut asked = 0;
+    for (name, (screen, answer)) in &screens() {
+        let Some(title) = answer["title"].as_str().filter(|t| !t.is_empty()) else {
+            continue;
+        };
+        let head = screen.find(title.lines().next().unwrap());
+        let Some(head) = head.filter(|_| agent(name) == "codex") else {
+            continue;
+        };
+        let dialog = &screen[screen[..head].rfind('\n').map_or(0, |n| n + 1)..];
+        let plain = ask(name, dialog);
+        assert!(plain.is_some(), "{name}");
+        for label in [
+            "↓ Back to bottom · esc",
+            "↓ Bottom · esc",
+            "New · ↓ Bottom",
+            "New activity · ↓\n  Bottom",
+        ] {
+            let old = "• Would you like to keep the old name? Yes or no.";
+            let scrolled = format!("{old}\n\n  {label}\n\n{dialog}");
+            assert_eq!(ask(name, &scrolled), plain, "{name} {label}");
+            let above = format!("{dialog}\n\n  {label}\n");
+            assert_eq!(
+                read("codex", &above, "", ""),
+                Reading::Hidden,
+                "{name} {label}"
+            );
+        }
+        asked += 1;
+    }
+    assert!(asked >= 8, "{asked}");
+}
+
 #[test]
 fn a_menu_that_a_person_opened_is_no_question() {
     let line = "─".repeat(60);
