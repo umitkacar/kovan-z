@@ -231,7 +231,7 @@ fn a_module_that_answers_is_ready() {
         row,
         json!({"schema": "kovan.modules/1", "fixture": false, "observation": null, "name": NAME, "profile": "personal-local",
                "identity": "label", "host_major": 1, "module_major": 1, "version": "8.0.0-dev.2", "state": "ready", "why": "ok",
-               "action": "disable", "usable": true, "empty": null, "needs": [], "leaves": [], "place": null, "capabilities": ["trial"], "counts": [], "pane_input": false,
+               "action": "disable", "usable": true, "empty": null, "needs": [], "leaves": [], "place": null, "capabilities": ["trial"], "counts": [], "access": four("unknown", "unknown"), "pane_input": false,
                "view": false, "reaches": "this-computer", "age_ms": null, "display": display()})
     );
 }
@@ -611,6 +611,7 @@ fn what_it_says_has_to_be_right() {
             needs: vec![],
             leaves: None,
             counts: vec![],
+            said: vec![],
             words: None,
             note: None,
             place: None,
@@ -726,6 +727,7 @@ fn a_need_that_is_met_is_no_lack() {
         needs: needs.iter().map(|need| need.to_string()).collect(),
         leaves: None,
         counts: vec![],
+        said: vec![],
         words: None,
         note: None,
         place: None,
@@ -858,13 +860,13 @@ fn a_number_and_nothing_else_comes_from_a_module_that_offers_it() {
     assert_eq!(place.row()["counts"], json!(["unread"]));
     // The list alone counts nothing.
     assert_eq!(place.started(), [json!(["hello"])]);
-    let all = json!({"module": NAME, "as": null, "state": "ready", "why": null, "unread": 2});
+    let all = json!({"module": NAME, "as": null, "state": "ready", "why": null, "access": "unknown", "unread": 2});
     assert_eq!(place.count(None), all);
     assert_eq!(
         place.started(),
         [json!(["hello"]), json!(["trial", "count", "--json"])]
     );
-    let one = json!({"module": NAME, "as": "codex", "state": "ready", "why": null, "unread": 2});
+    let one = json!({"module": NAME, "as": "codex", "state": "ready", "why": null, "access": "unknown", "unread": 2});
     assert_eq!(place.count(Some("codex")), one);
     assert_eq!(
         place.started(),
@@ -1089,6 +1091,234 @@ fn only_the_one_that_has_said_hello_is_asked_and_only_while_it_is_on() {
     assert_eq!(gone.kind(), io::ErrorKind::NotFound);
 }
 
+/// Answers each of two operations with its own line, and ends with this exit status when it is not 0.
+const BOTH: &str = "print('{\"unread\": 2}' if sys.argv[2] == 'count' else '{\"waiting\": 1, \"unhandled\": 2, \"newer\": 3}')";
+
+fn four(unread: &str, questions: &str) -> Value {
+    json!({"unread": unread, "questions": questions, "turns": "unknown", "recent": "unknown"})
+}
+
+#[test]
+fn what_wants_a_plan_is_not_asked_and_the_other_operation_is() {
+    let place = Place::new("access");
+    for (unread, questions) in [("allowed", "plan_required"), ("plan_required", "allowed")] {
+        let mut hello = offering(&place, json!(["unread", "questions"]));
+        // A name of later is passed over, in the list and here.
+        hello["access"] = json!({"questions": questions, "unread": unread, "later": "allowed"});
+        place.add(&counts(&place, &hello, BOTH), true);
+        let row = place.row();
+        // The module is ready, whatever wants a plan, and nothing in its row speaks for it as a whole.
+        assert_eq!(
+            (&row["state"], &row["usable"]),
+            (&json!("ready"), &json!(true))
+        );
+        assert_eq!(row["access"], four(unread, questions));
+        place.started();
+        let count = place.count(None);
+        let three = place.questions();
+        let asked: Vec<_> = place
+            .started()
+            .into_iter()
+            .filter(|one| *one != json!(["hello"]))
+            .collect();
+        let (open, shut, number, word) = if unread == "allowed" {
+            (&count, &three, "unread", "count")
+        } else {
+            (&three, &count, "waiting", "questions")
+        };
+        assert_eq!(
+            asked,
+            [json!(["trial", word, "--json"])],
+            "only what is allowed is asked"
+        );
+        assert_eq!(
+            (&open["access"], &open["why"]),
+            (&json!("allowed"), &Value::Null)
+        );
+        assert!(open[number].is_u64(), "{open}");
+        assert_eq!(
+            (&shut["access"], &shut["why"]),
+            (&json!("plan_required"), &json!("plan-required"))
+        );
+        assert_eq!(shut["state"], "ready");
+        for field in ["unread", "waiting", "unhandled", "newer", "elapsed_ms"] {
+            assert!(shut.get(field).is_none_or(Value::is_null), "{shut}");
+        }
+    }
+}
+
+#[test]
+fn a_module_that_wants_a_plan_for_everything_is_ready() {
+    let place = Place::new("access-all");
+    let mut hello = offering(&place, json!(["unread", "questions"]));
+    hello["access"] =
+        json!({"unread": "plan_required", "questions": "plan_required", "turns": "allowed"});
+    place.add(&counts(&place, &hello, BOTH), true);
+    // What it does not offer nobody knows, whatever it says of it.
+    assert_eq!(
+        (place.state().as_str(), &place.row()["access"]),
+        ("ready", &four("plan_required", "plan_required"))
+    );
+}
+
+#[test]
+fn what_a_module_has_not_said_plainly_is_not_known_and_comes_as_before() {
+    let place = Place::new("access-none");
+    let none = four("unknown", "unknown");
+    for (said, access) in [
+        (None, &none),
+        (Some(json!(null)), &none),
+        (Some(json!("allowed")), &none),
+        (Some(json!(["unread"])), &none),
+        (Some(json!({"unread": true, "questions": 1})), &none),
+        (
+            Some(json!({"unread": "Allowed", "questions": "plan-required"})),
+            &none,
+        ),
+        // One slip is one word; the other stands.
+        (
+            Some(json!({"unread": {}, "questions": "allowed"})),
+            &four("unknown", "allowed"),
+        ),
+    ] {
+        let mut hello = offering(&place, json!(["unread", "questions"]));
+        if let Some(said) = &said {
+            hello["access"] = said.clone();
+        }
+        place.add(&counts(&place, &hello, BOTH), true);
+        let row = place.row();
+        assert_eq!(
+            (&row["state"], &row["access"]),
+            (&json!("ready"), access),
+            "{said:?}"
+        );
+        let count = place.count(None);
+        assert_eq!(
+            (&count["access"], &count["unread"]),
+            (&json!("unknown"), &json!(2)),
+            "{said:?}"
+        );
+        assert_eq!(place.questions()["waiting"], json!(1), "{said:?}");
+    }
+}
+
+#[test]
+fn a_module_that_is_not_ready_wants_no_plan() {
+    let place = Place::new("access-away");
+    let mut hello = offering(&place, json!(["unread", "questions"]));
+    hello["access"] = json!({"unread": "plan_required", "questions": "allowed"});
+    let none = four("unknown", "unknown");
+    let good = counts(&place, &hello, BOTH);
+    place.add(&good, true);
+    assert_eq!(place.row()["access"], four("plan_required", "allowed"));
+    let mut old = hello.clone();
+    old["contract"] = json!("mesh.module/0");
+    let mut needs = hello.clone();
+    needs["needs"] = json!(["mesh-other/1"]);
+    for (what, main, enabled) in [
+        ("switched off", good.clone(), false),
+        ("no answer", "import sys\nsys.exit(1)".to_owned(), true),
+        // Only behind its hello the number 6 means something.
+        (
+            "its hello ends with 6",
+            "import sys\nprint('{\"access\": \"plan_required\"}')\nsys.exit(6)".to_owned(),
+            true,
+        ),
+        ("too old", counts(&place, &old, BOTH), true),
+        ("needs another one", counts(&place, &needs, BOTH), true),
+    ] {
+        place.add(&main, enabled);
+        let (row, count) = (place.row(), place.count(None));
+        assert_ne!(row["state"], "ready", "{what}");
+        assert_eq!(row["access"], none, "{what}");
+        assert_eq!(
+            (&count["access"], &count["unread"]),
+            (&json!("unknown"), &Value::Null),
+            "{what}"
+        );
+        assert_ne!(count["why"], "plan-required", "{what}");
+    }
+    // Another program lies there now.
+    place.add(&good, true);
+    private(&place.program(), b"another one");
+    assert_eq!(
+        (&place.row()["access"], &place.count(None)["access"]),
+        (&none, &json!("unknown"))
+    );
+}
+
+#[test]
+fn a_plan_that_is_wanted_when_it_is_asked_is_said_with_its_line_alone() {
+    let place = Place::new("access-six");
+    let plan = "{\"access\": \"plan_required\"}";
+    for said in ["allowed", "another word"] {
+        let mut hello = offering(&place, json!(["unread", "questions"]));
+        hello["access"] = json!({"unread": said, "questions": said});
+        let before = json!(if said == "allowed" {
+            "allowed"
+        } else {
+            "unknown"
+        });
+        let (wants, silent) = (json!("plan-required"), json!("no-answer"));
+        for (what, answer, why, access) in [
+            (
+                "its line",
+                format!("print('{plan}')\nsys.exit(6)"),
+                &wants,
+                &json!("plan_required"),
+            ),
+            ("no line", "sys.exit(6)".to_owned(), &silent, &before),
+            (
+                "a number",
+                "print('{\"unread\": 3}')\nsys.exit(6)".to_owned(),
+                &silent,
+                &before,
+            ),
+            (
+                "a word more",
+                "print('{\"access\": \"plan_required\", \"plan\": \"x\"}')\nsys.exit(6)".to_owned(),
+                &silent,
+                &before,
+            ),
+            (
+                "a line more",
+                format!("print('{plan}\\n')\nsys.exit(6)"),
+                &silent,
+                &before,
+            ),
+            (
+                "another exit",
+                format!("print('{plan}')\nsys.exit(7)"),
+                &silent,
+                &before,
+            ),
+            (
+                "no exit",
+                format!("print('{plan}')"),
+                &json!("not-understood"),
+                &before,
+            ),
+        ] {
+            place.add(&counts(&place, &hello, &answer), true);
+            for answer in [place.count(None), place.questions()] {
+                assert_eq!(
+                    (&answer["state"], &answer["why"], &answer["access"]),
+                    (&json!("ready"), why, access),
+                    "{said}, {what}"
+                );
+                assert!(
+                    ["unread", "waiting", "elapsed_ms"]
+                        .iter()
+                        .all(|field| answer.get(field).is_none_or(Value::is_null)),
+                    "{answer}"
+                );
+            }
+            // Nothing of it is kept: the next hello says it again.
+            assert_eq!(place.row()["access"]["unread"], before, "{said}, {what}");
+        }
+    }
+}
+
 /// Three numbers in one line, as a module says them.
 const THREE: &str = "print('{\"waiting\": 1, \"unhandled\": 2, \"newer\": 3}')";
 
@@ -1105,7 +1335,7 @@ impl Place {
 
 /// The answer without its three numbers, and why.
 fn unknown(state: &str, why: &str) -> Value {
-    json!({"schema": "kovan.modules.questions/1", "module": NAME, "state": state, "why": why,
+    json!({"schema": "kovan.modules.questions/1", "module": NAME, "state": state, "why": why, "access": "unknown",
         "elapsed_ms": null, "waiting": null, "unhandled": null, "newer": null})
 }
 
@@ -1283,7 +1513,7 @@ fn answer(word: &str, fields: &[&str], known: Result<&[Value], (&str, &str)>) ->
     let (state, why) = known
         .err()
         .map_or(("ready", Value::Null), |(state, why)| (state, json!(why)));
-    let mut said = json!({"schema": format!("kovan.modules.{word}/1"), "module": NAME, "state": state, "why": why,
+    let mut said = json!({"schema": format!("kovan.modules.{word}/1"), "module": NAME, "state": state, "why": why, "access": "unknown",
         "elapsed_ms": null});
     for (n, field) in fields.iter().enumerate() {
         said[field] = known.map_or(Value::Null, |numbers| numbers[n].clone());

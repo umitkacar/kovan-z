@@ -54,6 +54,18 @@ Two more summaries work in the same way, each with its own word in `counts`. The
 
 The rules are those of the questions: one line with these fields alone, whole numbers from 0 to 999999 for all labels together and of the same moment, exit 0 within two seconds, no text in it, and no record changed. Write each number without a point, `2` and not `2.0`: if one of them is not right, KOVAN takes none. If you cannot tell one of the numbers, exit with a code other than 0.
 
+### Say when an operation wants a plan
+
+A module can offer an operation and allow it only with a plan. It still answers `hello` and is `ready`. Say in the same reply what holds for each word of `counts`:
+
+```json
+"access": {"unread": "allowed", "questions": "plan_required"}
+```
+
+KOVAN does not start your program for an operation that says `plan_required`. It shows no number and gives `plan-required` as the reason. Without the field, or with any other word, the operation is `unknown`, and KOVAN asks for it as before. Decide again in your program each time: this field tells people what to expect and guards nothing.
+
+If the answer has changed since `hello`, print `{"access": "plan_required"}` as one line ending in one LF and exit with 6. KOVAN takes 6 for this only together with that line. Use 6 for nothing else, as 4 and 5 in `hello` have their own meaning.
+
 ## Build, register and check
 
 For an optional version preview, save an uncompressed `module.json` in `source/` before you build.
