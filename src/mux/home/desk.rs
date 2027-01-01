@@ -7,7 +7,7 @@ use crate::mux::{
     find::clock_exact,
     hook,
     machines::{check_attachment, check_target, OwnWindow, Pin},
-    tmux_quote, DirLock,
+    tmux_quote, whole, DirLock,
 };
 use crate::rail::{self, Item};
 use std::{
@@ -233,25 +233,25 @@ pub(in crate::mux) fn clients(mux: &Mux) -> io::Result<()> {
     };
     let lang = Lang::from_env();
     let answer = mux.query(&ATTACHED);
+    let answer = answer.and_then(|all| attached_in(&all).ok_or_else(whole::unanswered));
     println!("{} · {}", crate::mux::clean(server), clock_exact());
-    let unsure = Msg::ClientsUnsure.text(lang);
-    let (said, sure) = match answer.map(|answer| attached_in(&answer)) {
-        Ok(Some(0)) => (Msg::ClientsNone.text(lang).to_owned(), true),
-        Ok(Some(1)) => (Msg::ClientsOne.text(lang).to_owned(), true),
-        Ok(Some(n)) => {
-            let many = Msg::ClientsMany.text(lang);
-            (many.replace("{}", &n.to_string()), true)
-        }
-        Err(e) if e.kind() == io::ErrorKind::NotConnected => {
-            (Msg::ClientsNobody.text(lang).to_owned(), false)
-        }
-        Ok(None) | Err(_) => (unsure.to_owned(), false),
+    let nobody = |why: &io::Error| why.kind() == io::ErrorKind::NotConnected;
+    let said = match &answer {
+        Ok(0) => Msg::ClientsNone,
+        Ok(1) => Msg::ClientsOne,
+        Ok(_) => Msg::ClientsMany,
+        Err(why) if nobody(why) => Msg::ClientsNobody,
+        Err(_) => Msg::ClientsUnsure,
     };
-    println!("{said}");
-    if !sure {
-        std::process::exit(1);
+    let count = answer.as_ref().map_or(String::new(), usize::to_string);
+    println!("{}", said.text(lang).replace("{}", &count));
+    match answer {
+        Ok(_) => Ok(()),
+        // There is no more to say of it.
+        Err(why) if nobody(&why) => std::process::exit(1),
+        // Whoever reads that it is not known has to see whether it helps to ask again: the reason goes to stderr.
+        Err(why) => Err(why),
     }
-    Ok(())
 }
 
 fn desk_lock(mux: &Mux, target: &str) -> io::Result<DirLock> {

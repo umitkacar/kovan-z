@@ -26,8 +26,8 @@ ROOT = Path(tempfile.mkdtemp(prefix="kv-lk.", dir=base if len(base) <= 40 else "
 ENV = {"HOME": str(ROOT), "PATH": os.environ["PATH"], "LC_ALL": "C.UTF-8", "SHELL": "/bin/sh", "TERM": "xterm-256color", "TMPDIR": str(ROOT),
        "TMUX_TMPDIR": str(ROOT), "XDG_RUNTIME_DIR": str(ROOT), "XDG_STATE_HOME": str(ROOT), "KOVAN_LANGUAGE": "en"}
 LATE = "did not answer in time"
-SAYS = {"en": "The last keys you typed may not have arrived. Reopen the view and check the prompt and recent output before typing again.",
-        "tr": "Son bastığınız tuşlar ulaşmamış olabilir. Yeniden yazmadan önce görünümü yeniden açın, yazı satırına ve son çıktıya bakın."}
+SAYS = {"en": "Your last input may not have arrived. Reopen the view and check the prompt and recent output before sending it again.",
+        "tr": "Son gönderdikleriniz ulaşmamış olabilir. Yeniden göndermeden önce görünümü yeniden açın, yazı satırına ve son çıktıya bakın."}
 ASKED = re.compile(rb"\x1b\[\?2004(?P<marks>[hl])|\x1b\[\?(?P<mode>\d+)\$p|\x1b\[(?P<row>\d+);(?P<column>\d+)H\x1b\[6n|\x1b\[5n")
 FORM = "#{pid}.#{start_time}.#{session_id}.#{window_id}.#{pane_id}.#{pane_pid}"
 
@@ -184,6 +184,13 @@ def while_it_waits(view):
     warned(view)
 
 
+def paste(view):
+    """a paste with its marks"""
+    view.halt()
+    view.types(b"\x1b[200~some words\x1b[201~")
+    warned(view)
+
+
 def nobody(view):
     """what was typed has been seen, and nobody types while tmux stands still"""
     view.shows(b"before")
@@ -207,7 +214,7 @@ def program(view):
     quiet(view, "has ended")
 
 
-CASES = [letter, enter, turkish, while_it_waits, nobody, mouse, program]
+CASES = [letter, enter, turkish, while_it_waits, paste, nobody, mouse, program]
 only = [word.removeprefix("only=") for word in sys.argv[1:] if word.startswith("only=")]
 results = {}
 

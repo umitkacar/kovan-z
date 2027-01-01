@@ -47,14 +47,20 @@ def need(condition, words, seen=None):
 
 
 def says(sentence, code, words, *server, **env):
-    """The first line names the server and the time, the second one is the answer, and there is nothing else."""
+    """The first line names the server and the time, the second one is the answer, and there is nothing else. Only what is not known has its reason
+    behind it, on stderr: see `why`."""
     seen = asks(*server, **env)
-    lines = (seen.stdout + seen.stderr).splitlines()
+    lines = seen.stdout.splitlines()
+    need(sentence == UNSURE or not seen.stderr, f"{words}: something on stderr", seen)
     name = str(server[1] if server else SOURCE)
     need(seen.returncode == code and len(lines) == 2 and lines[1] == sentence, f"{words}: not {sentence!r}", seen)
     need(re.fullmatch(re.escape(name) + r" · \d\d:\d\d:\d\d", lines[0]), f"{words}: the first line does not name the server and the time", seen)
     need(code == 0 or not re.search(r"\d", lines[1]), f"{words}: a number beside an answer that is none", seen)
     return seen
+
+
+def why(seen, reason, words):
+    need(len(seen.stderr.splitlines()) == 1 and seen.stderr.startswith("kovan: ") and reason in seen.stderr, f"{words}: not the reason {reason!r}", seen)
 
 
 def attach(name, *command):
@@ -136,7 +142,7 @@ try:
     until(lambda: count() == 1, "one terminal")
     os.kill(server, signal.SIGSTOP)
     try:
-        says(UNSURE, 1, "tmux stands still")
+        why(says(UNSURE, 1, "tmux stands still"), "did not answer in time", "tmux stands still")
     finally:
         os.kill(server, signal.SIGCONT)
     says("1 terminal client attached.", 0, "tmux goes on")
@@ -155,9 +161,15 @@ try:
     between.write_text(f'#!/bin/sh\ncase "$*" in *list-clients*) exit 0;; esac\nexec "{TMUX}" "$@"\n')
     seen = run(cut, "-S", SOURCE, "desk", "--clients", env={"KOVAN_ASK_BY_PROGRAM": "1"})
     need(seen.returncode == 1 and UNSURE in seen.stdout and NONE not in seen.stdout, "an empty answer without its end is taken for nobody", seen)
+    why(seen, "did not answer to its end", "an empty answer")
     between.write_text(f'#!/bin/sh\ncase "$*" in *list-clients*) echo x; exit 0;; esac\nexec "{TMUX}" "$@"\n')
     seen = run(cut, "-S", SOURCE, "desk", "--clients", env={"KOVAN_ASK_BY_PROGRAM": "1"})
     need(seen.returncode == 1 and UNSURE in seen.stdout and "1 terminal" not in seen.stdout, "a part of the rows is taken for all", seen)
+    why(seen, "did not answer to its end", "a part of the rows")
+    between.rename(between.with_name("away"))
+    seen = run(cut, "-S", SOURCE, "desk", "--clients", env={"KOVAN_ASK_BY_PROGRAM": "1"})
+    need(seen.returncode == 1 and UNSURE in seen.stdout and NONE not in seen.stdout, "without a tmux of its own", seen)
+    why(seen, "missing KOVAN tmux core", "without a tmux of its own")
 
     # A socket that may not be opened says nothing.
     run(TMUX, "-S", VIEW, "kill-session", "-t", "=p3")
@@ -166,6 +178,8 @@ try:
     seen = asks()
     SOURCE.chmod(stat.S_IMODE(mode))
     need(os.geteuid() == 0 or seen.returncode == 1 and NONE not in seen.stdout, "a socket that may not be opened", seen)
+    if os.geteuid():
+        why(seen, "Permission denied", "a socket that may not be opened")
     tmux("kill-server")
     says(NOBODY, 1, "the server has ended")
     print("PASS  desk --clients: a number only where tmux has answered to its end, KOVAN's own readers are none, and nobody is named, started or ended")

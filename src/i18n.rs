@@ -430,8 +430,8 @@ catalog! {
     DeskOlder => "This desk was opened by an older KOVAN. Press F9, then q to close it, and open it again.",
         "Bu masa daha eski bir KOVAN ile açıldı. F9, sonra q ile kapatıp yeniden açın.";
     // Behind the reason, when a view ends because tmux does not answer and somebody has typed.
-    LastKeys => "The last keys you typed may not have arrived. Reopen the view and check the prompt and recent output before typing again.",
-        "Son bastığınız tuşlar ulaşmamış olabilir. Yeniden yazmadan önce görünümü yeniden açın, yazı satırına ve son çıktıya bakın.";
+    LastKeys => "Your last input may not have arrived. Reopen the view and check the prompt and recent output before sending it again.",
+        "Son gönderdikleriniz ulaşmamış olabilir. Yeniden göndermeden önce görünümü yeniden açın, yazı satırına ve son çıktıya bakın.";
     // The answers of `desk --clients`. A number stands in one of them only where tmux has answered to its end.
     ClientsNone => "No terminal clients attached.", "Bağlı terminal yok.";
     ClientsOne => "1 terminal client attached.", "1 terminal bağlı.";
