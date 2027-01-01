@@ -128,6 +128,8 @@ kovan -S /absolute/path/to/your/socket desk --clients
 
 It says how many terminals are attached to this server now, in every session and also those that only look. For the server of `kovan start`, write `kovan -L kovan desk --clients`. It counts terminals and not people: one person can have several open. What each answer means stands in the [CLI reference](cli.md#desk---clients).
 
+**A zero does not say that nobody can type there.** The view of a single pane is not counted; it asks for the right before each key. Nor is a terminal that somebody has suspended; it can come back.
+
 ### Keys on every desk
 
 | Key | Where | Action |

@@ -71,6 +71,8 @@ kovan -L kovan desk --clients
 
 Bu sunucuya o anda kaç terminalin bağlı olduğunu yazar; yalnızca izleyenler de sayılır. Başka bir sunucu için `-L` ardına onun adını ya da `-S` ile soketinin yolunu yazın. Terminalleri sayar, kişileri değil: bir kişinin birkaç terminali açık olabilir. Yanıtların anlamı [CLI başvurusunda](cli.md#desk---clients).
 
+**Sıfır, orada kimsenin yazamayacağı anlamına gelmez.** Tek panel görünümü sayılmaz; o, her tuştan önce izne bakar. Askıya alınmış bir terminal de sayılmaz; geri dönebilir.
+
 ## Paneli etiketleme
 
 Bir sarmalayıcı ajanın adını gizliyorsa ajanı başlatmadan önce panelde şu komutları çalıştırın.

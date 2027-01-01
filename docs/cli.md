@@ -174,10 +174,12 @@ Counts the terminals that are attached to one tmux server at this moment, in all
 
 | Answer | What it means | Exit |
 | --- | --- | --- |
-| `No terminal clients attached.` | The server answered, and nobody is attached at this moment. Programs can still be running there | 0 |
+| `No terminal clients attached.` | The server answered, and no terminal is attached at this moment. Programs can still be running there | 0 |
 | `1 terminal client attached.` · `3 terminal clients attached.` | So many terminals, and not so many people | 0 |
 | `No server found at this address. Check the server name or socket path.` | Nothing answers at this name or path | 1 |
 | `Could not confirm the number of attached terminal clients.` | The server did not answer to the end. The number is not known. Do not take it for zero. Try again | 1 |
+
+**A zero does not say that nobody can type there.** The view of a single pane is not counted; it asks for the right before each key. Nor is a terminal that somebody has suspended; it can come back.
 
 Another error, for example for a file that is no socket, also ends with 1 and gives no number. A terminal can come or go a moment later.
 

@@ -163,10 +163,12 @@ O anda bir tmux sunucusuna bağlı terminalleri sayar: bütün oturumlarda, yaln
 
 | Yanıt | Anlamı | Çıkış kodu |
 | --- | --- | --- |
-| `Bağlı terminal yok.` (`No terminal clients attached.`) | Sunucu yanıt verdi ve o anda bağlı kimse yok. Orada programlar yine de çalışıyor olabilir | 0 |
+| `Bağlı terminal yok.` (`No terminal clients attached.`) | Sunucu yanıt verdi ve o anda bağlı terminal yok. Orada programlar yine de çalışıyor olabilir | 0 |
 | `1 terminal bağlı.` · `3 terminal bağlı.` (`3 terminal clients attached.`) | Bu kadar terminal var; kişi sayısı değildir | 0 |
 | `Bu adreste sunucu bulunamadı. Sunucu adını ya da soket yolunu denetleyin.` (`No server found at this address …`) | Bu adda ya da yolda yanıt veren yok | 1 |
 | `Bağlı terminal sayısı doğrulanamadı.` (`Could not confirm the number of attached terminal clients.`) | Sunucu yanıtını tamamlamadı. Sayı bilinmiyor; sıfır saymayın. Yeniden deneyin | 1 |
+
+**Sıfır, orada kimsenin yazamayacağı anlamına gelmez.** Tek panel görünümü sayılmaz; o, her tuştan önce izne bakar. Askıya alınmış bir terminal de sayılmaz; geri dönebilir.
 
 Başka bir hata da, örneğin yoldaki dosya soket değilse, 1 ile biter ve sayı vermez. Bir terminal hemen sonra bağlanabilir ya da ayrılabilir.
 
@@ -1032,4 +1034,4 @@ Bir gözlem, ancak soketi panelin sunucusuyla eşleşiyorsa, en çok 30 saniyeli
 
 Arka planda işi olan satırda `N İŞ` yazısı görünür (İngilizce `N JOB` veya `N JOBS`). Dar listede `N◆` görünür. Tanınan bir ajanın etiketinden önce `◇` varsa pencere geçerli etkinlik dosyasında yoktur. Etiketten önce `?` varsa etkinlik dosyasına ulaşılamamıştır. Etiketten sonra `?` varsa başlık ajanın boşta olduğunu belirtir ancak yazı alanının boş olduğu doğrulanamamıştır. En alttaki satır seçili işaretin anlamını açıklar.
 
-<!-- en: 8d765365aa4d -->
+<!-- en: ad51cb890410 -->
